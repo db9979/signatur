@@ -4,12 +4,13 @@ import { fmtBearing } from "../../core.ts";
 import type { SideKnowledge, WarnLevel } from "../../lage/wissen.ts";
 import { LINKS, LINK_SHORT, sideRelevant } from "../../lage/wissen.ts";
 
-export const LEVEL_NAMES: Record<WarnLevel, string> = { vorsicht: "Vorsicht", gefahr: "Gefahr", anflug: "Anflug" };
+export const LEVEL_NAMES: Record<WarnLevel, string> = { hinweis: "Hinweis", vorsicht: "Vorsicht", gefahr: "Gefahr", anflug: "Anflug" };
 
 export const LEVEL_LOOK: Record<WarnLevel, { chip: string; fill: string; border: string }> = {
-  vorsicht: { chip: "bg-brass text-paper", fill: "bg-brass", border: "border-brass" },
+  hinweis: { chip: "border border-rule2 bg-track text-ink", fill: "bg-ink2", border: "border-rule2" },
+  vorsicht: { chip: "bg-messing text-paper", fill: "bg-brass", border: "border-brass" },
   gefahr: { chip: "bg-siegel text-paper", fill: "bg-siegel", border: "border-siegel" },
-  anflug: { chip: "bg-[var(--sg-anflug)] text-white sg-puls", fill: "bg-[var(--sg-anflug)]", border: "border-[var(--sg-anflug)]" },
+  anflug: { chip: "bg-[var(--sg-anflug-chip)] text-white sg-puls", fill: "bg-[var(--sg-anflug)]", border: "border-[var(--sg-anflug)]" },
 };
 
 function Row({ k }: { k: SideKnowledge }) {

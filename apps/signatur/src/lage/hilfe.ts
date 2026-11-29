@@ -126,9 +126,11 @@ function shipWarnings(s: GameState, known: SideKnowledge[], o: Orders): Warning[
     } else {
       out.push({
         id: "kueste-tastet",
-        level: "vorsicht",
-        title: `Sensor${bTxt} tastet`,
-        text: `Ein gegnerischer Sensor ist in Reichweite. Noch hat er dich vielleicht nicht.${vague}`,
+        level: coast.soft ? "hinweis" : "vorsicht",
+        title: coast.soft ? `Sensor${bTxt} tastet – kein Kontakt` : `Sensor${bTxt} hat dich vielleicht`,
+        text: coast.soft
+          ? "Dein ESM hört einen Sender in Reichweite. Er hat dich in diesem Zug nicht erfasst – das heißt aber nicht, dass du sicher bist."
+          : `Ein gegnerischer Sensor ist in Reichweite. Noch hat er dich vielleicht nicht.${vague}`,
         helps: finish(s, o, [
           ...bow,
           o.emission === "still"
@@ -138,6 +140,10 @@ function shipWarnings(s: GameState, known: SideKnowledge[], o: Orders): Warning[
         ]),
       });
     }
+  }
+  if (coast?.jump) {
+    const w = out.find((x) => x.id.startsWith("kueste"));
+    if (w) w.text = `${w.text} Kettensprung: ${coast.jump}`;
   }
   if (sub && sub.stage >= 5) {
     out.push({

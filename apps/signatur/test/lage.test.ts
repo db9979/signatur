@@ -130,7 +130,7 @@ test("Risiko-Vorschau: Still senkt das Risiko gegenüber Frei", () => {
 
 test("Warnungen bieten passende Gegenmittel an, Haken-Felder liegen weit vom Kurs", () => {
   const s = play("Kimm-146", 3);
-  const known = [{ side: "kueste" as const, name: "Küste", stage: 3, sure: true, lastSeen: 2, bearing: 40, evidence: [], level: "gefahr" as const }];
+  const known = [{ side: "kueste" as const, name: "Küste", stage: 3, sure: true, lastSeen: 2, bearing: 40, evidence: [], level: "gefahr" as const, soft: false, jump: null }];
   const w = warnings(s, known, defaultOrders());
   const report = w.find((x) => x.id === "kueste-meldung");
   assert.ok(report);

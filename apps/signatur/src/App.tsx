@@ -216,7 +216,7 @@ export function App() {
           cls={pendingCampaign.cls}
           initial={[]}
           note="Diese Ausrüstung bleibt für den ganzen Feldzug; umbauen kann nur die Werft."
-          backLabel="Zurück"
+          backLabel="Start"
           goLabel="Feldzug beginnen"
           onBack={() => setScreen("start")}
           onGo={(list) => {

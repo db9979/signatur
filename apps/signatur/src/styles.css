@@ -46,6 +46,7 @@
   --sg-vorsicht: #a37f2c;
   --sg-gefahr: #a8321f;
   --sg-anflug: #d0241a;
+  --sg-anflug-chip: #9b1a10;
 }
 
 :root[data-theme="dark"] {
@@ -91,6 +92,7 @@
   --sg-vorsicht: #d9b25c;
   --sg-gefahr: #ff8f78;
   --sg-anflug: #ff5a4a;
+  --sg-anflug-chip: #b3261b;
 }
 
 @theme inline {

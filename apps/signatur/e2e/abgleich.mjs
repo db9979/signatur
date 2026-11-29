@@ -99,7 +99,7 @@ export async function abgleichDurchlauf({ browser, base, out, pw, email, admin, 
   await b.addInitScript(prep, {});
   await login(b, base, email, pw);
   await until("Gerät B hat die laufende Fahrt nicht übernommen", async () => (await turnsOf(b)) === 2);
-  await b.getByRole("button", { name: "Zum Start" }).click();
+  await b.getByTestId("zurueck").click();
   await b.getByTestId("fortsetzen").waitFor();
   await shot(b, out, "desktop-9-abgleich-fortsetzen", "Start mit übernommener Fahrt (Desktop)");
 

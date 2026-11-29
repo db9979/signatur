@@ -11,7 +11,7 @@ import { LEVEL_LOOK, LEVEL_NAMES } from "./Kette.tsx";
 
 export type Pop = "lage" | "auftrag" | null;
 
-const RANK: Record<WarnLevel, number> = { vorsicht: 1, gefahr: 2, anflug: 3 };
+const RANK: Record<WarnLevel, number> = { hinweis: 0, vorsicht: 1, gefahr: 2, anflug: 3 };
 
 /** Die wichtigste Warnung (Anflug vor Gefahr vor Vorsicht). */
 export function topWarning(list: Warning[]): Warning | null {
@@ -25,6 +25,7 @@ export function worstSide(state: GameState, known: SideKnowledge[]): SideKnowled
 
 const BAND: Record<WarnLevel | "ruhig", string> = {
   ruhig: "bg-paper text-ink2",
+  hinweis: "bg-paper text-ink",
   vorsicht: "bg-inset text-ink",
   gefahr: "bg-siegel-bg text-siegel",
   anflug: "bg-siegel-bg text-siegel",

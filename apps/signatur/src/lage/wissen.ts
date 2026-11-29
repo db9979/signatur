@@ -4,7 +4,8 @@
 import type { GameState, Message, MissionKey } from "../core.ts";
 import { RULES } from "../core.ts";
 
-export type WarnLevel = "vorsicht" | "gefahr" | "anflug";
+/** hinweis = nur getastet (ESM hört einen Sender, kein Kontakt): grau, kein Gelb. */
+export type WarnLevel = "hinweis" | "vorsicht" | "gefahr" | "anflug";
 export type SideKey = "kueste" | "uboot";
 
 export const LINKS = ["Erfassen", "Verfolgen", "Melden", "Zuweisen", "Wirkung"] as const;
@@ -13,6 +14,7 @@ export const LINK_SHORT = ["Erf.", "Verf.", "Meld.", "Zuw.", "Wirk."] as const;
 export interface Evidence {
   stage: number; // 1…5, oder Obergrenze nach einem Eingriff (cap)
   cap?: boolean; // Eingriff des Spielers: Kette höchstens bis hierher
+  soft?: boolean; // nur getastet: kein Kontakt, bloßer Hinweis
   bearing: number | null;
   text: string;
 }
@@ -26,6 +28,8 @@ export interface SideKnowledge {
   bearing: number | null; // jüngste bekannte Peilung dieser Seite
   evidence: Evidence[]; // Hinweise aus dem letzten Zug
   level: WarnLevel | null;
+  soft: boolean; // Stand beruht nur auf „tastet“ (kein Kontakt)
+  jump: string | null; // Erklärung eines Kettensprungs im letzten Zug
 }
 
 /** Hinweise einer einzelnen Meldung auf eine gegnerische Kette (nur über das strukturierte Ereignis). */
@@ -48,6 +52,11 @@ export function evidenceOf(m: Message): { side: SideKey; ev: Evidence } | null {
       return { side: "kueste", ev: { stage: 2, bearing: b, text: "Radar verfolgt dich" } };
     case "peilung":
       return { side: "kueste", ev: { stage: 1, bearing: b, text: q ? `${q} tastet in deiner Nähe` : "Sensor tastet in deiner Nähe" } };
+    case "tastet":
+      return { side: "kueste", ev: { stage: 1, soft: true, bearing: b, text: q ? `${q} tastet – kein Kontakt` : "Sensor tastet – kein Kontakt" } };
+    case "kettensprung":
+      if (e.kette === undefined) return null;
+      return { side: q === "U-Boot" ? "uboot" : "kueste", ev: { stage: e.kette, bearing: b, text: m.text.replace(/^KETTE:\s*/, "") } };
     case "aktivsonar":
       return { side: "kueste", ev: { stage: 1, bearing: b, text: q ? `Aktivsonar (${q}) sucht dich` : "Aktivsonar sucht dich" } };
     case "kette":
@@ -58,8 +67,9 @@ export function evidenceOf(m: Message): { side: SideKey; ev: Evidence } | null {
   }
 }
 
-export function levelOf(stage: number): WarnLevel | null {
+export function levelOf(stage: number, soft = false): WarnLevel | null {
   if (stage >= 5) return "anflug";
+  if (stage === 1 && soft) return "hinweis";
   if (stage >= 2) return "gefahr";
   if (stage >= 1) return "vorsicht";
   return null;
@@ -71,8 +81,8 @@ type KnowState = Pick<GameState, "messages" | "marks" | "turn"> & { mission?: Mi
 export function knownChains(s: KnowState, upTo?: number): SideKnowledge[] {
   const last = upTo ?? s.turn - 1;
   const res: Record<SideKey, SideKnowledge> = {
-    kueste: { side: "kueste", name: "Küste", stage: 0, sure: false, lastSeen: 0, bearing: null, evidence: [], level: null },
-    uboot: { side: "uboot", name: "U-Boot", stage: 0, sure: false, lastSeen: 0, bearing: null, evidence: [], level: null },
+    kueste: { side: "kueste", name: "Küste", stage: 0, sure: false, lastSeen: 0, bearing: null, evidence: [], level: null, soft: false, jump: null },
+    uboot: { side: "uboot", name: "U-Boot", stage: 0, sure: false, lastSeen: 0, bearing: null, evidence: [], level: null, soft: false, jump: null },
   };
   // Abschütteln: Start mit bekannter Kette (der Fühlungshalter kreist über dir – steht im Auftrag)
   if (s.mission === "abschuetteln") {
@@ -97,7 +107,10 @@ export function knownChains(s: KnowState, upTo?: number): SideKnowledge[] {
       if (caps.length) est = Math.min(...caps.map((e) => e.stage));
       const hard = evs.filter((e) => !e.cap);
       const top = hard.length ? Math.max(...hard.map((e) => e.stage)) : 0;
+      const firm = hard.filter((e) => !e.soft);
       k.sure = top > 0 && top >= est;
+      k.soft = !firm.length && hard.length > 0 && (est <= 0 || k.soft);
+      k.jump = evs.find((e) => !e.cap && !e.soft && e.text && evidenceIsJump(s, t, e))?.text ?? null;
       k.stage = Math.max(est, top);
       k.evidence = evs;
       if (evs.length) k.lastSeen = t;
@@ -105,8 +118,13 @@ export function knownChains(s: KnowState, upTo?: number): SideKnowledge[] {
       if (b !== undefined && b !== null) k.bearing = b;
     }
   }
-  for (const k of Object.values(res)) k.level = levelOf(k.stage);
+  for (const k of Object.values(res)) k.level = levelOf(k.stage, k.soft);
   return [res.kueste, res.uboot];
+}
+
+/** Stammt ein Hinweis aus einer Kettensprung-Meldung dieses Zugs? */
+function evidenceIsJump(s: KnowState, t: number, e: Evidence): boolean {
+  return s.messages.some((m) => m.turn === t && m.event?.art === "kettensprung" && m.event.kette === e.stage);
 }
 
 /** Soll die Zeile einer Seite angezeigt werden? Küste immer, U-Boot nur bei Verdacht oder Hinweis. */
