@@ -2,6 +2,7 @@
 import type { Settings, Theme } from "../store.ts";
 import { canVibrate, configureFeedback, cue, unlockAudio } from "../audio/klang.ts";
 import { Guide } from "./Kurzanleitung.tsx";
+import { SpieldatenSchalter } from "./Spieldaten.tsx";
 import { Button, Chip, Segmented, Sheet } from "./ui.tsx";
 
 declare const __APP_VERSION__: string;
@@ -47,6 +48,7 @@ export function SettingsSheet(p: { open: boolean; settings: Settings; onSettings
             { value: "dark", label: "Dunkel" },
           ]}
         />
+        <SpieldatenSchalter />
         <Button kind="ghost" onClick={p.onIntro} testId="einfuehrung-starten">
           Einführung starten (geführte erste Fahrt)
         </Button>
@@ -56,7 +58,7 @@ export function SettingsSheet(p: { open: boolean; settings: Settings; onSettings
             Fahrt abbrechen
           </Button>
         )}
-        <p className="text-xs text-ink2">Signatur {__APP_VERSION__} · läuft offline · Spielstand nur in diesem Browser</p>
+        <p className="text-xs text-ink2">Signatur {__APP_VERSION__} · läuft offline · Spielstand in diesem Browser, mit Konto auf allen Geräten</p>
       </div>
     </Sheet>
   );

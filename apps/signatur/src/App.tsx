@@ -27,6 +27,10 @@ import { KontoScreen, type MailLinkInfo } from "./screens/KontoScreen.tsx";
 import { BestenlisteScreen } from "./screens/BestenlisteScreen.tsx";
 import { FahrtAnsicht } from "./screens/FahrtAnsicht.tsx";
 import { AdminScreen } from "./screens/AdminScreen.tsx";
+import { Abgleich } from "./components/konto/Abgleich.tsx";
+import { requestSync } from "./konto/abgleichDienst.ts";
+import { SpieldatenHinweis } from "./components/Spieldaten.tsx";
+import { erfasseAbbruch, erfasseFahrt } from "./spieldaten.ts";
 
 type Screen = "start" | "brief" | "equip" | "play" | "debrief" | "werft" | "feldzug-ausruestung" | "auszeichnungen" | "konto" | "bestenliste" | "fahrt-ansicht" | "admin";
 
@@ -90,6 +94,7 @@ export function App() {
   }, [intro]);
 
   const begin = (g: GameState) => {
+    if (intro === null) erfasseAbbruch(game, isCampaignLeg(campaign, game)); // laufende Fahrt wird ersetzt
     setGame(g);
     setOrders(defaultOrders());
     setIntro(null);
@@ -120,6 +125,8 @@ export function App() {
       if (intro !== null) endIntro();
       else {
         recordResult(s);
+        erfasseFahrt(s, isCampaignLeg(campaign, s));
+        requestSync();
         setResultsVer((v) => v + 1);
         if (isCampaignLeg(campaign, s) && campaign) setCampaign(finishLeg(campaign, s, RULES));
       }
@@ -153,6 +160,20 @@ export function App() {
         </button>
       </header>
 
+      <SpieldatenHinweis show={screen === "start"} />
+      <Abgleich
+        user={konto.user?.id ?? null}
+        onApplied={() => {
+          const g = loadGame();
+          if (!g && ["brief", "equip", "play", "debrief"].includes(screen)) setScreen("start");
+          setGame(g);
+          const c = loadCampaign();
+          if (!c && screen === "werft") setScreen("start");
+          setCampaign(c);
+          setSettings(loadSettings());
+          setResultsVer((v) => v + 1);
+        }}
+      />
       {screen === "start" && (
         <StartScreen
           saved={game}
@@ -275,6 +296,7 @@ export function App() {
         onAbort={
           game && game.status === "laufend"
             ? () => {
+                if (intro === null) erfasseAbbruch(game, isCampaignLeg(campaign, game));
                 setGame(null);
                 setIntro(null);
                 setScreen("start");

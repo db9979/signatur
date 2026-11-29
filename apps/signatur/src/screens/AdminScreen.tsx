@@ -2,9 +2,10 @@
 import { useState } from "react";
 import { AdminBetrieb, AdminFahrten, AdminMail } from "../components/admin/Betrieb.tsx";
 import { AdminCodes, AdminSpieler } from "../components/admin/Spieler.tsx";
+import { AdminStatistik } from "../components/admin/Statistik.tsx";
 import { Button, Segmented } from "../components/ui.tsx";
 
-type Tab = "spieler" | "codes" | "mail" | "fahrten" | "betrieb";
+type Tab = "spieler" | "codes" | "mail" | "fahrten" | "statistik" | "betrieb";
 
 export function AdminScreen(props: { onBack: () => void; onView: (runId: number) => void }) {
   const [tab, setTab] = useState<Tab>("spieler");
@@ -27,6 +28,7 @@ export function AdminScreen(props: { onBack: () => void; onView: (runId: number)
           { value: "codes", label: "Codes" },
           { value: "mail", label: "E-Mail" },
           { value: "fahrten", label: "Fahrten" },
+          { value: "statistik", label: "Statistik" },
           { value: "betrieb", label: "Betrieb" },
         ]}
       />
@@ -34,6 +36,7 @@ export function AdminScreen(props: { onBack: () => void; onView: (runId: number)
       {tab === "codes" && <AdminCodes />}
       {tab === "mail" && <AdminMail />}
       {tab === "fahrten" && <AdminFahrten onView={props.onView} />}
+      {tab === "statistik" && <AdminStatistik />}
       {tab === "betrieb" && <AdminBetrieb />}
     </div>
   );

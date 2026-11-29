@@ -9,6 +9,7 @@ import { NotifySettings } from "../components/konto/Benachrichtigungen.tsx";
 import { Friends } from "../components/konto/Freunde.tsx";
 import { Field, Status, useBusy } from "../components/konto/Feld.tsx";
 import { Button, Card } from "../components/ui.tsx";
+import { AbgleichKarte } from "../components/konto/Abgleich.tsx";
 
 export type MailLinkInfo = { kind: "bestaetigen" | "passwort-neu"; token: string } | null;
 
@@ -65,6 +66,7 @@ export function KontoScreen(props: { konto: Konto; link: MailLinkInfo; initial?:
         {k.prefs && <NotifySettings prefs={k.prefs} onPrefs={(prefs) => k.set({ ...k, prefs })} />}
       </div>
       <div className="grid min-w-0 content-start gap-3">
+        <AbgleichKarte user={u.id} />
         <Friends />
         <AccountActions email={u.email} onGone={() => void k.refresh()} />
       </div>
@@ -110,7 +112,7 @@ function AccountActions(props: { email: string; onGone: () => void }) {
         <details className="rounded-lg border border-rule p-2">
           <summary className="cursor-pointer text-sm font-semibold text-siegel">Konto löschen</summary>
           <div className="mt-2 grid gap-2">
-            <p className="text-sm">Löscht das Konto, alle eingereichten Fahrten und Freundschaften. Lokale Solo-Stände bleiben in diesem Browser.</p>
+            <p className="text-sm">Löscht das Konto, alle eingereichten Fahrten, Freundschaften und den abgeglichenen Spielstand. Lokale Solo-Stände bleiben in diesem Browser.</p>
             <Field label="Passwort zur Bestätigung" type="password" autoComplete="current-password" value={delPw} onChange={setDelPw} />
             {confirm ? (
               <Button kind="danger" onClick={() => void b.run(() => post("/api/konto/loeschen", { password: delPw })).then((r) => r && props.onGone())} testId="loeschen-endgueltig">
