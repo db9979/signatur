@@ -17,6 +17,7 @@ export interface Config {
   cookieSecure: boolean;
   version: string;
   jobs: boolean; // Sicherung und Wochenrückblick im Hintergrund
+  testHilfen: boolean; // nur Testbetrieb: Uhr vorstellen (Fristen der Partien prüfen)
 }
 
 function rootVersion(): string {
@@ -45,6 +46,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, over: Partial<C
     cookieSecure: env.COOKIE_SECURE ? env.COOKIE_SECURE !== "0" : publicUrl.startsWith("https://"),
     version: env.APP_VERSION ?? rootVersion(),
     jobs: env.JOBS !== "0",
+    testHilfen: env.TEST_HILFEN === "1",
   };
   return { ...base, ...over };
 }

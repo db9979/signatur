@@ -3,6 +3,7 @@
 import type { Hex } from "./hex.ts";
 import { dist, key, neighbors, same } from "./hex.ts";
 import type { Rules } from "./rules.ts";
+import { makeRng, pick } from "./rng.ts";
 import { allHexes, exitDistances, inBounds, isWater, terrain } from "./map.ts";
 import { makeSides } from "./threats.ts";
 import { briefing } from "./brief.ts";
@@ -166,4 +167,29 @@ export function setzeAufstellung(base: GameState, a: Aufstellung, R: Rules): Gam
   s.marks = [...s.marks.filter((m) => m.source === "ziel"), ...brief.marks];
   s.rng = rng.state;
   return s;
+}
+
+const AUTO_FOLGE: JagdMittel[] = ["kuestenradar", "batterie", "schnellboot", "peilstation", "kuestenradar", "fischer", "uboot", "aufklaerer", "schnellboot", "peilstation", "fischer"];
+
+/** Aufstellung nach Dienstvorschrift (Frist der Aufstellung verstrichen): deterministisch aus dem Seed, Mittel nahe dem
+ *  Fahrwasser in der Kartenmitte, bis die Punkte verbraucht sind. */
+export function autoAufstellung(m: GameMap, stufe: keyof typeof PARTIE.punkte, seed: string): Aufstellung {
+  const rng = makeRng(`${seed}#aufstellung`);
+  const out: Aufstellung = [];
+  const mid = { c: Math.floor(m.cols / 2), r: Math.floor(m.rows / 2) };
+  for (const art of AUTO_FOLGE) {
+    if (aufstellungsPunkte(out) + katalog(art).punkte > PARTIE.punkte[stufe]) continue;
+    const cands = platzFelder(m, art).sort((a, b) => dist(a, mid) - dist(b, mid) || a.r - b.r || a.c - b.c);
+    const top = cands.slice(0, 6);
+    for (let i = 0; i < 6 && top.length; i++) {
+      const h = pick(rng, top);
+      top.splice(top.indexOf(h), 1);
+      const next = [...out, { art, pos: h }];
+      if (!checkAufstellung(m, stufe, next).length) {
+        out.push({ art, pos: h });
+        break;
+      }
+    }
+  }
+  return out;
 }

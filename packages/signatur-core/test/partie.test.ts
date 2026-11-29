@@ -10,6 +10,7 @@ import {
   envOf,
   aufgeben,
   aufstellungsPunkte,
+  autoAufstellung,
   checkAufstellung,
   checkJaegerBefehle,
   defaultOrders,
@@ -323,4 +324,15 @@ test("Sieg und Wertung beider Seiten", () => {
   const ab = abbrechen(lauf);
   assert.equal(partieWertung(ab).gewertet, false);
   assert.equal(ab.ende?.sieger, null);
+});
+
+test("Aufstellung nach Dienstvorschrift (Frist verstrichen) ist gültig und deterministisch", () => {
+  for (const th of PARTIE.schauplaetze)
+    for (const stufe of ["leicht", "normal", "schwer"] as const) {
+      const p = neuePartie({ seed: `auto-${th}`, stufe, schauplatz: th });
+      const a = autoAufstellung(p.spiel.map, stufe, p.optionen.seed);
+      assert.ok(a.length >= 2, `${th}/${stufe}`);
+      assert.deepEqual(checkAufstellung(p.spiel.map, stufe, a), []);
+      assert.deepEqual(a, autoAufstellung(p.spiel.map, stufe, p.optionen.seed));
+    }
 });

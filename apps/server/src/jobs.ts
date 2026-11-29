@@ -9,6 +9,7 @@ import { isoWeek, weekDays } from "./nachspielen.ts";
 import { mailWochenrueckblick, type WeeklyData } from "./mail/vorlagen.ts";
 import { notify } from "./notify.ts";
 import { parsePrefs } from "./prefs.ts";
+import { tickPartien } from "./partien/ablauf.ts";
 
 const DAY = 86400000;
 
@@ -114,13 +115,26 @@ export async function tick(ctx: Ctx): Promise<void> {
   if (weekday === 0 && hour >= 19) await weeklyReview(ctx, now).catch((e) => ctx.log(`Wochenrückblick fehlgeschlagen: ${(e as Error).message}`));
 }
 
+/** Fristen der Partien (jede Minute): automatischer Zug, Aufgabe, Erinnerung 2 h vorher. */
+export function tickFristen(ctx: Ctx): void {
+  try {
+    const r = tickPartien(ctx);
+    if (r.ausgewertet || r.erinnert) ctx.log(`Partien: ${r.ausgewertet} Fristen abgelaufen, ${r.erinnert} Erinnerungen.`);
+  } catch (e) {
+    ctx.log(`Fristen der Partien fehlgeschlagen: ${(e as Error).message}`);
+  }
+}
+
 export function startJobs(ctx: Ctx): () => void {
   const first = setTimeout(() => void tick(ctx), 60000);
   const every = setInterval(() => void tick(ctx), 10 * 60000);
+  const fristen = setInterval(() => tickFristen(ctx), 60000);
   first.unref();
   every.unref();
+  fristen.unref();
   return () => {
     clearTimeout(first);
     clearInterval(every);
+    clearInterval(fristen);
   };
 }
