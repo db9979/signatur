@@ -229,5 +229,6 @@ Weichen die Werte ab, werden Schwelle (10), Reichweiten und Täuschkörperformel
 1. Name: **Signatur**.
 2. Lehrmodus: **standardmäßig aus**, in den Einstellungen zuschaltbar; Wahrscheinlichkeiten immer in der Nachbesprechung.
 3. Auslieferung: **eigenständig** (eigener Container, eigene Adresse), nicht unter TIDEFRONT.
-4. Bestenliste: offen, v1 nur lokal und Teilen als Text.
-5. Zahlen und Regeln als Startwerte **freigegeben**; Stufe 1 starten.
+4. Adresse: **https://signatur.metaluna9.i234.me** (vorhandener Proxy → eigener Container auf dem Pi, Port 8081).
+5. Bestenliste: offen, v1 nur lokal und Teilen als Text.
+6. Zahlen und Regeln als Startwerte **freigegeben**; Stufe 1 starten.
