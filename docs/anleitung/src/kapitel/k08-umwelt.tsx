@@ -6,7 +6,7 @@ const O = R.open;
 
 export function K08Umwelt() {
   return (
-    <Kapitel id="umwelt" nr={8} titel="Umwelt und Wetter" vorspann="Nacht, Dunst und Seegang verstecken dich – oder verraten dich, wenn das Radar plötzlich doppelt so weit reicht. Wer das Wetter liest, fährt mit ihm.">
+    <Kapitel id="umwelt" titel="Umwelt und Wetter" vorspann="Nacht, Dunst und Seegang verstecken dich – oder verraten dich, wenn das Radar plötzlich doppelt so weit reicht. Wer das Wetter liest, fährt mit ihm.">
       <H2 id="umwelt-lagen">Tag, Nacht und Wetter</H2>
       <table>
         <thead>
@@ -90,8 +90,8 @@ export function K08Umwelt() {
         name="offen-fahrt-pc"
         legende={{
           regen: `Regenschauer (${O.fronts}, Radius ${O.frontRadius}): darin Radar ${sgn(O.rain.radar)}, Sicht ${sgn(O.rain.sicht)}, IR ${sgn(O.rain.ir)}; sie ziehen jeden Zug ein Feld weiter.`,
-          frachter: `Frachter (${O.freighters}) auf dem Schifffahrtsweg: im Umkreis von 1 Feld Radar ${sgn(O.shadow.radar)}, Sicht ${sgn(O.shadow.sicht)}, Akustik ${sgn(O.shadow.akustik)} („Frachterschatten“).`,
-          weg: "Schifffahrtsweg: zwei Reihen, auf denen die Frachter ost- bzw. westwärts fahren.",
+          frachter: `Handelsschiffe (${O.freighters}) auf dem Schifffahrtsweg: im Umkreis von 1 Feld Radar ${sgn(O.shadow.radar)}, Sicht ${sgn(O.shadow.sicht)}, Akustik ${sgn(O.shadow.akustik)} („Handelsschiff-Schatten“).`,
+          weg: "Schifffahrtsweg: zwei Reihen, auf denen die Handelsschiffe ost- bzw. westwärts fahren.",
           schall: `Schallbereiche (${O.soundZones}): gut tragend Akustik +1, schlecht tragend −1.`,
           auftrag: "Auftrag und verbleibende Züge.",
           plan: "Überflugplan des Aufklärungssatelliten.",
@@ -99,7 +99,7 @@ export function K08Umwelt() {
       />
       <ul>
         <li>
-          <b>Frachter als Köder:</b> Gegnerische Sensoren würfeln auch gegen Frachter. Ein Treffer wird nur in {pct(O.decoyTrack)} der Fälle als Handelsschiff erkannt, sonst als Kontakt gemeldet – die Kette folgt dann dem falschen Schiff, und Schüsse gehen daneben.
+          <b>Handelsschiffe als Köder:</b> Gegnerische Sensoren würfeln auch gegen Handelsschiffe. Ein Treffer wird nur in {pct(O.decoyTrack)} der Fälle als Handelsschiff erkannt, sonst als Kontakt gemeldet – die Kette folgt dann dem falschen Schiff, und Schüsse gehen daneben.
         </li>
         <li>
           <b>Satellit:</b> Er überfliegt die Karte {O.satellite.passes}-mal zu bekannten Zügen, immer auf demselben Streifen (mittlere Spalte ±{O.satellite.halfWidth}). Der Plan steht im Lagebrief. Im Überflugzug den Streifen meiden!
@@ -110,7 +110,7 @@ export function K08Umwelt() {
       </ul>
       <Bild name="offen-satellit-pc" legende={{ streifen: "Streifen des Satelliten in diesem Zug.", schiff: "Dein Schiff – hier besser nicht im Streifen." }} />
       <Merke>
-        <p>Alles, was die Deckung betrifft – Schauer, Frachter, Schallbereiche, Satellitenplan –, kennst du genau. Plane deinen Weg danach, wo du am Ende des Zugs stehst.</p>
+        <p>Alles, was die Deckung betrifft – Schauer, Handelsschiffe, Schallbereiche, Satellitenplan –, kennst du genau. Plane deinen Weg danach, wo du am Ende des Zugs stehst.</p>
       </Merke>
     </Kapitel>
   );

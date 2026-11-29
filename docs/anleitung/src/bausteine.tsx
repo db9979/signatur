@@ -1,6 +1,7 @@
 // Bausteine der Kapitel: Kapitel, Kästen (Tipp, Warnung, Beispiel, Merke), Bilder mit nummerierten Markierungen,
 // Einheitenkarte, Kettengrafik. Bilder kommen aus bilder/bilder.json (skripte/bilder.mjs, aus dem echten Spiel).
 import { createContext, useContext, type ReactNode } from "react";
+import { kap, type KapitelId } from "./ordnung.ts";
 
 export interface Marke {
   id: string;
@@ -22,11 +23,12 @@ export const BilderKontext = createContext<Bilder>({});
 /** In einer Bildzeile steht die Legende unter dem Bild (sonst wird sie zu schmal). */
 const ZeileKontext = createContext(false);
 
-/** Ein Kapitel beginnt immer auf einer neuen Seite; Titel im Seitenkopf. */
-export function Kapitel(p: { id: string; nr: number | string; titel: string; vorspann?: ReactNode; children: ReactNode }) {
-  const label = typeof p.nr === "number" ? `Kapitel ${p.nr}` : `Anhang ${p.nr}`;
+/** Ein Kapitel beginnt immer auf einer neuen Seite; Titel im Seitenkopf. Die Nummer kommt aus ordnung.ts (Anhänge: `nr`). */
+export function Kapitel(p: { id: string; nr?: string; titel: string; vorspann?: ReactNode; children: ReactNode }) {
+  const nr = p.nr ?? kap(p.id as KapitelId);
+  const label = typeof nr === "number" ? `Kapitel ${nr}` : `Anhang ${nr}`;
   return (
-    <section className="kapitel" data-kapitel={p.id} data-titel={p.titel} data-nr={label} data-kurz={String(p.nr)}>
+    <section className="kapitel" data-kapitel={p.id} data-titel={p.titel} data-nr={label} data-kurz={String(nr)}>
       <h1 id={p.id}>
         <span className="nr">{label}</span>
         {p.titel}
@@ -138,6 +140,11 @@ export function BildZeile({ children, spalten = 2 }: { children: ReactNode; spal
 
 /** Begriff beim ersten Auftreten (mit Erklärung im Satz). */
 export const Begriff = ({ children }: { children: ReactNode }) => <dfn>{children}</dfn>;
+
+/** „Kapitel N (S. x)“ als Verweis auf ein Kapitel (oder einen Abschnitt darin: `ziel`). */
+export function KapVerweis({ id, ziel }: { id: KapitelId; ziel?: string }) {
+  return <Verweis ziel={ziel ?? id}>Kapitel {kap(id)}</Verweis>;
+}
 
 /** Querverweis mit Seitenzahl (wird nach dem Umbruch eingesetzt): „Kapitel 6 (S. 23)“. */
 export function Verweis({ ziel, children }: { ziel: string; children: ReactNode }) {

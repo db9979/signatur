@@ -9,6 +9,10 @@ export const PC = { width: 1440, height: 900 };
 /** Feste Zeit für alle Fotos (Tagesfahrt am 9.12.2026: Korvette, Normal, Inselkette, Durchbruch). */
 export const UHR = new Date("2026-12-09T10:00:00+01:00");
 
+const EINF = "signatur.einfuehrungen.v1";
+/** Alle kurzen Einführungen (apps/signatur/src/einfuehrungen.ts, KURZ_KEYS). */
+export const KURZ_ALLE = ["uboot", "waffen", "ereignisse", "feldzug", "schnell", "jaeger", "gejagter", "ujagd", "gemeinsam"];
+
 export class Fotoalbum {
   constructor(dir) {
     this.dir = dir;
@@ -21,9 +25,10 @@ export class Fotoalbum {
    * Neues Gerät; die Einträge landen vor dem ersten Laden im Speicher des Spiels. Wie die Durchspieltests
    * (e2e/hilfen.mjs `vorbereiten`) eine erfahrene Spielerin: „Alles freischalten“ und freie Fahrt aufgeklappt;
    * `faehnrich: true` zeigt den Stand eines neuen Spielers (gesperrte Inhalte), `freiOffen` die freie Fahrt.
-   * Der Spieldaten-Hinweis ist gesehen, außer mit `spieldatenHinweis: true`.
+   * Der Spieldaten-Hinweis ist gesehen, außer mit `spieldatenHinweis: true`; die kurzen Einführungen und „Was ist neu“
+   * (0.8.1) gelten als gesehen, außer mit `einfuehrungen: true`.
    */
-  async geraet(browser, vp, { uhr = true, einstellungen = { introSeen: true, theme: "light" }, bewegung = "reduce", stand = null, bleibt = false, faehnrich = false, freiOffen = !faehnrich, spieldatenHinweis = false, speicher = {} } = {}) {
+  async geraet(browser, vp, { uhr = true, einstellungen = { introSeen: true, theme: "light" }, bewegung = "reduce", stand = null, bleibt = false, faehnrich = false, freiOffen = !faehnrich, spieldatenHinweis = false, einfuehrungen = false, speicher = {} } = {}) {
     const mobile = vp.width < 600;
     const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: 2, isMobile: mobile, hasTouch: mobile, colorScheme: "light", reducedMotion: bewegung, locale: "de-DE", timezoneId: "Europe/Berlin" });
     if (uhr) await ctx.clock.setFixedTime(UHR);
@@ -33,6 +38,7 @@ export class Fotoalbum {
     if (!faehnrich) werte["signatur.laufbahn.v1"] = JSON.stringify({ allesFreischalten: true });
     if (freiOffen) werte["signatur.start.v1"] = JSON.stringify({ offen: true });
     if (!spieldatenHinweis) werte["signatur.spieldaten.v1"] = JSON.stringify({ on: true, noticeSeen: true });
+    if (!einfuehrungen && !werte[EINF]) werte[EINF] = JSON.stringify({ gesehen: Object.fromEntries(KURZ_ALLE.map((k) => [k, 1])), neu: "99.0.0" });
     await ctx.addInitScript((w) => {
       if (sessionStorage.getItem("anleitung-geladen")) return;
       sessionStorage.setItem("anleitung-geladen", "1");

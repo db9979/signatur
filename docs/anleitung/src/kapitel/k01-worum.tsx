@@ -1,4 +1,4 @@
-import { Begriff, Beispiel, H2, Kapitel, Merke, Tipp, Verweis } from "../bausteine.tsx";
+import { Begriff, Beispiel, H2, KapVerweis, Kapitel, Merke, Tipp } from "../bausteine.tsx";
 import { KettenGrafik } from "../grafiken.tsx";
 import { R, SIG_KEYS, SIG_NAMES, missionName } from "../daten.ts";
 
@@ -6,9 +6,9 @@ export function K01Worum() {
   return (
     <Kapitel
       id="worum"
-      nr={1}
+     
       titel="Worum geht es?"
-      vorspann="In Signatur führst du ein Kriegsschiff oder ein U-Boot durch feindliches Wasser. Du gewinnst nicht durch Feuerkraft, sondern indem du nicht gefunden wirst – und wenn doch, indem du die Kette vom Entdecken bis zum Treffer zerreißt."
+      vorspann="In Signatur führst du ein Kriegsschiff oder ein U-Boot durch Wasser, das der Gegner (die Küste) überwacht. Du gewinnst nicht durch Feuerkraft, sondern indem du nicht gefunden wirst – und wenn doch, indem du die Kette vom Entdecken bis zum Treffer zerreißt."
     >
       <H2 id="worum-signatur">Was ist eine Signatur?</H2>
       <p>
@@ -23,7 +23,7 @@ export function K01Worum() {
 
       <H2 id="worum-gegner">Der Gegner würfelt – jeden Zug</H2>
       <p>
-        Die Gegenseite besteht aus <Begriff>Sensoren</Begriff> (Geräte und Beobachter, die nach dir suchen: Küstenradar, Peilstationen, Flugzeuge, U-Boote, Fischer …) und <Begriff>Schützen</Begriff> (Flugkörperbatterien, Schnellboote, Zerstörer, U-Boote). In jedem <Begriff>Zug</Begriff> – einer Spielrunde, in der du einen Befehl gibst und die Gegenseite reagiert – würfelt jeder Sensor, der dich erreichen kann, ob er dich bemerkt. Je größer deine passende Signatur und je näher du bist, desto eher gelingt das. Wie genau, steht in <Verweis ziel="sig-wurf">Kapitel 4</Verweis>.
+        Die Gegenseite besteht aus <Begriff>Sensoren</Begriff> (Geräte und Beobachter, die nach dir suchen: Küstenradar, Peilstationen, Seefernaufklärer, U-Boote, Fischer …) und <Begriff>Schützen</Begriff> (Flugkörperbatterien, Schnellboote, Zerstörer, U-Boote). In jedem <Begriff>Zug</Begriff> – einer Spielrunde, in der du einen Befehl gibst und die Gegenseite reagiert – würfelt jeder Sensor, der dich erreichen kann, ob er dich bemerkt. Je größer deine passende Signatur und je näher du bist, desto eher gelingt das. Wie genau, steht in <KapVerweis id="signaturen" ziel="sig-wurf" />.
       </p>
 
       <H2 id="worum-kette">Die Kette: vom Entdecken bis zum Treffer</H2>
@@ -32,7 +32,7 @@ export function K01Worum() {
       </p>
       <KettenGrafik />
       <p>
-        Das Wichtigste daran: <b>Jedes Glied lässt sich brechen.</b> Wer nicht erfasst wird, wird nicht verfolgt. Wer nach einer Meldung einen Haken schlägt, macht die Meldung wertlos. Wer die Feuerlösung stört, wird nicht beschossen. Und selbst ein Anflug lässt sich noch abwehren. Wie das geht, erklärt <Verweis ziel="kette">Kapitel 6</Verweis>.
+        Das Wichtigste daran: <b>Jedes Glied lässt sich brechen.</b> Wer nicht erfasst wird, wird nicht verfolgt. Wer nach einer Meldung einen Haken schlägt, macht die Meldung wertlos. Wer die Feuerlösung stört, wird nicht beschossen. Und selbst ein Anflug lässt sich noch abwehren. Wie das geht, erklärt <KapVerweis id="kette" />.
       </p>
 
       <H2 id="worum-ablauf">So läuft eine Fahrt ab</H2>
@@ -77,6 +77,10 @@ export function K01Worum() {
           <Begriff>Startwert (Seed)</Begriff>: Aus ihm entstehen Karte, Gegner und Wetter. Gleicher Startwert, gleiche Fahrt – praktisch zum Vergleichen mit Freunden.
         </li>
       </ul>
+      <H2 id="worum-arten">Allein oder zu zweit</H2>
+      <p>
+        Allein fährst du gegen die Küste, die der Computer führt: freie Fahrt, Schnellfahrt, Tagesfahrt und Feldzug (<KapVerweis id="modi" />). Mit Konto spielst du auch <b>Partien</b> gegen oder mit anderen Kapitänen – als Briefwechsel, jeder zieht, wann er Zeit hat: Jäger gegen Gejagten, U-Boot gegen U-Jäger oder gemeinsam gegen die KI (<KapVerweis id="mehrspieler" />). Eigene Waffen gibt es auch, aber jeder Schuss verrät dich (<KapVerweis id="waffen" />).
+      </p>
       <Tipp>
         <p>Neu an Bord? Die geführte Einführung im Spiel zeigt die wichtigsten Knöpfe in wenigen Schritten. Danach hilft dir das nächste Kapitel durch deine erste eigene Fahrt.</p>
       </Tipp>

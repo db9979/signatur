@@ -1,11 +1,12 @@
-import { Bild, BildZeile, H2, Kapitel, Merke, Tipp, Verweis } from "../bausteine.tsx";
+import { Bild, BildZeile, H2, KapVerweis, Kapitel, Merke, Tipp } from "../bausteine.tsx";
+import { kap } from "../ordnung.ts";
 import { R } from "../daten.ts";
 
 const P = R.score;
 
-export function K13Nachbesprechung() {
+export function K14Nachbesprechung() {
   return (
-    <Kapitel id="nachbesprechung" nr={13} titel="Nachbesprechung und Gegnersicht lesen" vorspann="Während der Fahrt siehst du nur, was du wissen kannst. Danach wird alles aufgedeckt: jeder Gegner, jeder Würfelwurf, jede Meldung. Das ist die eigentliche Lehre des Spiels.">
+    <Kapitel id="nachbesprechung" titel="Nachbesprechung und Gegnersicht lesen" vorspann="Während der Fahrt siehst du nur, was du wissen kannst. Danach wird alles aufgedeckt: jeder Gegner, jeder Würfelwurf, jede Meldung. Das ist die eigentliche Lehre des Spiels.">
       <Bild name="nachbesprechung-pc" legende={{ ergebnis: "Ergebnis: erfüllt, gescheitert oder versenkt.", rang: "Rang der Fahrt.", punkte: "Punkte mit Aufschlüsselung.", karte: "Karte aus Gegnersicht.", regler: "Schieberegler: Gesamtbild oder Zug für Zug." }} />
       <H2 id="nb-wertung">Rang und Punkte</H2>
       <table>
@@ -64,7 +65,7 @@ export function K13Nachbesprechung() {
         <li>gelungenes Nebenziel: +{R.ereignisse.nebenziel.bonus}, geborgenes Schiff in Not: +{R.ereignisse.notruf.bonus} (nicht, wenn das Schiff sinkt)</li>
       </ul>
       <p>
-        Darunter steht, wie viel <b>Erfahrung</b> die Fahrt für deine Laufbahn gebracht hat – und ob sie dich befördert hat (<Verweis ziel="modi-laufbahn">Kapitel 14</Verweis>).
+        Darunter steht, wie viel <b>Erfahrung</b> die Fahrt für deine Laufbahn gebracht hat – und ob sie dich befördert hat (<KapVerweis id="modi" ziel="modi-laufbahn" />).
       </p>
 
       <H2 id="nb-lehren">Lehren aus der Fahrt</H2>
@@ -98,7 +99,7 @@ export function K13Nachbesprechung() {
         <li>
           jeden <b>Würfelwurf</b> mit seiner Wahrscheinlichkeit – Kontakt rot, Fehlwurf grau – und welche Signatur und Entfernung zählten,
         </li>
-        <li>jede Meldung, auch Fehlmeldungen von Fischern und Frachtern,</li>
+        <li>jede Meldung, auch Fehlmeldungen von Fischern und Handelsschiffen,</li>
         <li>den Kettenstand jeder Seite und wo sie dich vermutete.</li>
       </ul>
       <Bild name="gegnersicht-pc" legende={{ titel: "Welcher Zug gerade gezeigt wird.", regler: "Schieberegler: Gesamtbild, Zug 1 … n.", karte: "Lage dieses Zugs aus Gegnersicht.", wuerfe: "Würfe dieses Zugs mit Wahrscheinlichkeit." }} />
@@ -110,7 +111,7 @@ export function K13Nachbesprechung() {
         </ol>
       </Merke>
       <Tipp titel="Teilen">
-        <p>„Teilen“ erzeugt einen kurzen Text mit Mission, Zügen, Treffern, höchster Kette und Punkten – zum Vergleichen mit anderen. Mit Konto kannst du Tagesfahrten und Fahrten mit festem Startwert auch einreichen (Kapitel 15).</p>
+        <p>„Teilen“ erzeugt einen kurzen Text mit Mission, Zügen, Treffern, höchster Kette und Punkten – zum Vergleichen mit anderen. Mit Konto kannst du Tagesfahrten und Fahrten mit festem Startwert auch einreichen (Kapitel {kap("konto")}).</p>
       </Tipp>
     </Kapitel>
   );

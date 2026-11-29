@@ -1,9 +1,9 @@
 import { Beispiel, H2, Kapitel, Merke, Tipp, Warnung } from "../bausteine.tsx";
 import { R, sgn } from "../daten.ts";
 
-export function K16Taktik() {
+export function K18Taktik() {
   return (
-    <Kapitel id="taktik" nr={16} titel="Taktik-Tipps" vorspann="Die Zahlen des Spiels wurden mit Tausenden simulierter Fahrten abgestimmt. Drei Spielweisen wurden verglichen: der Rennfahrer (immer schnell, Radar an), der Vorsichtige (Marsch, wenig Abstrahlung) und der Kluge (Haltung nach Lage, Deckung, Haken). Der Kluge kommt auf Normal um ein Vielfaches öfter durch als der Rennfahrer. Hier ist, was er anders macht.">
+    <Kapitel id="taktik" titel="Taktik-Tipps" vorspann="Die Zahlen des Spiels wurden mit Tausenden simulierter Fahrten abgestimmt. Drei Spielweisen wurden verglichen: der Rennfahrer (immer schnell, Radar an), der Vorsichtige (Marsch, wenig Abstrahlung) und der Kluge (Haltung nach Lage, Deckung, Haken). Der Kluge kommt auf Normal um ein Vielfaches öfter durch als der Rennfahrer. Hier ist, was er anders macht.">
       <H2 id="taktik-anfaenger">Für Anfänger</H2>
       <ol>
         <li>
@@ -82,13 +82,13 @@ export function K16Taktik() {
             <td>
               <b>{R.theaters.kueste.name}</b>
             </td>
-            <td>Die offene Seite gibt Abstand, die Küstenseite Deckung. Die enge Hafeneinfahrt im Norden ist der gefährlichste Ort – dort brauchst du Ruhe in der Kette.</td>
+            <td>Die offene Seite gibt Abstand, die landnahe Seite Deckung. Die enge Hafeneinfahrt im Norden ist der gefährlichste Ort – dort brauchst du Ruhe in der Kette.</td>
           </tr>
           <tr>
             <td>
               <b>{R.theaters.offen.name}</b>
             </td>
-            <td>Kein Land, aber viel Deckung: Regenschauer, Frachterschatten, schlecht tragende Schallbereiche. Abstrahlung „Begrenzt“ statt „Still“ hält die Warnzeit normal. Satellitenplan im Kopf behalten.</td>
+            <td>Kein Land, aber viel Deckung: Regenschauer, Handelsschiff-Schatten, schlecht tragende Schallbereiche. Abstrahlung „Begrenzt“ statt „Still“ hält die Warnzeit normal. Satellitenplan im Kopf behalten.</td>
           </tr>
         </tbody>
       </table>
@@ -124,7 +124,7 @@ export function K16Taktik() {
       </Beispiel>
       <ul>
         <li>Tiefenwechsel kosten Bewegung: Plane sie dort, wo du ohnehin langsam bist.</li>
-        <li>Aufgetaucht bist du für Flugkörper verwundbar – und das freie Radar hört die Funkpeilung sehr weit.</li>
+        <li>Aufgetaucht bist du für Flugkörper verwundbar – und das freie Radar hört die Funkpeilstelle sehr weit.</li>
         <li>Ein Torpedoschuss verrät deinen Ort sofort. Danach zählt nur noch Abstand.</li>
       </ul>
       <Merke titel="Die drei wichtigsten Sätze">

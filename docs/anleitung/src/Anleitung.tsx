@@ -1,5 +1,5 @@
-// Die ganze Anleitung in Lesereihenfolge: Titelseite, Inhalt, Kapitel 1–17, Teil für Admins (Anhang A).
-// Jedes Kapitel liegt in einer eigenen Datei unter kapitel/.
+// Die ganze Anleitung in Lesereihenfolge: Titelseite, Inhalt, Kapitel (Nummern aus ordnung.ts), Teil für Admins
+// (Anhang A). Jedes Kapitel liegt in einer eigenen Datei unter kapitel/.
 import { ShipSide } from "../../../apps/signatur/src/components/schiffe/Seitenansicht.tsx";
 import { Spielmarke } from "../../../apps/signatur/src/components/karte/Spielmarke.tsx";
 import { DATUM, VERSION } from "./daten.ts";
@@ -12,14 +12,17 @@ import { K06Kette } from "./kapitel/k06-kette.tsx";
 import { K07Abwehr } from "./kapitel/k07-abwehr.tsx";
 import { K08Umwelt } from "./kapitel/k08-umwelt.tsx";
 import { K09Ausruestung } from "./kapitel/k09-ausruestung.tsx";
-import { K10Gegner } from "./kapitel/k10-gegner.tsx";
-import { K11Schiffe } from "./kapitel/k11-schiffe.tsx";
-import { K12Missionen } from "./kapitel/k12-missionen.tsx";
-import { K13Nachbesprechung } from "./kapitel/k13-nachbesprechung.tsx";
-import { K14Modi } from "./kapitel/k14-modi.tsx";
-import { K15Konto } from "./kapitel/k15-konto.tsx";
-import { K16Taktik } from "./kapitel/k16-taktik.tsx";
-import { K17Fragen } from "./kapitel/k17-fragen.tsx";
+import { K10Waffen } from "./kapitel/k10-waffen.tsx";
+import { K11Gegner } from "./kapitel/k11-gegner.tsx";
+import { K12Schiffe } from "./kapitel/k12-schiffe.tsx";
+import { K13Missionen } from "./kapitel/k13-missionen.tsx";
+import { K14Nachbesprechung } from "./kapitel/k14-nachbesprechung.tsx";
+import { K15Modi } from "./kapitel/k15-modi.tsx";
+import { K16Konto } from "./kapitel/k16-konto.tsx";
+import { K17Mehrspieler } from "./kapitel/k17-mehrspieler.tsx";
+import { K18Taktik } from "./kapitel/k18-taktik.tsx";
+import { K19Fragen } from "./kapitel/k19-fragen.tsx";
+import { K20Glossar } from "./kapitel/k20-glossar.tsx";
 import { AnhangAdmin } from "./kapitel/a-admin.tsx";
 
 function Titelseite() {
@@ -82,7 +85,7 @@ function TeilAdmin() {
       <div className="teilblatt">
         <div className="ober">Teil B</div>
         <h1>Für Admins</h1>
-        <p>Betrieb des Servers: Einladungscodes, Mailserver, Sicherungen und Spieler verwalten. Wer nur spielen möchte, braucht diesen Teil nicht.</p>
+        <p>Betrieb des Servers: Einladungscodes, Mailserver, Spieler, Partien und gemeldete Nachrichten, Fehlerberichte, Überwachung und Sicherungen. Wer nur spielen möchte, braucht diesen Teil nicht.</p>
       </div>
     </section>
   );
@@ -102,14 +105,17 @@ export function Anleitung() {
       <K07Abwehr />
       <K08Umwelt />
       <K09Ausruestung />
-      <K10Gegner />
-      <K11Schiffe />
-      <K12Missionen />
-      <K13Nachbesprechung />
-      <K14Modi />
-      <K15Konto />
-      <K16Taktik />
-      <K17Fragen />
+      <K10Waffen />
+      <K11Gegner />
+      <K12Schiffe />
+      <K13Missionen />
+      <K14Nachbesprechung />
+      <K15Modi />
+      <K16Konto />
+      <K17Mehrspieler />
+      <K18Taktik />
+      <K19Fragen />
+      <K20Glossar />
       <TeilAdmin />
       <AnhangAdmin />
     </>

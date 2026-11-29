@@ -1,4 +1,5 @@
 import { Begriff, Beispiel, Bild, BildZeile, H2, Kapitel, Merke, Tipp, Warnung } from "../bausteine.tsx";
+import { kap } from "../ordnung.ts";
 import { KettenGrafik } from "../grafiken.tsx";
 import { R, pct, sgn } from "../daten.ts";
 
@@ -6,7 +7,7 @@ const C = R.chain;
 
 export function K06Kette() {
   return (
-    <Kapitel id="kette" nr={6} titel="Die Kette verstehen und brechen" vorspann="Ein Treffer ist das Ende einer langen Kette. Wer versteht, wie der Gegner von „da ist etwas“ zu „Feuer!“ kommt, weiß auch, wo er ihn aufhalten kann.">
+    <Kapitel id="kette" titel="Die Kette verstehen und brechen" vorspann="Ein Treffer ist das Ende einer langen Kette. Wer versteht, wie der Gegner von „da ist etwas“ zu „Feuer!“ kommt, weiß auch, wo er ihn aufhalten kann.">
       <KettenGrafik />
       <H2 id="kette-glieder">Die fünf Glieder im Einzelnen</H2>
       <table>
@@ -154,7 +155,7 @@ export function K06Kette() {
           </tr>
           <tr>
             <td>Wirkung</td>
-            <td>Abwehr: Flugabwehr-FK, Täuschkörper, Nahbereich; gegen Torpedos ausweichen (Kapitel 7).</td>
+            <td>Abwehr: Fla-FK, Täuschkörper, Nahbereich; gegen Torpedos ausweichen (Kapitel {kap("abwehr")}).</td>
             <td>Vorrat, Glück</td>
           </tr>
         </tbody>

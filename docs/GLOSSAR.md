@@ -6,7 +6,7 @@ Verbindlich für alle sichtbaren Texte: Meldungen des Spielkerns (`packages/sign
 Spieler lesen.
 
 **Prüfung:** Die Varianten in Backticks der Spalte „nicht verwenden“ prüfen `packages/signatur-core/test/glossar.test.ts`
-und `apps/signatur/test/glossar.test.ts` (Werkzeug: `node scripts/glossar.ts`). `Wort` heißt ganzes Wort mit genau
+und `apps/signatur/test/glossar.test.ts` (dort auch die Anleitung unter `docs/anleitung/src`) (Werkzeug: `node scripts/glossar.ts`). `Wort` heißt ganzes Wort mit genau
 dieser Schreibung, `Wort*` heißt jedes Wort, das so beginnt. Ausnahmen stehen unten mit Begründung.
 Varianten ohne Backticks sind Regeln, die der Test nicht prüfen kann (Bedeutung hängt vom Satz ab).
 

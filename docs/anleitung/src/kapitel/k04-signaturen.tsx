@@ -1,4 +1,5 @@
-import { Begriff, Beispiel, Bild, H2, Kapitel, Merke, Tipp, Verweis } from "../bausteine.tsx";
+import { Begriff, Beispiel, Bild, H2, KapVerweis, Kapitel, Merke, Tipp } from "../bausteine.tsx";
+import { kap } from "../ordnung.ts";
 import { FormelGrafik, WurfTabelle, atLeast } from "../grafiken.tsx";
 import { ALL_UNITS, R, SIG_KEYS, SIG_NAMES, pct, sgn, unitInfo, type SigKey } from "../daten.ts";
 
@@ -16,11 +17,11 @@ const HOCH: Record<SigKey, string[]> = {
   abstrahlung: [`Abstrahlung Frei = ${R.emission.frei.abstrahlung}`, `Begrenzt = ${R.emission.begrenzt.abstrahlung}`, `Stören = ${EQ.jam.abstrahlung}`],
 };
 const RUNTER: Record<SigKey, string[]> = {
-  radar: [`Schleichfahrt ${sgn(S.schleich.radar)}`, `Bug/Heck zum Sensor ${sgn(R.aspect.bug)}`, `Beschichtung ${sgn(EQ.ram.radar)}`, `Seegang ${sgn(W.seegang.radar)}`, `Regenschauer ${sgn(R.open.rain.radar)}`, `Frachterschatten ${sgn(R.open.shadow.radar)}`],
+  radar: [`Schleichfahrt ${sgn(S.schleich.radar)}`, `Bug/Heck zum Sensor ${sgn(R.aspect.bug)}`, `Beschichtung ${sgn(EQ.ram.radar)}`, `Seegang ${sgn(W.seegang.radar)}`, `Regenschauer ${sgn(R.open.rain.radar)}`, `Handelsschiff-Schatten ${sgn(R.open.shadow.radar)}`],
   ir: [`Schleichfahrt ${sgn(S.schleich.ir)}`, `IR-Unterdrückung ${sgn(R.irSuppression.ir)}`, `Abgaskühlung ${sgn(EQ.abgas.ir)}`, `Dunst ${sgn(W.dunst.ir)}`, `Regenschauer ${sgn(R.open.rain.ir)}`],
-  akustik: [`Schleichfahrt ${sgn(S.schleich.akustik)}`, `Entkoppelte Maschinen ${sgn(EQ.entkopplung.akustik)}`, `Seegang ${sgn(W.seegang.akustik)}`, `Frachterschatten ${sgn(R.open.shadow.akustik)}`, `U-Boot unter der Sprungschicht ${sgn(R.sub.layerAkustik)} (gegen Schiffssonar)`],
+  akustik: [`Schleichfahrt ${sgn(S.schleich.akustik)}`, `Entkoppelte Maschinen ${sgn(EQ.entkopplung.akustik)}`, `Seegang ${sgn(W.seegang.akustik)}`, `Handelsschiff-Schatten ${sgn(R.open.shadow.akustik)}`, `U-Boot unter der Sprungschicht ${sgn(R.sub.layerAkustik)} (gegen Schiffssonar)`],
   magnetik: [`Entmagnetisierung ${sgn(R.degauss.magnetik)} (mit Anlage)`],
-  sicht: [`Nacht ${sgn(R.night.enemySicht)}`, `Abdunkeln nachts ${sgn(R.darken.sicht)}`, `Dunst ${sgn(W.dunst.sicht)}`, `Regenschauer ${sgn(R.open.rain.sicht)}`, `Frachterschatten ${sgn(R.open.shadow.sicht)}`],
+  sicht: [`Nacht ${sgn(R.night.enemySicht)}`, `Abdunkeln nachts ${sgn(R.darken.sicht)}`, `Dunst ${sgn(W.dunst.sicht)}`, `Regenschauer ${sgn(R.open.rain.sicht)}`, `Handelsschiff-Schatten ${sgn(R.open.shadow.sicht)}`],
   abstrahlung: [`Still = ${R.emission.still.abstrahlung}`, "U-Boot getaucht: immer still"],
 };
 const BILD: Record<SigKey, string> = {
@@ -48,7 +49,7 @@ export function K04Signaturen() {
   const need = thr - bsp.radar + bsp.dist;
   const needBug = thr - (bsp.radar + R.aspect.bug) + bsp.dist;
   return (
-    <Kapitel id="signaturen" nr={4} titel="Die Signaturen" vorspann={`${SIG_KEYS.length} Spuren verraten dein Schiff. Jede hat einen Wert von ${R.sig.min} bis ${R.sig.max}, jeder gegnerische Sensor nutzt bestimmte davon. Wer weiß, welcher Sensor welche Spur liest, kann gezielt kleiner werden.`}>
+    <Kapitel id="signaturen" titel="Die Signaturen" vorspann={`${SIG_KEYS.length} Spuren verraten dein Schiff. Jede hat einen Wert von ${R.sig.min} bis ${R.sig.max}, jeder gegnerische Sensor nutzt bestimmte davon. Wer weiß, welcher Sensor welche Spur liest, kann gezielt kleiner werden.`}>
       <H2 id="sig-arten">Die sechs Arten</H2>
       <table>
         <thead>
@@ -74,7 +75,7 @@ export function K04Signaturen() {
           ))}
         </tbody>
       </table>
-      <p className="klein">* U-Boot aufgetaucht. Getaucht gelten eigene Werte (Kapitel 11). Abstrahlung hängt allein von deiner Haltung ab.</p>
+      <p className="klein">* U-Boot aufgetaucht. Getaucht gelten eigene Werte (Kapitel {kap("schiffe")}). Abstrahlung hängt allein von deiner Haltung ab.</p>
 
       <H2 id="sig-tabelle">Was erhöht, was senkt – und wer hört zu?</H2>
       <table>
@@ -123,7 +124,7 @@ export function K04Signaturen() {
           <b>Entfernung:</b> in Feldern. Bei der Peilstation zählt sie nur {R.sensors.peilstation.distFactor === 0.5 ? "halb" : `×${R.sensors.peilstation.distFactor}`}, bei der Funkpeilung nur ein Viertel – Funk und Radar hört man weit.
         </li>
         <li>
-          <b>Schwelle:</b> hängt von der Schwierigkeit ab (Leicht {R.threshold.leicht}, Normal {R.threshold.normal}, Schwer {R.threshold.schwer}) und steigt bei manchen Missionen und Schauplätzen etwas (Kapitel 12).
+          <b>Schwelle:</b> hängt von der Schwierigkeit ab (Leicht {R.threshold.leicht}, Normal {R.threshold.normal}, Schwer {R.threshold.schwer}) und steigt bei manchen Missionen und Schauplätzen etwas (Kapitel {kap("missionen")}).
         </li>
         <li>
           <b>Reichweite und Sicht:</b> Außerhalb seiner Reichweite würfelt ein Sensor gar nicht. Viele Sensoren brauchen freie Sicht: <Begriff>Land</Begriff> dazwischen schirmt ab (<Begriff>Abschattung</Begriff>). Flugzeuge und Satelliten sehen über Land hinweg.
@@ -141,7 +142,7 @@ export function K04Signaturen() {
       </Merke>
       <Tipp titel="Lehrmodus">
         <p>
-          Im Lehrmodus (Menü → Einstellungen) zeigt die Risiko-Vorschau die Wahrscheinlichkeit jedes Sensors in Prozent. Ohne Lehrmodus siehst du nur „gering“, „mittel“ oder „hoch“. In der Nachbesprechung stehen die Prozente immer dabei (<Verweis ziel="nachbesprechung">Kapitel 13</Verweis>).
+          Im Lehrmodus (Menü → Einstellungen) zeigt die Risiko-Vorschau die Wahrscheinlichkeit jedes Sensors in Prozent. Ohne Lehrmodus siehst du nur „gering“, „mittel“ oder „hoch“. In der Nachbesprechung stehen die Prozente immer dabei (<KapVerweis id="nachbesprechung" />).
         </p>
       </Tipp>
       <Bild name="risiko" breite={110} unter="Risiko-Vorschau: welcher Sensor dich im nächsten Zug wahrscheinlich bemerkt." />

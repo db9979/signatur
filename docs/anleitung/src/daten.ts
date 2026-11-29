@@ -60,3 +60,11 @@ export function grundwert(cls: ShipClass, k: SigKey): number | null {
   if (k === "abstrahlung") return null;
   return R.classes[cls][k];
 }
+
+/** Glossar aus docs/GLOSSAR.md (skripte/daten.mjs liest es beim Bau der Anleitung). */
+export const GLOSSAR = daten.glossar as { abschnitt: string; eintraege: { begriff: string; bedeutung: string }[] }[];
+/** Zahlen des Servers (Partien, Fehlerberichte, Überwachung), aus apps/server gelesen. */
+export const SERVER = daten.server as { hoechstPartien: number; einladungTage: number; fristen: number[]; fehlerTage: number; sicherungMaxH: number };
+export { PARTIE, KATALOG, UJAGD_KATALOG, SCHEIN_VORLAGEN, NACHRICHT_VORLAGEN, mittelText } from "../../../apps/signatur/src/core.ts";
+export { KURZ, KURZ_KEYS } from "../../../apps/signatur/src/einfuehrungen.ts";
+export { NEU } from "../../../apps/signatur/src/neu.ts";

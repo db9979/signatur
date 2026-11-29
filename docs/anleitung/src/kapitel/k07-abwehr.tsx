@@ -1,4 +1,5 @@
 import { Begriff, Beispiel, Bild, BildZeile, H2, Kapitel, Merke, Tipp, Warnung } from "../bausteine.tsx";
+import { kap } from "../ordnung.ts";
 import { WarnzeitGrafik, atLeast } from "../grafiken.tsx";
 import { R, TAEUSCH, decoyChance, pct, sgn } from "../daten.ts";
 
@@ -20,7 +21,7 @@ export function K07Abwehr() {
     { t: "Radar 2, IR 2, Warnzeit lang", p: treffer("lang", 2, 2) },
   ];
   return (
-    <Kapitel id="abwehr" nr={7} titel="Abwehr" vorspann="Ist die Kette bis zum Ende gelaufen, kommt der Angriff: Flugkörper aus der Luft, Torpedos unter Wasser, Minen am Grund. Auch dann ist noch nicht alles verloren.">
+    <Kapitel id="abwehr" titel="Abwehr" vorspann="Ist die Kette bis zum Ende gelaufen, kommt der Angriff: Flugkörper aus der Luft, Torpedos unter Wasser, Minen am Grund. Auch dann ist noch nicht alles verloren.">
       <BildZeile>
         <Bild name="anflug-handy" unter="Anflug: Flugkörper im Anflug, die Abwehr läuft." />
         <Bild name="anflug-rueckmeldung" unter="Rückmeldung: was jeder Abwehrschritt erreicht hat." breite={80} />
@@ -47,7 +48,7 @@ export function K07Abwehr() {
         <tbody>
           <tr>
             <td>
-              <b>Flugabwehr-FK</b> (Fla)
+              <b>Fla-FK</b> (Fla)
             </td>
             <td>
               {pct(D.fla)} Abschuss, bis zu {D.flaPerMissile} je anfliegendem Flugkörper
@@ -74,7 +75,7 @@ export function K07Abwehr() {
         </tbody>
       </table>
       <p className="klein">
-        Vorrat ohne Ausrüstung. „Zusätzliche Flugabwehr-FK“ bringt +{R.equipment.flaPlus}, „Zusätzliche Täuschkörper“ +{R.equipment.tkPlus} Salven.
+        Vorrat ohne Ausrüstung. „Zusätzliche Fla-FK“ bringt +{R.equipment.flaPlus}, „Zusätzliche Täuschkörper“ +{R.equipment.tkPlus} Salven.
       </p>
 
       <H2 id="abwehr-taeusch">Täuschkörper: Kleine Signatur täuscht besser</H2>
@@ -125,7 +126,7 @@ export function K07Abwehr() {
 
       <H2 id="abwehr-torpedo">Torpedos</H2>
       <p>
-        Gegen Torpedos helfen weder Fla noch Nahbereich. Bei Äußerster Fahrt weichst du mit {pct(D.torpedoEvade)} aus; der <b>Schlepptäuschkörper</b> (Ausrüstung) bringt +{pct(R.equipment.towedDecoy)}. Beides zusammen: {pct(Math.min(0.95, D.torpedoEvade + R.equipment.towedDecoy))}. Am besten bleibst du aber außerhalb der Torpedoreichweite eines U-Boots ({R.uboot.torpedoRange} Felder) – und leise. Wie sich das eigene U-Boot wehrt, steht in Kapitel 11.
+        Gegen Torpedos helfen weder Fla-FK noch Nahbereich. Bei Äußerster Fahrt weichst du mit {pct(D.torpedoEvade)} aus; der <b>Schlepptäuschkörper</b> (Ausrüstung) bringt +{pct(R.equipment.towedDecoy)}. Beides zusammen: {pct(Math.min(0.95, D.torpedoEvade + R.equipment.towedDecoy))}. Am besten bleibst du aber außerhalb der Torpedoreichweite eines U-Boots ({R.uboot.torpedoRange} Felder) – und leise. Wie sich das eigene U-Boot wehrt, steht in Kapitel {kap("schiffe")}.
       </p>
 
       <H2 id="abwehr-minen">Minen</H2>

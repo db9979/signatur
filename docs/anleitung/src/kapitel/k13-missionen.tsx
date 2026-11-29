@@ -44,8 +44,8 @@ const TIPP: Record<MissionKey, string> = {
   minenluecke: "Nicht blind dem Lagebrief glauben: vor der Lücke halten, mit Minenmeidesonar oder vorsichtig schleichend und entmagnetisiert durch.",
   abfangen: "Pünktlich am erwarteten Feld sein, getaucht horchen, schießen und sofort tief absetzen.",
   sperrlinie: "Die Horchkette hört nur Akustik: Schleichfahrt in der Enge. Satellitenüberflüge im Lagebrief beachten.",
-  treffpunkt: "Früh in der Nähe sein, in Deckung warten (Regen, Frachter) und erst im Fenster ins Zielfeld.",
-  abschuetteln: "Weg vom Aufklärer, in Regen oder Frachterschatten, still – die Kette muss von selbst fallen.",
+  treffpunkt: "Früh in der Nähe sein, in Deckung warten (Regen, Handelsschiffe) und erst im Fenster ins Zielfeld.",
+  abschuetteln: "Weg vom Aufklärer, in Regen oder Handelsschiff-Schatten, still – die Kette muss von selbst fallen.",
 };
 
 const BILD: Record<TheaterKey, string> = {
@@ -53,12 +53,12 @@ const BILD: Record<TheaterKey, string> = {
   fjord: "gewundene, schmale Tiefwasserrinne zwischen Felswänden, Seitenarme, flache Schwelle an der Mündung",
   inselkette: "drei Inselriegel quer zur Fahrt, Durchlässe als Engstellen, Flachwasser um die Inseln",
   kueste: "Küste an einer Seite, offene See an der anderen, im Norden eine Mole mit enger Einfahrt",
-  offen: "kaum Land; Deckung durch Regenschauer, Frachter und Schallbereiche",
+  offen: "kaum Land; Deckung durch Regenschauer, Handelsschiffe und Schallbereiche",
 };
 
-export function K12Missionen() {
+export function K13Missionen() {
   return (
-    <Kapitel id="missionen" nr={12} titel="Missionen und Schauplätze" vorspann={`${MISSION_KEYS.length} Missionen auf ${THEATER_KEYS.length} erfundenen Schauplätzen. Karten, Gegner und Wetter entstehen aus dem Startwert – keine Fahrt gleicht der anderen. Die Zugzahl richtet sich nach dem kürzesten Weg: etwa ${pct(R.turnRule.pathShare)} der Marschreichweite, zwischen ${R.turnRule.min} und ${R.turnRule.max} Zügen.`}>
+    <Kapitel id="missionen" titel="Missionen und Schauplätze" vorspann={`${MISSION_KEYS.length} Missionen auf ${THEATER_KEYS.length} erfundenen Schauplätzen. Karten, Gegner und Wetter entstehen aus dem Startwert – keine Fahrt gleicht der anderen. Die Zugzahl richtet sich nach dem kürzesten Weg: etwa ${pct(R.turnRule.pathShare)} der Marschreichweite, zwischen ${R.turnRule.min} und ${R.turnRule.max} Zügen.`}>
       <H2 id="missionen-schauplaetze">Schauplätze</H2>
       <table>
         <thead>

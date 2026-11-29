@@ -1,4 +1,4 @@
-import { Bild, BildZeile, H2, Kapitel, Merke, Tipp, Verweis, Warnung } from "../bausteine.tsx";
+import { Bild, BildZeile, H2, KapVerweis, Kapitel, Merke, Tipp, Warnung } from "../bausteine.tsx";
 import { R, missionName, theaterName } from "../daten.ts";
 
 const E = R.equipment.items;
@@ -7,26 +7,26 @@ const START = ["ram", "entkopplung", "entmag", "tkPlus", "schlepptk"] as const;
 export function K02Schnellstart() {
   const summe = START.reduce((s, k) => s + E[k].cost, 0);
   return (
-    <Kapitel id="schnellstart" nr={2} titel="Schnellstart in 5 Minuten" vorspann="Deine erste Fahrt, Schritt für Schritt: Korvette, Sund, Durchbruch, Schwierigkeit Leicht. Danach kennst du alles, was du für die meisten Fahrten brauchst.">
+    <Kapitel id="schnellstart" titel="Schnellstart in 5 Minuten" vorspann="Deine erste Fahrt, Schritt für Schritt: Korvette, Sund, Durchbruch, Schwierigkeit Leicht. Danach kennst du alles, was du für die meisten Fahrten brauchst.">
       <H2 id="schnell-oeffnen">1. Spiel öffnen</H2>
       <p>
         Signatur läuft im Browser – am Handy und am PC. Beim ersten Öffnen fragt das Spiel, ob du die geführte <b>Einführung</b> möchtest. Sie dauert wenige Minuten und zeigt die Knöpfe direkt im Spiel. Du kannst sie auch überspringen und dieser Anleitung folgen.
       </p>
       <Bild name="neu-an-bord-handy" legende={{ einfuehrung: "Einführung starten: geführte erste Fahrt.", nein: "Überspringen – die Einführung findest du später im Menü (☰ → Hilfe)." }} />
       <p>
-        Die Einführung erklärt jeden Knopf direkt <b>neben dem Element</b>, um das es geht. Den Schritt „Haltung“ musst du selbst ausführen (Abstrahlung „Still“, Fahrt „Schleich“), erst dann geht es weiter. Die Einführung zählt als deine erste Fahrt für die Laufbahn (<Verweis ziel="modi-laufbahn">Kapitel 14</Verweis>).
+        Die Einführung erklärt jeden Knopf direkt <b>neben dem Element</b>, um das es geht. Den Schritt „Haltung“ musst du selbst ausführen (Abstrahlung „Still“, Fahrt „Schleich“), erst dann geht es weiter. Die Einführung zählt als deine erste Fahrt für die Laufbahn (<KapVerweis id="modi" ziel="modi-laufbahn" />).
       </p>
       <Bild name="einfuehrung-handy" legende={{ schritt: "Erklärung mit Schrittzahl, neben dem erklärten Knopf.", weiter: "Weiter zum nächsten Schritt; „Überspringen“ beendet die Einführung." }} />
       <Tipp titel="Wie eine App">
-        <p>Am Handy kannst du das Spiel über das Teilen-Menü des Browsers „zum Home-Bildschirm hinzufügen“. Dann startet es wie eine App und läuft auch ohne Netz. Dein Spielstand bleibt im Browser gespeichert – mit Konto auch auf allen deinen Geräten (<Verweis ziel="konto-abgleich">Kapitel 15</Verweis>).</p>
+        <p>Am Handy kannst du das Spiel über das Teilen-Menü des Browsers „zum Home-Bildschirm hinzufügen“. Dann startet es wie eine App und läuft auch ohne Netz. Dein Spielstand bleibt im Browser gespeichert – mit Konto auch auf allen deinen Geräten (<KapVerweis id="konto" ziel="konto-abgleich" />).</p>
       </Tipp>
       <Tipp titel="Anonyme Spieldaten">
-        <p>Beim ersten Start fragt ein Hinweis, ob Signatur nach jeder Fahrt ein paar anonyme Spieldaten schicken darf (Schiff, Mission, Ergebnis, Züge – ohne Konto, ohne IP-Adresse). „Mehr erfahren“ zeigt alle Einzelheiten; abschalten kannst du es jederzeit in den Einstellungen (<Verweis ziel="konto-spieldaten">Kapitel 15</Verweis>).</p>
+        <p>Beim ersten Start fragt ein Hinweis, ob Signatur nach jeder Fahrt ein paar anonyme Spieldaten schicken darf (Schiff, Mission, Ergebnis, Züge – ohne Konto, ohne IP-Adresse). „Mehr erfahren“ zeigt alle Einzelheiten; abschalten kannst du es jederzeit in den Einstellungen (<KapVerweis id="konto" ziel="konto-spieldaten" />).</p>
       </Tipp>
 
       <H2 id="schnell-waehlen">2. Fahrt wählen</H2>
       <p>
-        Als neuer Spieler bist du <b>{R.laufbahn.ranks[0]!.name}</b>: Offen sind zunächst die {R.classes.korvette.name}, der Schauplatz {theaterName("sund")}, die Mission {missionName("durchbruch")}, die Stufen Leicht und Normal, Schnellfahrt und Tagesfahrt. Alles Weitere schaltest du mit Erfahrung frei (<Verweis ziel="modi-laufbahn">Kapitel 14</Verweis>). Die Karte <b>Laufbahn</b> oben auf der Startseite schlägt dir die <b>nächste Fahrt</b> vor – für den Anfang genau die richtige: <b>{missionName("durchbruch")} · {theaterName("sund")} · {R.classes.korvette.name} · Leicht</b>. Tippe auf <b>Diese Fahrt starten</b>.
+        Als neuer Spieler bist du <b>{R.laufbahn.ranks[0]!.name}</b>: Offen sind zunächst die {R.classes.korvette.name}, der Schauplatz {theaterName("sund")}, die Mission {missionName("durchbruch")}, die Stufen Leicht und Normal, Schnellfahrt und Tagesfahrt. Alles Weitere schaltest du mit Erfahrung frei (<KapVerweis id="modi" ziel="modi-laufbahn" />). Die Karte <b>Laufbahn</b> oben auf der Startseite schlägt dir die <b>nächste Fahrt</b> vor – für den Anfang genau die richtige: <b>{missionName("durchbruch")} · {theaterName("sund")} · {R.classes.korvette.name} · Leicht</b>. Tippe auf <b>Diese Fahrt starten</b>.
       </p>
       <Bild name="start-handy" legende={{ laufbahn: "Laufbahn: Dienstgrad und Erfahrung bis zum nächsten.", naechste: "Nächste Fahrt: Vorschlag mit Knopf „Diese Fahrt starten“.", tagesfahrt: "Tagesfahrt: für alle gleich.", menue: "Menü (☰): Seiten, Einstellungen, Hilfe." }} />
       <p>
@@ -42,7 +42,7 @@ export function K02Schnellstart() {
         <Bild name="lagebrief-text-handy" legende={{ zurueck: "„◀ Start“: zurück zur Startseite.", text: "Vermutete Lage: wer wo vermutet wird, mit Fehlerhinweis und Vorhersage." }} />
       </BildZeile>
       <p>
-        Darüber steht der <b>Einsatzbefehl</b> im Stil eines Funkspruchs: Lage, Auftrag, Durchführung und Besonderes (<Verweis ziel="missionen-befehl">Kapitel 12</Verweis>). Oben links führt „◀ Start“ zurück – so hat jede Seite ihren Rückweg; die Zurück-Taste von Handy und Browser tut dasselbe.
+        Darüber steht der <b>Einsatzbefehl</b> im Stil eines Funkspruchs: Lage, Auftrag, Durchführung und Besonderes (<KapVerweis id="missionen" ziel="missionen-befehl" />). Oben links führt „◀ Start“ zurück – so hat jede Seite ihren Rückweg; die Zurück-Taste von Handy und Browser tut dasselbe.
       </p>
 
       <H2 id="schnell-ausruestung">4. Ausrüstung wählen</H2>
@@ -69,7 +69,7 @@ export function K02Schnellstart() {
 
       <H2 id="schnell-weiter">6. Weiterfahren und auf die Kette achten</H2>
       <p>
-        Über der Karte steht das <b>Lageband</b> mit der <b>Kette des Gegners</b>: Solange dort „keine Hinweise“ steht, weißt du von keinem Kontakt. Erscheint eine Warnung („Vorsicht“, „Gefahr“, „Anflug“), steht sie kurz im Lageband; Antippen öffnet die Tafel <b>Lage</b> mit <b>Was hilft jetzt?</b> – ein Tipp auf ein Gegenmittel stellt es für den nächsten Zug ein. Mehr dazu in <Verweis ziel="kette">Kapitel 6</Verweis>.
+        Über der Karte steht das <b>Lageband</b> mit der <b>Kette des Gegners</b>: Solange dort „keine Hinweise“ steht, weißt du von keinem Kontakt. Erscheint eine Warnung („Vorsicht“, „Gefahr“, „Anflug“), steht sie kurz im Lageband; Antippen öffnet die Tafel <b>Lage</b> mit <b>Was hilft jetzt?</b> – ein Tipp auf ein Gegenmittel stellt es für den nächsten Zug ein. Mehr dazu in <KapVerweis id="kette" />.
       </p>
       <Merke titel="Faustregeln für die erste Fahrt">
         <ul>
@@ -85,7 +85,7 @@ export function K02Schnellstart() {
 
       <H2 id="schnell-nachbesprechung">7. Nachbesprechung</H2>
       <p>
-        Am Ziel (oder wenn die Zeit abläuft oder das Schiff sinkt) folgt die <b>Nachbesprechung</b>: Ergebnis, Rang, Punkte und die Karte aus Sicht des Gegners. Hier siehst du, wer dich wann bemerkt hat und welche Signatur dich verraten hat. Lies sie – sie ist der schnellste Weg, besser zu werden (<Verweis ziel="nachbesprechung">Kapitel 13</Verweis>).
+        Am Ziel (oder wenn die Zeit abläuft oder das Schiff sinkt) folgt die <b>Nachbesprechung</b>: Ergebnis, Rang, Punkte und die Karte aus Sicht des Gegners. Hier siehst du, wer dich wann bemerkt hat und welche Signatur dich verraten hat. Lies sie – sie ist der schnellste Weg, besser zu werden (<KapVerweis id="nachbesprechung" />).
       </p>
       <Bild name="nachbesprechung-handy" legende={{ ergebnis: "Ergebnis der Fahrt.", rang: "Rang.", punkte: "Punkte und wie sie entstehen.", karte: "Karte aus Gegnersicht." }} />
       <p>Ganz oben stehen die <b>Lehren aus der Fahrt</b>: bis zu drei Dinge, die dich am meisten gekostet haben, und ein Lob. Darunter siehst du, wie viel Erfahrung die Fahrt für deine Laufbahn gebracht hat.</p>

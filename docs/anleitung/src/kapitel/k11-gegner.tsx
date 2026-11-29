@@ -94,15 +94,15 @@ function Einheit({ k }: { k: UnitKey }) {
   );
 }
 
-export function K10Gegner() {
+export function K11Gegner() {
   return (
-    <Kapitel id="gegner" nr={10} titel="Gegner-Handbuch" vorspann={`${ALL_UNITS.length} Einheiten können dir begegnen. Jede Karte zeigt, wie sie auf der Karte aussieht, was sie erkennt, wie weit sie reicht, womit sie schießt und was gegen sie hilft – dieselben Angaben wie die Bildkarten im Spiel.`}>
+    <Kapitel id="gegner" titel="Gegner-Handbuch" vorspann={`${ALL_UNITS.length} Einheiten können dir begegnen. Jede Karte zeigt, wie sie auf der Karte aussieht, was sie erkennt, wie weit sie reicht, womit sie schießt und was gegen sie hilft – dieselben Angaben wie die Bildkarten im Spiel.`}>
       <p>
-        Gegner tragen einen roten Innenring. <b>Sicher</b> erkannte Marken sind klar gezeichnet, <b>vermutete</b> gestrichelt und blass mit „?“. Bewegt sich ein Zeichen – das Radar dreht, ein Flugzeug kreist, Sonarwellen gehen aus –, weißt du, dass die Einheit gerade <b>aktiv</b> ist. Reichweiten zählen in Feldern; „auch über Land“ heißt, dass Land nicht abschirmt.
+        Gegner tragen einen roten Innenring. <b>Sicher</b> erkannte Marken sind klar gezeichnet, <b>vermutete</b> gestrichelt und blass mit „?“. Bewegt sich ein Zeichen – das Radar dreht, ein Seefernaufklärer kreist, Sonarwellen gehen aus –, weißt du, dass die Einheit gerade <b>aktiv</b> ist. Reichweiten zählen in Feldern; „auch über Land“ heißt, dass Land nicht abschirmt.
       </p>
       <Bild name="bildkarte-handy" breite={55} unter="Im Spiel: Bildkarte über „i“ an der gewählten Marke oder in der Legende." />
       <Tipp titel="Wer gehört zusammen?">
-        <p>Landstationen, Flugzeuge, Schnellboote, Fischer und die U-Jagd melden an „die Küste“ – eine gemeinsame Kette. Das gegnerische U-Boot führt seine eigene. Auf offener See gehören Zerstörer, Flugzeuge und Satelliten zu einer Seite.</p>
+        <p>Landstationen, Aufklärer, Schnellboote, Fischer und die U-Jagd melden an „die Küste“ – eine gemeinsame Kette. Das gegnerische U-Boot führt seine eigene. Auf offener See gehören Zerstörer, Seefernaufklärer und Satelliten zu einer Seite.</p>
       </Tipp>
       <H2 id="gegner-liste">Die Einheiten</H2>
       <div className="teilbar" style={{ display: "grid", gap: "4mm" }}>

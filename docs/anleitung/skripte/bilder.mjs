@@ -1,6 +1,6 @@
 // Alle Bildschirmfotos der Anleitung aus dem gebauten Spiel (apps/signatur/dist): Vorschau starten, Szenen
 // durchspielen, Bilder und bilder.json (Größen, Markierungen) nach ausgabe/bilder schreiben.
-// Aufruf: node docs/anleitung/skripte/bilder.mjs [--nur start,fahrt,anflug,uboot,offen,geleit,tag,feldzug,server]
+// Aufruf: node docs/anleitung/skripte/bilder.mjs [--nur start,fahrt,anflug,uboot,offen,geleit,tag,feldzug,waffen,server,partie]
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
@@ -10,6 +10,8 @@ import { anflugbilder, fahrtbilder } from "./bilder-fahrt.mjs";
 import { startbilder } from "./bilder-start.mjs";
 import { feldzugbilder, geleitbilder, offenbilder, tagesbilder, ubootbilder } from "./bilder-inhalte.mjs";
 import { serverbilder } from "./bilder-server.mjs";
+import { waffenbilder } from "./bilder-waffen.mjs";
+import { partiebilder } from "./bilder-partie.mjs";
 
 const repo = new URL("../../../", import.meta.url).pathname;
 export const BILDER = join(repo, "docs/anleitung/ausgabe/bilder");
@@ -23,7 +25,9 @@ const SZENEN = {
   geleit: geleitbilder,
   tag: tagesbilder,
   feldzug: feldzugbilder,
+  waffen: waffenbilder,
   server: (album, browser) => serverbilder(album, browser),
+  partie: (album, browser) => partiebilder(album, browser),
 };
 
 export async function bilderMachen(nur = null) {

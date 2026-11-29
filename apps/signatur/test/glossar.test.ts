@@ -1,4 +1,5 @@
-// Glossar (docs/GLOSSAR.md): App-Texte, Startseiten und Mail-Vorlagen verwenden einen Namen je Sache.
+// Glossar (docs/GLOSSAR.md): App-Texte, Startseiten, Mail-Vorlagen und die Anleitung (docs/anleitung/src) verwenden
+// einen Namen je Sache.
 // Quelltexte (Zeichenketten, JSX-Text, HTML) und – falls vorhanden – das gebaute Bundle in dist/.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -8,6 +9,11 @@ import { WURZEL, leseGlossar, pruefe, zeige } from "../../../scripts/glossar.ts"
 
 test("App und Server: keine verbotenen Varianten in sichtbaren Texten", () => {
   const treffer = pruefe(["apps/signatur/src", "apps/signatur/index.html", "apps/signatur/tafel.html", "apps/server/src"]);
+  assert.equal(treffer.length, 0, `Glossar verletzt:\n${treffer.map(zeige).join("\n")}`);
+});
+
+test("Anleitung: keine verbotenen Varianten in Kapiteln und Bausteinen", () => {
+  const treffer = pruefe(["docs/anleitung/src"]);
   assert.equal(treffer.length, 0, `Glossar verletzt:\n${treffer.map(zeige).join("\n")}`);
 });
 

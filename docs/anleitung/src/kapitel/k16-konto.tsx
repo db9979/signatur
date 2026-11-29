@@ -1,8 +1,8 @@
-import { Bild, BildZeile, H2, Kapitel, Merke, Tipp, Warnung } from "../bausteine.tsx";
+import { Bild, BildZeile, H2, KapVerweis, Kapitel, Merke, Tipp, Warnung } from "../bausteine.tsx";
 
-export function K15Konto() {
+export function K16Konto() {
   return (
-    <Kapitel id="konto" nr={15} titel="Konto, Bestenliste, Freunde, E-Mail" vorspann="Zum Spielen brauchst du kein Konto – Solo läuft ganz ohne Anmeldung und offline. Ein Konto brauchst du für die Bestenliste, Freunde und Benachrichtigungen – und damit dein Spielstand auf allen deinen Geräten weitergeht.">
+    <Kapitel id="konto" titel="Konto, Bestenliste, Freunde, E-Mail" vorspann="Zum Spielen brauchst du kein Konto – Solo läuft ganz ohne Anmeldung und offline. Ein Konto brauchst du für die Bestenliste, Partien, Freunde und Benachrichtigungen – und damit dein Spielstand auf allen deinen Geräten weitergeht.">
       <H2 id="konto-registrieren">Registrieren</H2>
       <p>
         Ein Konto bekommst du nur mit einem <b>Einladungscode</b> – frag den Betreiber deines Spiels oder einen Mitspieler, der einen hat. Unter <b>Anmelden → Registrieren</b> gibst du deine E-Mail-Anschrift, einen <b>Kapitänsnamen</b> (er erscheint in der Bestenliste und muss eindeutig sein), ein Passwort und den Code ein.
@@ -42,7 +42,7 @@ export function K15Konto() {
         <p>Mails sehen aus wie ein Funkspruch – Papier, Marinetinte, Siegelrot – und verraten nie etwas, das du im Spiel nicht wissen dürftest. Jede Mail hat einen Abmelde-Link, der ohne Anmeldung funktioniert. Es gibt keine Tracker und keine nachgeladenen Bilder.</p>
       </Merke>
       <Tipp titel="Push aufs Handy">
-        <p>Push-Mitteilungen kommen auch bei geschlossenem Spiel an, wenn du es zum Home-Bildschirm hinzugefügt und Mitteilungen erlaubt hast. Mit „Test“ prüfst du, ob es klappt. Benachrichtigungen wie „Du bist dran“ kommen mit den Briefwechsel-Partien einer späteren Version.</p>
+        <p>Push-Mitteilungen kommen auch bei geschlossenem Spiel an, wenn du es zum Home-Bildschirm hinzugefügt und Mitteilungen erlaubt hast. Mit „Test“ prüfst du, ob es klappt. „Du bist dran“, Erinnerungen vor Fristende, Einladungen und Ergebnisse deiner Partien kommen auf diesem Weg (<KapVerweis id="mehrspieler" ziel="mehrspieler-fristen" />).</p>
       </Tipp>
 
       <H2 id="konto-abgleich">Spielstand auf allen Geräten</H2>
@@ -74,7 +74,7 @@ export function K15Konto() {
 
       <H2 id="konto-einreichen">Fahrten einreichen</H2>
       <p>
-        Nach einer <b>Tagesfahrt</b> oder einer Fahrt mit festem Startwert bietet die Nachbesprechung „Einreichen“ an. Eingereicht wird nicht deine Punktzahl, sondern der Startwert mit allen Befehlen: Der Server spielt die Fahrt selbst nach und wertet sie. Schummeln ist so nicht möglich.
+        Nach einer <b>Tagesfahrt</b> oder einer Fahrt mit festem Startwert bietet die Nachbesprechung „Einreichen“ an. Eingereicht wird nicht deine Punktzahl, sondern der Startwert mit allen Befehlen: Der Server spielt die Fahrt selbst nach und wertet sie. Schummeln ist so nicht möglich. Ergebnisse deiner Partien kommen ohne Einreichen in die Bestenlisten der Partien (<KapVerweis id="mehrspieler" ziel="mehrspieler-bestenliste" />).
       </p>
       <BildZeile>
         <Bild name="einreichen-handy" legende={{ einreichen: "Fahrt einreichen (mit Konto)." }} />
@@ -84,13 +84,13 @@ export function K15Konto() {
       <H2 id="konto-bestenliste">Bestenliste</H2>
       <ul>
         <li>
-          <b>Heute:</b> die heutige Tagesfahrt. Es zählt der <b>erste</b> Versuch jedes Spielers.
+          <b>Heute:</b> die heutige Tagesfahrt. Es zählt der <b>erste</b> angemeldet begonnene Versuch jedes Spielers (Start-Token, <KapVerweis id="modi" ziel="modi-tag" />).
         </li>
         <li>
           <b>Woche:</b> die Tagesfahrten der Woche zusammen.
         </li>
         <li>
-          <b>Ewig:</b> Bestwerte je Mission, Schiff und Schwierigkeit (filterbar).
+          <b>Ewig:</b> Bestwerte je Mission, Schiff und Schwierigkeit (filterbar). Hier stehen auch freie Fahrten mit selbst gewähltem Startwert – gekennzeichnet mit „Startwert frei gewählt“, denn anders als bei der Tagesfahrt hat sie nicht jeder unter gleichen Bedingungen gefahren.
         </li>
         <li>
           <b>Spielart</b> (Filter): alle, nur normale Fahrten oder nur „Schnell“ für die Schnellfahrt.

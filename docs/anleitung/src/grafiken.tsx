@@ -112,7 +112,7 @@ export function WurfTabelle({ schwelle }: { schwelle: number }) {
 export function WarnzeitGrafik() {
   const d = R.defense;
   const stufen = [
-    { name: "lang", wann: `Radar frei, Schütze ≥ ${d.longMinDist} Felder`, schritte: ["Flugabwehr-FK", "Täuschkörper", "Nahbereich"] },
+    { name: "lang", wann: `Radar frei, Schütze ≥ ${d.longMinDist} Felder`, schritte: ["Fla-FK", "Täuschkörper", "Nahbereich"] },
     { name: "normal", wann: "alles dazwischen", schritte: ["Täuschkörper", "Nahbereich"] },
     { name: "kurz", wann: `Abstrahlung still oder Schütze ≤ ${d.shortMaxDist} Felder`, schritte: ["Nahbereich"] },
   ];

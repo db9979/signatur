@@ -1,4 +1,4 @@
-import { Bild, BildZeile, H2, Kapitel, Merke, Tipp } from "../bausteine.tsx";
+import { Bild, BildZeile, H2, KapVerweis, Kapitel, Merke, Tipp } from "../bausteine.tsx";
 import { AWARDS, R, STUFE_NAMEN, missionName, sgn, theaterName } from "../daten.ts";
 
 const D = R.daily;
@@ -25,10 +25,10 @@ function frei(i: number): string {
 
 const TAGE = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
 
-export function K14Modi() {
+export function K15Modi() {
   const woche = [1, 2, 3, 4, 5, 6, 0];
   return (
-    <Kapitel id="modi" nr={14} titel="Laufbahn, Schnellfahrt, Tagesfahrt, Feldzug, Auszeichnungen" vorspann="Neben der freien Fahrt gibt es einiges, das dich länger beschäftigt: eine Laufbahn vom Fähnrich zum Flottillenadmiral, die kurze Schnellfahrt, jeden Tag eine neue Fahrt für alle, Feldzüge mit einem Schiff über mehrere Fahrten und Auszeichnungen für besondere Leistungen.">
+    <Kapitel id="modi" titel="Laufbahn, Schnellfahrt, Tagesfahrt, Feldzug, Auszeichnungen" vorspann="Neben der freien Fahrt gibt es einiges, das dich länger beschäftigt: eine Laufbahn vom Fähnrich zum Flottillenadmiral, die kurze Schnellfahrt, jeden Tag eine neue Fahrt für alle, Feldzüge mit einem Schiff über mehrere Fahrten und Auszeichnungen für besondere Leistungen.">
       <H2 id="modi-laufbahn">Laufbahn und Dienstgrade</H2>
       <p>
         Jede Fahrt bringt <b>Erfahrung</b>: die Punkte der Fahrt, dazu +{L.firstBonus} für jede Mission, jeden Schauplatz und jedes Schiff, die du zum ersten Mal bestehst, und +{L.dailyBonus} für jede Tagesfahrt. Die Schnellfahrt bringt die Hälfte der Punkte und keine Erstbestanden-Zuschläge. Auch die Einführung zählt als erste Fahrt. Mit genug Erfahrung steigst du im <b>Dienstgrad</b> auf – und jeder Dienstgrad schaltet Neues frei:
@@ -88,7 +88,10 @@ export function K14Modi() {
         <Bild name="tagesfahrt-gefahren" unter="Nach der Fahrt: Ergebnistext zum Teilen." breite={80} />
       </BildZeile>
       <p>
-        Jede Tagesfahrt kannst du einmal fahren. Danach zeigt die Startseite dein Ergebnis als Text zum Teilen, z. B. „Signatur 9.12. · {theaterName("inselkette")} · {missionName("durchbruch")} · Korvette · normal · Erfüllt in 11 Zügen · 0 Treffer · Kette ▁▁▂▃▂▁ max. 3 · 640 Punkte (Lotse)“. Die kleinen Balken zeigen die höchste Kette in jedem Zug. Mit Konto kannst du sie in die Bestenliste einreichen; dort zählt der erste Versuch.
+        Jede Tagesfahrt kannst du einmal fahren. Danach zeigt die Startseite dein Ergebnis als Text zum Teilen, z. B. „Signatur 9.12. · {theaterName("inselkette")} · {missionName("durchbruch")} · Korvette · normal · Erfüllt in 11 Zügen · 0 Treffer · Kette ▁▁▂▃▂▁ max. 3 · 640 Punkte (Lotse)“. Die kleinen Balken zeigen die höchste Kette in jedem Zug. Mit Konto kannst du sie in die Bestenliste einreichen.
+      </p>
+      <p>
+        <b>Welcher Versuch zählt?</b> Bist du angemeldet und online, holt das Spiel beim Auslaufen ein <b>Start-Token</b> vom Server. Für die Tagesliste zählt nur die Fahrt mit dem ersten Token deines Kontos an diesem Tag – also der erste begonnene Versuch, nicht der beste. Ohne Konto oder offline bleibt die Tagesfahrt spielbar und lässt sich später einreichen; sie zählt dann aber nur für die <b>Bestwerte</b> (Liste „Ewig“), nicht für „Heute“ und „Woche“. Nach dem Einreichen sagt das Spiel, wofür die Fahrt gezählt hat.
       </p>
 
       <H2 id="modi-feldzug">Feldzug und Werft</H2>
@@ -100,13 +103,13 @@ export function K14Modi() {
       </p>
       <ul>
         <li>
-          <b>Was bleibt:</b> Schaden am Rumpf, Flugabwehr-FK und Täuschkörper (U-Boot: Torpedos, Geräuschtäuschkörper) und die Ausrüstung. Feuer wird gelöscht, die Batterie geladen.
+          <b>Was bleibt:</b> Schaden am Rumpf, Fla-FK und Täuschkörper (U-Boot: Torpedos, Geräuschtäuschkörper), der Vorrat der eigenen Waffen (Seezielflugkörper, Leichttorpedos, Minen) und die Ausrüstung. Feuer wird gelöscht, die Batterie geladen.
         </li>
         <li>
           <b>Werftpunkte</b> nach jeder Fahrt: {C.points.base}, bei Erfolg +{C.points.success}, als Lotse +{C.points.lotse}, als Schatten +{C.points.schatten}. Übrige Punkte bleiben für später.
         </li>
         <li>
-          <b>Werft:</b> 1 Punkt kauft 1 Rumpfpunkt, {C.costs.fla} Fla-FK, {C.costs.decoy} Täuschkörpersalve, {C.costs.torpedo} Torpedos oder {C.costs.gtk} Geräuschtäuschkörper. Ausrüstung kostet ihre Punkte (an Bord höchstens {R.equipment.points}); Ausbauen bringt nichts zurück.
+          <b>Werft:</b> 1 Punkt kauft 1 Rumpfpunkt, {C.costs.fla} Fla-FK, {C.costs.decoy} Täuschkörpersalve, {C.costs.torpedo} Torpedos oder {C.costs.gtk} Geräuschtäuschkörper. Waffen lädt die Werft bis zum vollen Vorrat nach (<KapVerweis id="waffen" ziel="waffen-werft" />). Ausrüstung kostet ihre Punkte (an Bord höchstens {R.equipment.points}); Ausbauen bringt nichts zurück.
         </li>
         <li>
           <b>Ende:</b> nach der letzten Fahrt oder wenn das Schiff sinkt. Endwertung = Summe der Fahrtwertungen + {C.bonus.perSuccess} je erfüllter Mission + {C.bonus.survived}, wenn das Schiff übersteht.

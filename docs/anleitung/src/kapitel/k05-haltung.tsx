@@ -1,4 +1,5 @@
 import { Begriff, Beispiel, Bild, H2, Kapitel, Merke, Tipp, Warnung } from "../bausteine.tsx";
+import { kap } from "../ordnung.ts";
 import { R, pct, sgn } from "../daten.ts";
 
 const S = R.speedMods;
@@ -6,7 +7,7 @@ const EQ = R.equipment;
 
 export function K05Haltung() {
   return (
-    <Kapitel id="haltung" nr={5} titel="Haltung und Maßnahmen" vorspann="Deine Haltung ist alles, was du jeden Zug neu einstellst: wie schnell du fährst, was du sendest, wie du zum Gegner liegst. Dazu kommen Maßnahmen, die Kommandopunkte kosten. Kosten- und wirkungslos ist nichts davon.">
+    <Kapitel id="haltung" titel="Haltung und Maßnahmen" vorspann="Deine Haltung ist alles, was du jeden Zug neu einstellst: wie schnell du fährst, was du sendest, wie du zum Gegner liegst. Dazu kommen Maßnahmen, die Kommandopunkte kosten. Kosten- und wirkungslos ist nichts davon.">
       <Bild name="haltung" breite={95} unter="Haltung am PC: Fahrt und Abstrahlung." />
 
       <H2 id="haltung-fahrt">Fahrt</H2>
@@ -45,7 +46,7 @@ export function K05Haltung() {
         <li>
           Bei hohem <b>Seegang</b> ist höchstens Marschfahrt möglich. Ist der Rumpf auf ein Drittel oder weniger gefallen, nur noch Schleichfahrt.
         </li>
-        <li>Fahrt kostet keine Kommandopunkte. Beim U-Boot kostet sie Batterie (Kapitel 11).</li>
+        <li>Fahrt kostet keine Kommandopunkte. Beim U-Boot kostet sie Batterie (Kapitel {kap("schiffe")}).</li>
       </ul>
 
       <H2 id="haltung-abstrahlung">Abstrahlung</H2>
@@ -68,7 +69,7 @@ export function K05Haltung() {
             </td>
             <td className="z">{R.emission.frei.abstrahlung}</td>
             <td className="z">{R.emission.frei.ownRadar} Felder</td>
-            <td>Du siehst Schiffe und Flugzeuge weit, und die Warnzeit gegen Flugkörper kann „lang“ sein. Aber Peilstationen orten dich, ab Abstrahlung {R.sensors.peilstation.fixFrom} sogar mit Ort.</td>
+            <td>Du siehst Schiffe und Aufklärer weit, und die Warnzeit gegen Flugkörper kann „lang“ sein. Aber Peilstationen orten dich, ab Abstrahlung {R.sensors.peilstation.fixFrom} sogar mit Ort.</td>
           </tr>
           <tr>
             <td>
@@ -186,7 +187,7 @@ export function K05Haltung() {
         <p>Was dauerhaft wirkt (Beschichtung, Abgaskühlung, entkoppelte Maschinen), kommt aus der Ausrüstung. Was nur einen Zug wirkt (IR-Unterdrückung, Entmagnetisierung, Stören), kostet KP. Plane die KP für den Zug, in dem es darauf ankommt.</p>
       </Merke>
       <Tipp>
-        <p>IR-Unterdrückung lohnt vor allem, wenn ein Anflug droht: Etwa {pct(1 - R.defense.radarSeekerShare)} der Flugkörper suchen mit Infrarot, und je kleiner deine IR-Signatur, desto besser wirken die Täuschkörper (Kapitel 7).</p>
+        <p>IR-Unterdrückung lohnt vor allem, wenn ein Anflug droht: Etwa {pct(1 - R.defense.radarSeekerShare)} der Flugkörper suchen mit Infrarot, und je kleiner deine IR-Signatur, desto besser wirken die Täuschkörper (Kapitel {kap("abwehr")}).</p>
       </Tipp>
     </Kapitel>
   );

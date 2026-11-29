@@ -1,8 +1,10 @@
-import { Bild, BildZeile, H2, Kapitel, Tipp, Verweis } from "../bausteine.tsx";
+import { Bild, BildZeile, H2, KapVerweis, Kapitel, Tipp } from "../bausteine.tsx";
+import { kap } from "../ordnung.ts";
+import { KURZ, KURZ_KEYS, NEU } from "../daten.ts";
 
 export function K03Tour() {
   return (
-    <Kapitel id="tour" nr={3} titel="Bildschirm-Tour: Handy und PC" vorspann="Alle Bildschirme auf einen Blick. Die roten Nummern im Bild gehören zu den Erklärungen daneben. Am Handy liegt alles untereinander, am PC nebeneinander – die Bedienung ist dieselbe.">
+    <Kapitel id="tour" titel="Bildschirm-Tour: Handy und PC" vorspann="Alle Bildschirme auf einen Blick. Die roten Nummern im Bild gehören zu den Erklärungen daneben. Am Handy liegt alles untereinander, am PC nebeneinander – die Bedienung ist dieselbe.">
       <H2 id="tour-start">Startseite</H2>
       <p>
         Auf der Startseite wählst du, was du spielen möchtest: die <b>nächste Fahrt</b>, die dir die Laufbahn vorschlägt, die Tagesfahrt (für alle gleich), einen Feldzug mit mehreren Fahrten oder eine freie Fahrt nach deiner Wahl. Läuft gerade eine Fahrt, steht ganz oben „Fahrt fortsetzen“; nach dem Neuladen öffnet das Spiel eine laufende Fahrt direkt.
@@ -10,7 +12,7 @@ export function K03Tour() {
       <Bild
         name="start-pc"
         legende={{
-          laufbahn: "Laufbahn: Dienstgrad, Erfahrung und der Vorschlag für die nächste Fahrt (Kapitel 14).",
+          laufbahn: `Laufbahn: Dienstgrad, Erfahrung und der Vorschlag für die nächste Fahrt (Kapitel ${kap("modi")}).`,
           tagesfahrt: "Tagesfahrt: jeden Tag eine neue Fahrt, für alle gleich.",
           feldzug: "Feldzug: mehrere Fahrten mit demselben Schiff, dazwischen die Werft.",
           frei: "Freie Fahrt: Schiff, Schauplatz, Mission, Stufe und Startwert selbst wählen. „Zuklappen“ zeigt nur die Zusammenfassung.",
@@ -30,7 +32,7 @@ export function K03Tour() {
 
       <H2 id="tour-menue">Menü, Rückwege und Rückfragen</H2>
       <p>
-        Oben rechts öffnet <b>☰</b> das Menü: die Seiten (Start, Laufbahn, Bestenliste, Auszeichnungen & Statistik, Konto), die <b>Einstellungen</b> und die <b>Hilfe</b> (Einführung, Kurzanleitung, Tastenkürzel, Bedienhinweise, Anleitung). Während einer Fahrt steht ganz unten abgesetzt <b>Fahrt abbrechen</b>. Unter allem stehen die Version und wo dein Spielstand liegt.
+        Oben rechts öffnet <b>☰</b> das Menü: die Seiten (Start, Laufbahn, Partien, Bestenliste, Auszeichnungen & Statistik, Konto), die <b>Einstellungen</b> und die <b>Hilfe</b> (Einführung, kurze Einführungen, Kurzanleitung, Was ist neu, Bedienhinweise, Tastenkürzel, Anleitung). Während einer Fahrt steht ganz unten abgesetzt <b>Fahrt abbrechen</b>. Unter allem stehen die Version und wo dein Spielstand liegt.
       </p>
       <BildZeile>
         <Bild name="menue-handy" legende={{ seiten: "Seiten des Spiels; die aktuelle ist hervorgehoben.", laufbahn: "Laufbahn mit allen Dienstgraden.", konto: "Konto oder Anmelden.", einstellungen: "Einstellungen (eigene Ansicht im Menü).", einfuehrung: "Einführung erneut starten.", anleitung: "Anleitung als PDF." }} />
@@ -48,6 +50,36 @@ export function K03Tour() {
         </li>
       </ul>
 
+      <H2 id="tour-hilfe">Hilfe im Spiel: Einführungen und „Was ist neu“</H2>
+      <p>
+        Triffst du etwas zum ersten Mal, erklärt eine <b>kurze Einführung</b> in wenigen Schritten das Wichtigste – direkt neben dem Element, um das es geht. Sie lässt sich überspringen und erscheint je Thema nur einmal; im Menü unter <b>Hilfe → Kurze Einführungen</b> rufst du jede wieder auf. Mit Konto merkt sich das Spiel auf allen Geräten, welche du schon gesehen hast.
+      </p>
+      <table className="ganz">
+        <thead>
+          <tr>
+            <th>Einführung</th>
+            <th>Schritte</th>
+          </tr>
+        </thead>
+        <tbody>
+          {KURZ_KEYS.map((k) => (
+            <tr key={k}>
+              <td>
+                <b>{KURZ[k].name}</b>
+              </td>
+              <td>{KURZ[k].schritte.map((x) => x.title).join(" · ")}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p>
+        Nach einem Update zeigt <b>Was ist neu</b> einmal kurz, was sich geändert hat (seit der Version, die du zuletzt gesehen hast); im Menü findest du es jederzeit wieder. Zuletzt neu: {NEU.slice(0, 3).map((e) => `${e.version} „${e.titel}“`).join(", ")}.
+      </p>
+      <BildZeile>
+        <Bild name="menue-hilfe-handy" legende={{ einfuehrung: "Geführte Einführung (erste Fahrt).", kurz: "Kurze Einführungen, einzeln abrufbar.", neu: "Was ist neu.", pdf: "Diese Anleitung als PDF." }} />
+        <Bild name="was-ist-neu-handy" legende={{ eintrag: "Neuerungen je Version.", ok: "Gut zu wissen – schließen." }} />
+      </BildZeile>
+
       <H2 id="tour-einstellungen">Einstellungen</H2>
       <p>Die Einstellungen öffnest du im Menü. Sie sind in Gruppen geordnet:</p>
       <ul>
@@ -64,7 +96,7 @@ export function K03Tour() {
           <b>Barrierefreiheit:</b> Schriftgröße (Normal, Groß, Sehr groß), hoher Kontrast, Bewegung reduzieren (keine Wellen, kein Gleiten, Angriffe ohne Animation) und ein Modus für Farbsehschwäche (Blau/Orange statt Grün/Rot, dazu Muster und Zeichen). Karte und Lage haben Texte für Bildschirmleser; Warnungen werden angesagt.
         </li>
         <li>
-          <b>Daten:</b> anonyme Spieldaten an oder aus, mit „Datenschutz“ zum Nachlesen (<Verweis ziel="konto-spieldaten">Kapitel 15</Verweis>).
+          <b>Daten:</b> anonyme Spieldaten an oder aus, mit „Datenschutz“ zum Nachlesen (<KapVerweis id="konto" ziel="konto-spieldaten" />).
         </li>
       </ul>
       <BildZeile>
@@ -74,7 +106,7 @@ export function K03Tour() {
 
       <H2 id="tour-lagebrief">Lagebrief und Ausrüstung</H2>
       <p>
-        Vor jeder Fahrt kommt der Lagebrief: Einsatzbefehl, Karte, vermutete Gegner, Wetter. Tippst du in der Legende auf ein Zeichen, öffnet sich dessen <b>Bildkarte</b> mit allem, was du über diese Einheit wissen musst. Danach verteilst du die Ausrüstungspunkte (<Verweis ziel="ausruestung">Kapitel 9</Verweis>).
+        Vor jeder Fahrt kommt der Lagebrief: Einsatzbefehl, Karte, vermutete Gegner, Wetter. Tippst du in der Legende auf ein Zeichen, öffnet sich dessen <b>Bildkarte</b> mit allem, was du über diese Einheit wissen musst. Danach verteilst du die Ausrüstungspunkte (<KapVerweis id="ausruestung" />).
       </p>
       <Bild name="lagebrief-pc" legende={{ zurueck: "Rückweg zum Start.", karte: "Karte mit vermuteten Gegnern.", text: "Vermutete Lage.", verlass: "Hinweis, wie viele Angaben falsch sein können.", legende: "Legende: Zeichen antippen öffnet die Bildkarte.", weiter: "Weiter zur Ausrüstung." }} />
 
@@ -113,7 +145,7 @@ export function K03Tour() {
 
       <H2 id="tour-fahrt-pc">Die Fahrt am PC</H2>
       <p>
-        Am großen Bildschirm siehst du alles gleichzeitig: links die Lage (Warnungen, Kette, Auftrag, Legende, Rückmeldung und Meldungen), in der Mitte die Karte, rechts die <b>Befehlsspalte</b> in der Reihenfolge, in der ein Zug ausgeführt wird: Fahrt, Abstrahlung, Maßnahmen, Bezugspeilung, dann aufklappbar <b>Signatur & Risiko im nächsten Zug</b> und ganz unten die Risiko-Zeile und der Knopf zum Ausführen. Was du siehst, ist dasselbe wie am Handy, nur nebeneinander – eine Fahrt lässt sich am Handy beginnen und am PC beenden (mit Konto, <Verweis ziel="konto-abgleich">Kapitel 15</Verweis>).
+        Am großen Bildschirm siehst du alles gleichzeitig: links die Lage (Warnungen, Kette, Auftrag, Legende, Rückmeldung und Meldungen), in der Mitte die Karte, rechts die <b>Befehlsspalte</b> in der Reihenfolge, in der ein Zug ausgeführt wird: Fahrt, Abstrahlung, Maßnahmen, Bezugspeilung, dann aufklappbar <b>Signatur & Risiko im nächsten Zug</b> und ganz unten die Risiko-Zeile und der Knopf zum Ausführen. Was du siehst, ist dasselbe wie am Handy, nur nebeneinander – eine Fahrt lässt sich am Handy beginnen und am PC beenden (mit Konto, <KapVerweis id="konto" ziel="konto-abgleich" />).
       </p>
       <Bild
         name="fahrt-pc"
@@ -133,7 +165,7 @@ export function K03Tour() {
           menue: "Menü.",
         }}
       />
-      <Bild name="kopfzeile" legende={{ umwelt: "Tag oder Nacht und Wetter (Dunst, Seegang, Überreichweite).", vorrat: "Vorrat: Flugabwehr-Flugkörper (Fla) und Täuschkörper-Salven (Täusch.); beim U-Boot Tiefe, Batterie, Torpedos." }} />
+      <Bild name="kopfzeile" legende={{ umwelt: "Tag oder Nacht und Wetter (Dunst, Seegang, Überreichweite).", vorrat: "Vorrat: Fla-FK und Täuschkörper-Salven (Täuschk.); beim U-Boot Tiefe, Batterie, Torpedos." }} />
 
       <H2 id="tour-karte">Karte bedienen</H2>
       <ul>

@@ -1,4 +1,5 @@
 import { ShipSide } from "../../../../apps/signatur/src/components/schiffe/Seitenansicht.tsx";
+import { kap } from "../ordnung.ts";
 import { Begriff, Bild, BildZeile, H2, Kapitel, Merke, Tipp, Warnung } from "../bausteine.tsx";
 import { DEPTH_NAMES, R, pct, sgn } from "../daten.ts";
 
@@ -6,11 +7,11 @@ const U = R.sub;
 const SCHIFFE = ["korvette", "fregatte"] as const;
 const TIEFEN = ["aufgetaucht", "sehrohr", "tief"] as const;
 
-export function K11Schiffe() {
+export function K12Schiffe() {
   const k = R.classes.korvette;
   const f = R.classes.fregatte;
   return (
-    <Kapitel id="schiffe" nr={11} titel="Die Schiffe" vorspann="Drei Klassen stehen dir zur Wahl: die kleine, unauffällige Korvette, die große, wehrhafte Fregatte und das U-Boot, das ganz eigenen Regeln folgt.">
+    <Kapitel id="schiffe" titel="Die Schiffe" vorspann="Drei Klassen stehen dir zur Wahl: die kleine, unauffällige Korvette, die große, wehrhafte Fregatte und das U-Boot, das ganz eigenen Regeln folgt.">
       <div className="zwei">
         {SCHIFFE.map((c) => (
           <figure key={c} className="bild">
@@ -38,7 +39,7 @@ export function K11Schiffe() {
               ["Akustik", "akustik"],
               ["Magnetik", "magnetik"],
               ["Sicht", "sicht"],
-              ["Flugabwehr-FK", "flaFk"],
+              ["Fla-FK", "flaFk"],
               ["Täuschkörper-Salven", "decoys"],
             ] as const
           ).map(([name, key]) => (
@@ -115,7 +116,7 @@ export function K11Schiffe() {
           <b>Schnorcheln</b> ({U.snorkel.kp} KP, nur auf Sehrohrtiefe) lädt {U.charge}, kostet aber Akustik {sgn(U.snorkel.akustik)}, Radar {sgn(U.snorkel.radar)}, IR {sgn(U.snorkel.ir)} – mit radararmem Schnorchel ohne Radar- und IR-Aufschlag.
         </li>
         <li>
-          <b>Sprungschicht:</b> Tief unter ihr ist das Boot für Schiffssonar {sgn(U.layerAkustik)} leiser (Kapitel 8).
+          <b>Sprungschicht:</b> Tief unter ihr ist das Boot für Schiffssonar {sgn(U.layerAkustik)} leiser (Kapitel {kap("umwelt")}).
         </li>
         <li>
           <b>Sonar:</b> Du hörst Überwasserschiffe bis {U.sonar.range} Felder (aufgetaucht {U.sonar.surfaced}, mit Schleppantenne +{U.sonar.antenne}). Bei Äußerster Fahrt ist das Sonar taub. Aktives Sonar eines Gegners hörst du bis {R.activeSonar.heardAt} Felder.

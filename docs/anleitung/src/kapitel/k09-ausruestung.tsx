@@ -1,4 +1,5 @@
 import { Bild, BildZeile, H2, Kapitel, Merke, Tipp, Warnung } from "../bausteine.tsx";
+import { kap } from "../ordnung.ts";
 import { R, equipKeysFor, pct, type EquipKey } from "../daten.ts";
 
 const I = R.equipment.items;
@@ -10,7 +11,7 @@ function wirkung(k: EquipKey): string {
   if (k === "ubTorpedo") return `+${R.sub.torpedoPlus} Torpedos (${R.sub.torpedoes} → ${R.sub.torpedoes + R.sub.torpedoPlus})`;
   if (k === "ubAntenne") return `eigenes Sonar +${R.sub.sonar.antenne} Felder`;
   if (k === "schlepptk") return `Ausweichen gegen Torpedos +${pct(R.equipment.towedDecoy)}`;
-  if (k === "flaPlus") return `+${R.equipment.flaPlus} Flugabwehr-FK`;
+  if (k === "flaPlus") return `+${R.equipment.flaPlus} Fla-FK`;
   if (k === "tkPlus") return `+${R.equipment.tkPlus} Salven Täuschkörper`;
   return I[k].text;
 }
@@ -54,7 +55,7 @@ const PAKETE: { fuer: string; keys: EquipKey[]; warum: string }[] = [
 
 export function K09Ausruestung() {
   return (
-    <Kapitel id="ausruestung" nr={9} titel="Ausrüstung" vorspann={`Vor dem Auslaufen verteilst du ${R.equipment.points} Punkte. Jede Ausrüstung gibt es höchstens einmal; sie bleibt die ganze Fahrt an Bord. Gewählt wird nach dem Lagebrief – du weißt also schon ungefähr, was dich erwartet.`}>
+    <Kapitel id="ausruestung" titel="Ausrüstung" vorspann={`Vor dem Auslaufen verteilst du ${R.equipment.points} Punkte. Jede Ausrüstung gibt es höchstens einmal; sie bleibt die ganze Fahrt an Bord. Gewählt wird nach dem Lagebrief – du weißt also schon ungefähr, was dich erwartet.`}>
       <BildZeile>
         <Bild name="ausruestung-handy" unter="Ausrüstung am Handy" />
         <Bild name="uboot-ausruestung-handy" unter="Ausrüstung des U-Boots" />
@@ -67,7 +68,7 @@ export function K09Ausruestung() {
         <p>Entmagnetisierungsanlage, Störsender und Bordhubschrauber schalten nur die Maßnahme frei. Einsetzen musst du sie im Zug selbst – und Entmagnetisieren und Stören kosten dann Kommandopunkte.</p>
       </Warnung>
       <H2 id="ausruestung-empfehlung">Empfehlungen je Mission</H2>
-      <p>Diese Pakete haben sich in der Simulation bewährt (Kapitel 16 erklärt, warum). Alle kosten höchstens {R.equipment.points} Punkte.</p>
+      <p>Diese Pakete haben sich in der Simulation bewährt (Kapitel {kap("taktik")} erklärt, warum). Alle kosten höchstens {R.equipment.points} Punkte.</p>
       <table>
         <thead>
           <tr>
@@ -94,7 +95,7 @@ export function K09Ausruestung() {
         <p>Dauerhafte Signatursenkung (Beschichtung, Abgaskühlung, entkoppelte Maschinen) wirkt in jedem Zug und gegen jeden Sensor. Abwehrvorrat wirkt erst, wenn schon alles schiefgegangen ist. Im Zweifel: erst leise, dann wehrhaft.</p>
       </Merke>
       <Tipp titel="Im Feldzug">
-        <p>Im Feldzug bleibt die Ausrüstung von Fahrt zu Fahrt an Bord. In der Werft kannst du nachrüsten oder ausbauen (ohne Erstattung) – höchstens {R.equipment.points} Punkte an Bord (Kapitel 14).</p>
+        <p>Im Feldzug bleibt die Ausrüstung von Fahrt zu Fahrt an Bord. In der Werft kannst du nachrüsten oder ausbauen (ohne Erstattung) – höchstens {R.equipment.points} Punkte an Bord (Kapitel {kap("modi")}).</p>
       </Tipp>
     </Kapitel>
   );
