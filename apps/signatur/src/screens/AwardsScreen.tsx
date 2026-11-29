@@ -4,7 +4,8 @@ import { useMemo } from "react";
 import type { Difficulty, MissionKey, ShipClass } from "../core.ts";
 import { AWARDS, RULES, bestValues, missionName, statistics } from "../core.ts";
 import type { StoredResult } from "../ablage.ts";
-import { Button, Card } from "../components/ui.tsx";
+import { Card } from "../components/ui.tsx";
+import { SeitenKopf } from "../components/seiten/Kopf.tsx";
 
 const pctOf = (w: number, n: number) => (n ? `${Math.round((w / n) * 100)} %` : "–");
 
@@ -19,6 +20,7 @@ export function AwardsScreen(props: { results: StoredResult[]; onBack: () => voi
     .sort((a, b) => a.cls.localeCompare(b.cls) || a.mission.localeCompare(b.mission) || a.diff.localeCompare(b.diff));
   return (
     <div className="mx-auto grid max-w-5xl gap-3 p-3 lg:grid-cols-2 lg:items-start xl:max-w-7xl xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]" data-testid="auszeichnungen">
+      <SeitenKopf back={{ label: "Start", onClick: props.onBack }} title="Auszeichnungen & Statistik" className="lg:col-span-2" />
       <div className="grid min-w-0 content-start gap-3">
         <Card title="Auszeichnungen">
           <ul className="grid gap-1.5 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
@@ -106,9 +108,6 @@ export function AwardsScreen(props: { results: StoredResult[]; onBack: () => voi
           )}
           <p className="mt-1 text-xs text-ink2">Züge und Kette: beste erfüllte Fahrt (weniger ist besser).</p>
         </Card>
-        <Button kind="ghost" onClick={props.onBack}>
-          Zurück zum Start
-        </Button>
       </div>
     </div>
   );

@@ -44,7 +44,7 @@ export function Marke(props: { look: "ok" | "warn" | "gefahr" | "admin" | "aus";
     ok: "border-moos text-moos",
     warn: "border-warn text-warn",
     gefahr: "border-siegel text-siegel",
-    admin: "border-brass bg-brass text-paper",
+    admin: "border-2 border-brass bg-inset font-semibold text-ink",
     aus: "border-rule2 text-ink2",
   }[props.look];
   return <span className={`inline-block rounded border px-1 text-xs leading-5 whitespace-nowrap ${look}`}>{props.children}</span>;

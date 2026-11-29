@@ -70,7 +70,7 @@ function PlayerCard(props: { p: Player; onChanged: () => void }) {
   return (
     <li className="rounded-lg border border-rule bg-card p-2" data-testid="admin-spieler-zeile">
       <details>
-        <summary className="flex cursor-pointer flex-wrap items-center gap-x-2 gap-y-1">
+        <summary className="flex min-h-11 cursor-pointer flex-wrap items-center gap-x-2 gap-y-1">
           <span className="font-semibold">{p.name}</span>
           {p.role === "admin" && <Marke look="admin">Admin</Marke>}
           <Marke look={statusLook(p.status)}>{p.status}</Marke>
