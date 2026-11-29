@@ -116,7 +116,7 @@ export function weaponOf(t: Threat, sub: boolean, depth: Depth | undefined, R: R
     case "ujagdheli":
       return sub ? { kind: "leicht", range: R.units.ujagdheli.weaponRange } : null;
     case "aufklaerer":
-      return sub ? { kind: "leicht", range: 1 } : null;
+      return sub ? { kind: "leicht", range: R.units.ujagdheli.weaponRange } : null;
     default:
       return null;
   }

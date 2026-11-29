@@ -321,7 +321,7 @@ export function resolveTurn(input: GameState, orders: Orders, R: Rules = RULES, 
   const targets: TargetInfo[] = [{ kind: "schiff", parts, heading: ship.heading, hexes: path.length ? path : [from] }];
   if (s.escort && s.escort.hull > 0) targets.push({ kind: "versorger", parts: escortSignatureParts(s.escort, env, R), heading: s.escort.heading, hexes: escortPath.length ? escortPath : [s.escort.pos] });
   if (s.cover) for (const f of s.cover.freighters) targets.push({ kind: "frachter", parts: freighterParts(R), heading: f.dc > 0 ? 90 : 270, hexes: [f.pos] });
-  const ctx = { env, sub, depth, layer: !!s.layer, open: s.theater === "offen", cover: s.cover ?? null, jammed: !!jamming, emission: o.emission };
+  const ctx = { env, sub, depth, layer: !!s.layer, open: s.theater === "offen", cover: s.cover ?? null, jammed: !!jamming, emission: o.emission, datumSides: s.sides.filter((x) => (x.fixes ?? []).some((f) => turn - f.turn <= 2)).map((x) => x.id) };
   const contacts: ContactRecord[] = [];
   for (const t of s.threats) {
     const c = rollUnit(rng, s.map, t, targets, turn, threshold(s, R), R, ctx);

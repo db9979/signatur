@@ -152,7 +152,10 @@ export function advanceChain(
     } else if (side.chain === 4) {
       // Abschuss erst im Zug nach dem Zuweisen, wenn die Spur noch steht.
       if (from !== 4) break;
-      const g = guns.find((x) => x.id === side.assigned && dist(x.pos, where) <= weaponRange(x, R, ctx));
+      // Stufe 3, U-Jagd: die Gruppe teilt die Feuerlösung – ist der zugewiesene Schütze außer Reichweite, schießt ein anderer.
+      const g =
+        guns.find((x) => x.id === side.assigned && dist(x.pos, where) <= weaponRange(x, R, ctx)) ??
+        (ctx.sub ? guns.filter((x) => dist(x.pos, where) <= weaponRange(x, R, ctx)).sort((p, q) => dist(p.pos, where) - dist(q.pos, where))[0] : undefined);
       if (g) {
         launch = g;
         side.chain = 5;

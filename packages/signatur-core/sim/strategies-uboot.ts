@@ -9,17 +9,13 @@ import {
   courseChange,
   defaultOrders,
   depthAllowedAt,
-  detectionChance,
   dist,
   envOf,
   key,
-  kpCost,
   movePaths,
-  signatureParts,
-  threshold,
   validateOrders,
 } from "../src/index.ts";
-import { goalDist, goalsOf, missionOverride, turnsLeft } from "./common.ts";
+import { goalDist, missionOverride, turnsLeft } from "./common.ts";
 import type { Strategy } from "./strategies.ts";
 
 function fire(s: GameState, o: Orders): Orders {
@@ -70,85 +66,52 @@ export const uVorsichtiger: Strategy = (s, R) => {
   return firstValid(s, [o, { ...o, snorkel: true }, { ...o, speed: "schleich", path: bestPath(s, "schleich", "sehrohr", R), snorkel: true }, fire(s, { ...o, depth: "aufgetaucht", snorkel: false, path: bestPath(s, speed, "aufgetaucht", R) })], R);
 };
 
-/** Gefährdung eines Endfelds aus den Marken (vermutete Gegner), bei gegebener Haltung und Tiefe. */
-function subRisk(s: GameState, o: Orders, at: Hex, R: Rules): number {
-  const parts = signatureParts(s.ship, o, envOf(s), R);
-  const th = threshold(s, R);
-  const d0 = o.depth ?? s.ship.depth;
-  const below = d0 === "tief" && !!s.layer;
-  let risk = 0;
-  for (const m of s.marks) {
-    if (m.source === "ziel" || m.kind === "minenfeld") continue;
-    if (m.source !== "lagebrief" && m.turn < s.turn - 2) continue;
-    const d = dist(m.pos, at);
-    const k = m.variant ?? m.kind;
-    const ak = parts.akustik.value;
-    const add = (value: number, range: number) => {
-      if (value > 0 && d <= range) risk += detectionChance(value, d, th);
-    };
-    if (k === "ujagdfregatte" || k === "zerstoerer") {
-      add(below ? ak - 2 : ak, 4);
-      add(parts.radar.value, 4);
-      if (m.source === "sonar" && d <= 4) risk += below ? 0.15 : 0.4; // sendet aktiv
-    } else if (k === "ujagdheli") add(ak, 3);
-    else if (k === "horchkette") add(ak, 2);
-    else if (k === "aufklaerer") {
-      add(ak, 2);
-      add(parts.magnetik.value, 1);
-      add(Math.max(parts.radar.value, parts.sicht.value), 4);
-    } else if (k === "uboot") add(ak, 4);
-    else if (k === "kuestenradar") add(parts.radar.value, 5);
-    else if (k === "schnellboot" || k === "fischer" || k === "handel") add(Math.max(parts.radar.value, parts.sicht.value), 3);
-  }
-  return risk;
-}
-
+/** Kluger: kürzester Weg, so tief wie möglich (Tiefenwechsel kostet höchstens ein Feld), schleicht nur bei viel Zeit,
+ *  schnorchelt nur ohne Bedrohung in der Nähe; bei Alarm weg vom gemeldeten Ort, mit Haken und tief. */
 export const uKluger: Strategy = (s, R) => {
   const ship = s.ship;
-  const left = turnsLeft(s, R);
-  const gd = goalDist(s);
-  const goals = new Set(goalsOf(s).map(key));
   const alarm = s.messages.some((m) => m.turn === s.turn - 1 && m.level === "gefahr");
   const bat = ship.battery ?? 0;
-  const here = ship.depth ?? "sehrohr";
+  const left = turnsLeft(s, R);
+  const gd = goalDist(s);
+  const remain = gd.get(key(ship.pos)) ?? 99;
+  const nearThreat = s.marks.some((m) => m.source !== "lagebrief" && m.source !== "ziel" && m.turn >= s.turn - 1 && dist(m.pos, ship.pos) <= 4);
+  const speed = speedOk(s, remain < 99 && remain > 2 * (left - 1) ? "aeusserste" : remain < 99 && remain <= left - 1 ? "schleich" : "marsch", R);
   const ovBase: Orders = { ...defaultOrders(), speed: "schleich", emission: "still", depth: depthAllowedAt(s.map, ship.pos, "tief") ? "tief" : "sehrohr" };
   const ov = missionOverride(s, ovBase, R);
-  if (ov) {
-    const needCharge = bat <= 3 && !alarm;
-    return firstValid(s, [needCharge ? { ...ov, depth: "sehrohr", snorkel: true } : ov, { ...ov, depth: "sehrohr", snorkel: true }], R);
+  if (ov) return firstValid(s, [bat <= 3 && !alarm ? { ...ov, depth: "sehrohr", snorkel: true } : ov, { ...ov, depth: "sehrohr", snorkel: true }], R);
+  const charge = bat <= 6 && !nearThreat && !alarm;
+  const slack = 2 * (left - 1) - remain;
+  const mk = (depth: Depth, sp: Speed, snorkel: boolean): Orders => ({ ...defaultOrders(), speed: sp, emission: "still", depth, snorkel, path: bestPath(s, sp, depth, R) });
+  const prog = (o: Orders) => gd.get(key(o.path.length ? (o.path[o.path.length - 1] as Hex) : ship.pos)) ?? 99;
+  const ok = (o: Orders) => !validateOrders(s, o, R);
+  if (charge) {
+    const c = mk("sehrohr", speed, true);
+    if (ok(c) && prog(c) < remain) return c;
   }
-  let best: { o: Orders; score: number } | null = null;
-  const nearThreat = s.marks.some((m) => m.source !== "lagebrief" && m.source !== "ziel" && m.turn >= s.turn - 1 && dist(m.pos, ship.pos) <= 4);
-  for (const speed of allowedSpeeds(ship, R, envOf(s))) {
-    for (const depth of ["tief", "sehrohr"] as Depth[]) {
-      for (const snorkel of depth === "sehrohr" ? [false, true] : [false]) {
-        const paths = [[], ...movePaths(s, speed, R, depth).values()] as Hex[][];
-        for (const path of paths) {
-          const o: Orders = { ...defaultOrders(), speed, emission: "still", depth, snorkel, path };
-          if (ship.equipment.includes("entmag") && path.length && kpCost({ ...o, degauss: true }, R) <= R.classes.uboot.kp) o.degauss = true;
-          const end = path.length ? (path[path.length - 1] as Hex) : ship.pos;
-          const remain = gd.get(key(end)) ?? 99;
-          if (!goals.has(key(end)) && remain < 99 && remain > 2 * (left - 1) + 1) continue;
-          const after = batteryAfter(ship, o, R);
-          if (after < 0 || validateOrders(s, o, R)) continue;
-          const risk = goals.has(key(end)) && s.objective?.mission !== "lauschposten" && s.objective?.mission !== "treffpunkt" ? 0 : subRisk(s, o, end, R);
-          // Batterie: genug für den Restweg in Schleich-/Marschfahrt behalten
-          const needBat = Math.min(remain, 2 * left) * 0.9;
-          const batPen = after < needBat ? (needBat - after) * 0.3 : 0;
-          const slack = 2 * (left - 1) - remain;
-          let score = risk * 5 + remain * 0.7 + batPen + (slack < 2 ? (2 - slack) * 1.5 : 0) + (snorkel && nearThreat ? 2 : 0);
-          if (alarm) {
-            if (s.layer && (here === "tief") !== (depth === "tief")) score -= 1.5; // durch die Schicht
-            const turn = courseChange(ship.heading, ship.pos, end, ship.track.length > 1);
-            if (path.length >= 2 && turn >= 120) score -= 1;
-          }
-          if (!best || score < best.score) best = { o, score };
+  // Alarm (Aktivsonar, Angriff, Verfolgung): weg vom gemeldeten Ort – mindestens 2 Hex, möglichst mit Haken, tief
+  if (alarm && slack >= 1) {
+    let best: { o: Orders; sc: number } | null = null;
+    for (const sp of allowedSpeeds(ship, R, envOf(s)).filter((x) => x !== "schleich"))
+      for (const depth of ["tief", "sehrohr"] as Depth[])
+        for (const path of movePaths(s, sp, R, depth).values()) {
+          const o: Orders = { ...defaultOrders(), speed: sp, emission: "still", depth, path };
+          if (!ok(o)) continue;
+          const end = path[path.length - 1] as Hex;
+          const turn = courseChange(ship.heading, ship.pos, end, ship.track.length > 1);
+          const sc = dist(end, ship.pos) * 2 + (turn >= 120 ? 2 : 0) + (depth === "tief" ? 1.5 : 0) - (prog(o) - remain + 2) * 2.5 - (sp === "aeusserste" && batteryAfter(ship, o, R) < 6 ? 3 : 0);
+          if (!best || sc > best.sc) best = { o, sc };
         }
-      }
-    }
+    if (best) return best.o;
   }
-  if (best) return best.o;
-  return firstValid(s, [{ ...defaultOrders(), speed: "schleich", emission: "still", depth: "sehrohr", snorkel: true }], R);
+  // Tief, wenn es Fortschritt bringt und höchstens ein Feld (Tiefenwechsel) kostet; leise nur bei viel Zeit
+  const tSpeed: Speed = slack >= 6 && speed === "marsch" ? "schleich" : speed;
+  const deep = mk("tief", tSpeed, false);
+  const deepM = mk("tief", speed, false);
+  const peri = mk("sehrohr", speed, false);
+  const cost = ship.depth === "tief" ? 0 : 1;
+  for (const o of [deep, deepM]) if (ok(o) && prog(o) < remain && prog(o) <= prog(peri) + (slack >= 1 ? cost : 0)) return o;
+  return firstValid(s, [peri, mk("sehrohr", speed, true), mk("sehrohr", "schleich", true)], R);
 };
 
 export const UBOOT_STRATEGIES: Record<string, Strategy> = { Rennfahrer: uRennfahrer, Vorsichtiger: uVorsichtiger, Kluger: uKluger };

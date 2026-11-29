@@ -12,6 +12,7 @@ export interface Channel {
   distFactor?: number;
   surfaceSonar?: boolean;
   mod?: number; // Aufschlag auf den Signaturwert (MAD und Sonarbojen sind unschärfer)
+  datum?: boolean; // wirkt nur auf einen Verdacht: die Seite hat eine Ortung aus den letzten 2 Zügen (Bojen, MAD)
 }
 
 const ch = (list: Channel[]): Channel[] => list;
@@ -78,7 +79,7 @@ export const STUFE3 = {
   ai: { searchTurns: 3, circleDist: 1, lurk: true },
   // Neue Gegner (15.7): Kanäle je Signatur mit eigener Reichweite
   units: {
-    ujagdheli: { speed: 4, fromTurn: 2, ammo: 2, weaponRange: 1 },
+    ujagdheli: { speed: 4, fromTurn: 2, ammo: 2, weaponRange: 2 }, // Sim: Leichttorpedo 1 → 2 Hex
     ujagdfregatte: { speed: 2, ammo: 4, weaponRange: 3 },
     horchkette: { size: 3 },
     geleitzug: { speed: 2, akustik: 5, radar: 5, sicht: 5 },
@@ -94,8 +95,8 @@ export const STUFE3 = {
     aufklaerer: ch([
       { sig: "radar", range: 4, los: false, label: "Radar" },
       { sig: "sicht", range: 4, los: false, label: "Sicht" },
-      { sig: "akustik", range: 2, los: false, label: "Sonarbojen", mod: -1 }, // Sim: Bojen unschärfer
-      { sig: "magnetik", range: 1, los: false, label: "MAD", mod: -2 }, // Sim: MAD nur im Überflug
+      { sig: "akustik", range: 2, los: false, label: "Sonarbojen", mod: -1, datum: true }, // Sim: Bojen unschärfer, nur auf Verdacht
+      { sig: "magnetik", range: 1, los: false, label: "MAD", mod: -2, datum: true }, // Sim: MAD nur im Überflug eines Verdachts
     ]),
     schnellboot: ch([{ sig: "sicht", range: 3, los: true, label: "Sicht" }, { sig: "radar", range: 3, los: true, label: "Radar" }]),
     fischer: ch([{ sig: "sicht", range: 2, los: true, label: "Sicht" }]),
@@ -156,8 +157,10 @@ export const STUFE3 = {
   sub: {
     depths: {
       aufgetaucht: { radar: 4, sicht: 3, ir: 3, akustik: 4 },
-      sehrohr: { radar: 1, sicht: 1, ir: 1, akustik: 2 },
-      tief: { radar: 0, sicht: 0, ir: 0, akustik: 2 }, // 0 = nicht erfassbar
+      // Sim: Akustik getaucht 2 → 3 (E-Motor und Strömung), sonst liegt sie schon bei Marschfahrt am Boden der Skala
+      // und Fahrt, Tiefe und Schicht machen keinen Unterschied
+      sehrohr: { radar: 1, sicht: 1, ir: 1, akustik: 3 },
+      tief: { radar: 0, sicht: 0, ir: 0, akustik: 3 }, // 0 = nicht erfassbar
     },
     depthCost: 1, // Hex Bewegung je Tiefenstufe
     battery: 20,
@@ -179,13 +182,14 @@ export const STUFE3 = {
   },
   // Gegner je Schwierigkeit gegen das U-Boot (Variante statt Typ, wo nötig)
   subDifficulty: {
-    leicht: { base: units(["kuestenradar", "peilstation", "aufklaerer", "ujagdfregatte"]), extra: units(["fischer", "minenfeld", "horchkette"]) },
+    // Sim: Flugkörperbatterie auch gegen das U-Boot (wirkt nur gegen Aufgetaucht – bestraft den Rennfahrer)
+    leicht: { base: units(["kuestenradar", "peilstation", "aufklaerer", "ujagdfregatte"]), extra: units(["fischer", "minenfeld", "horchkette", "batterie"]) },
     normal: {
-      base: units(["kuestenradar", "peilstation", "aufklaerer", "ujagdfregatte", "ujagdheli"]),
+      base: units(["kuestenradar", "peilstation", "aufklaerer", "ujagdfregatte", "ujagdheli", "batterie"]),
       extra: units(["horchkette", "minenfeld", "schnellboot", "fischer"]),
     },
     schwer: {
-      base: units(["kuestenradar", "kuestenradar", "peilstation", "aufklaerer", "ujagdfregatte", "ujagdheli", "horchkette"]),
+      base: units(["kuestenradar", "kuestenradar", "peilstation", "aufklaerer", "ujagdfregatte", "ujagdheli", "horchkette", "batterie"]),
       extra: units(["ujagdfregatte", "minenfeld", "schnellboot"]),
     },
   },

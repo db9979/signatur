@@ -150,6 +150,7 @@ export interface DetectCtx {
   cover: Cover | null;
   jammed: boolean;
   emission: Emission;
+  datumSides?: string[]; // Seiten mit frischer Ortung (Bojen und MAD wirken nur dort)
 }
 
 export interface TargetInfo {
@@ -211,6 +212,7 @@ export function rollUnit(
   for (const tg of targets) {
     for (const ch of chans) {
       if (jam && (ch.sig === "radar" || ch.sig === "abstrahlung")) continue;
+      if (ch.datum && !(ctx.datumSides ?? []).includes(t.side)) continue;
       const range = channelRange(t, ch, ctx, R);
       let ex: { hex: Hex; d: number } | null = null;
       for (const h of tg.hexes) {
