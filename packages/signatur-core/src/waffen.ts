@@ -87,6 +87,11 @@ export interface WaffenVorschau {
   text: string; // „verrät dich: IR +2, Sicht +2 · Kette Küste +2“
 }
 
+/** Hört eine Funkpeilstelle der Küste die freie Abstrahlung der Luftabwehr? (REGELN 21, Sim 11.7: offene See) */
+export function funkHoert(s: GameState, R: Rules): boolean {
+  return s.threats.some((t) => t.alive && t.variant === "funkpeil" && t.side === "kueste" && dist(t.pos, s.ship.pos) <= R.units.funkpeil.range);
+}
+
 /** Kosten und Folgen einer Waffe vor dem Zug (für die Anzeige). */
 export function waffenVorschau(s: GameState, art: WaffenArt, ziel: string | null, R: Rules): WaffenVorschau {
   const rule = waffenRegel(art, R);
@@ -96,11 +101,13 @@ export function waffenVorschau(s: GameState, art: WaffenArt, ziel: string | null
   const side = s.sides.find((x) => x.id === "kueste");
   const guns = side ? shooters(side, s.threats, R, { sub: s.ship.cls === "uboot", depth: s.ship.depth }).length > 0 : false;
   const ketteBis = art === "fla" || art === "seeziel" ? (guns ? "Melden" : "Verfolgen") : "Verfolgen";
+  const funk = art === "fla" && funkHoert(s, R);
+  const nachTreffer = funk ? `Funkpeilung hört dich: auch nach Treffer +${R.waffen.fla.funk.kette}${R.waffen.fla.funk.bruch ? "" : ", Meldung bleibt"}` : `nach Treffer +${R.waffen.fla.ketteTreffer}`;
   const sigText = sig.map((x) => `${SIG_KURZ[x.sig]} +${x.delta}`).join(", ");
   const text =
     art === "mine"
       ? `verrät dich: ${sigText} beim Legen · zündet sie, Kette Küste +${rule.kette} am Minenfeld`
-      : `verrät dich: ${sigText} · Kette Küste +${kette}${art === "fla" ? ` (nach Treffer +${R.waffen.fla.ketteTreffer})` : ""}`;
+      : `verrät dich: ${sigText} · Kette Küste +${kette}${art === "fla" ? ` (${nachTreffer})` : ""}`;
   return { art, name: WAFFEN_NAMEN[art], kp: rule.kp, vorrat: waffenVorrat(s.ship, art, R), chance: art === "mine" ? R.waffen.minen.hit : mark ? trefferChance(s, art, mark, R) : null, sig, kette, ketteBis, text };
 }
 
@@ -185,6 +192,7 @@ export function fireWaffe(rng: Rng, s: GameState, o: Orders, R: Rules, ctx: Chai
   let bruch: WaffenRecord["bruch"];
   let count = 1;
   const kueste = s.sides.find((x) => x.id === "kueste");
+  const funk = w.art === "fla" && funkHoert(s, R);
   if (w.art === "fla") {
     const fired = Math.min(W.fla.missiles, ship.flaFk);
     ship.flaFk -= fired;
@@ -194,13 +202,13 @@ export function fireWaffe(rng: Rng, s: GameState, o: Orders, R: Rules, ctx: Chai
     if (hit) {
       // Hatte der Aufklärer dich im letzten Zug, trug er die Meldung: sie ist gebrochen.
       const carried = s.log[s.log.length - 1]?.contacts.some((c) => c.threatId === t.id && c.hit);
-      if (carried && kueste && kueste.chain >= 3) {
+      if (carried && kueste && kueste.chain >= 3 && (!funk || W.fla.funk.bruch)) {
         kueste.chain = 2;
         kueste.report = null;
         kueste.assigned = null;
         bruch = "melden";
       }
-      if (t.variant !== "ujagdheli" || t.homeId) (s.ersatz ??= []).push({ id: `ersatz-${t.id}-${turn}`, unit: unitKey(t), zug: turn + W.fla.ersatz, side: t.side, row: t.pos.r, ...(t.homeId ? { home: t.homeId } : {}) });
+      if (t.variant !== "ujagdheli" || t.homeId) (s.ersatz ??= []).push({ id: `ersatz-${t.id}-${turn}`, unit: unitKey(t), zug: turn + (funk ? W.fla.funk.ersatz : W.fla.ersatz), side: t.side, row: t.pos.r, ...(t.homeId ? { home: t.homeId } : {}) });
     }
   } else if (w.art === "seeziel") {
     ship.seeziel = waffenVorrat(ship, "seeziel", R) - 1;
@@ -224,8 +232,8 @@ export function fireWaffe(rng: Rng, s: GameState, o: Orders, R: Rules, ctx: Chai
     }
   }
   if (hit) verloren(s, t, w.art);
-  const steps = w.art === "fla" ? (hit ? W.fla.ketteTreffer : W.fla.kette) : w.art === "seeziel" ? W.seeziel.kette : W.ujagd.kette;
-  const cap = w.art === "ujagd" || (w.art === "fla" && hit) ? 2 : 3;
+  const steps = w.art === "fla" ? (hit ? (funk ? W.fla.funk.kette : W.fla.ketteTreffer) : W.fla.kette) : w.art === "seeziel" ? W.seeziel.kette : W.ujagd.kette;
+  const cap = w.art === "ujagd" || (w.art === "fla" && hit && !funk) ? 2 : 3;
   const k = verrat(s, at, steps, cap, R, ctx);
   const pct = Math.round(p * 100);
   const line = !inRange
@@ -244,6 +252,7 @@ export function fireWaffe(rng: Rng, s: GameState, o: Orders, R: Rules, ctx: Chai
     const txt = bruch === "melden" ? "Meldung gebrochen: der Aufklärer trug deine Spur – die Küste fällt auf Verfolgen." : bruch === "zuweisen" ? "Feuerlösung gebrochen: der Schütze mit deiner Spur ist weg – die Küste fällt auf Melden." : "Das U-Boot ist versenkt – seine Kette erlischt.";
     messages.push({ turn, level: "info", text: txt, event: bruch === "uboot" ? { art: "eigener_schuss", ok: true, ...ev } : { art: "kette", kette: kueste?.chain ?? 0, ...ev } });
   }
+  if (funk && hit) messages.push({ turn, level: "vorsicht", text: "Funkpeilung hört dein Feuerleitradar: die Küste weiß ohnehin, wo du bist – der Abschuss bricht keine Meldung, Ersatz kommt schneller.", event: { art: "kette", kette: kueste?.chain ?? 0, ...ev } });
   const sigText = sig.map((x) => `${SIG_KURZ[x.sig]} +${x.delta}`).join(", ");
   const verratText = `Abschuss verrät dich (${sigText}): die Küste hat deinen Ort – Kette ${CHAIN_NAMES[k.vorher]} → ${CHAIN_NAMES[k.nachher]}.`;
   messages.push({ turn, level: k.nachher >= 3 ? "gefahr" : "vorsicht", text: verratText, event: { art: "verrat", kette: k.nachher, hex: at, ...ev } });

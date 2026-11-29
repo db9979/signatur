@@ -1,0 +1,47 @@
+Signatur Feldzug – 1000 Feldzüge je Spielweise (Werft alt → neu: Waffen nachladbar)
+Spalten: übersteht % · Ø Fahrten · Ø erfüllt · Ø Punkte (Fahrten) · nachgeladene Waffen je Feldzug
+
+Korvette
+  Rennfahrer   alt   0 % · 1.6 · 0.4 ·   444 · 0.00   neu   0 % · 1.6 · 0.4 ·   444 · 0.00
+  Vorsichtiger alt  14 % · 3.2 · 2.2 ·  2034 · 0.00   neu  14 % · 3.2 · 2.2 ·  2034 · 0.00
+  Kluger       alt  45 % · 4.3 · 3.5 ·  3312 · 0.00   neu  45 % · 4.3 · 3.5 ·  3312 · 0.00
+  KW           alt  43 % · 4.3 · 3.5 ·  3297 · 0.00   neu  43 % · 4.3 · 3.5 ·  3297 · 0.07
+  D            alt  28 % · 3.9 · 2.9 ·  2724 · 0.00   neu  29 % · 3.9 · 2.9 ·  2729 · 2.04
+
+Fregatte
+  Rennfahrer   alt   1 % · 1.8 · 0.5 ·   553 · 0.00   neu   1 % · 1.8 · 0.5 ·   553 · 0.00
+  Vorsichtiger alt  13 % · 3.2 · 2.1 ·  2113 · 0.00   neu  13 % · 3.2 · 2.1 ·  2113 · 0.00
+  Kluger       alt  45 % · 4.3 · 3.5 ·  3488 · 0.00   neu  45 % · 4.3 · 3.5 ·  3488 · 0.00
+  KW           alt  46 % · 4.3 · 3.5 ·  3508 · 0.00   neu  46 % · 4.3 · 3.5 ·  3509 · 0.10
+  D            alt  28 % · 3.8 · 2.8 ·  2810 · 0.00   neu  28 % · 3.9 · 2.8 ·  2834 · 2.00
+
+U-Boot
+  Rennfahrer   alt   0 % · 1.4 · 0.3 ·   333 · 0.00   neu   0 % · 1.4 · 0.3 ·   333 · 0.00
+  Vorsichtiger alt  19 % · 3.6 · 2.6 ·  2544 · 0.00   neu  19 % · 3.6 · 2.6 ·  2544 · 0.00
+  Kluger       alt  38 % · 4.2 · 3.3 ·  3191 · 0.00   neu  38 % · 4.2 · 3.3 ·  3191 · 0.00
+  KW           alt  39 % · 4.2 · 3.3 ·  3204 · 0.00   neu  39 % · 4.2 · 3.3 ·  3197 · 1.04
+  D            alt  30 % · 3.7 · 2.6 ·  2479 · 0.00   neu  30 % · 3.7 · 2.6 ·  2476 · 4.97
+
+Signatur Feldzug – 1000 Feldzüge je Spielweise, mit Ereignissen (Werft alt → neu: Waffen nachladbar)
+Spalten: übersteht % · Ø Fahrten · Ø erfüllt · Ø Punkte (Fahrten) · nachgeladene Waffen je Feldzug
+
+Korvette
+  Rennfahrer   alt   0 % · 1.6 · 0.4 ·   439 · 0.00   neu   0 % · 1.6 · 0.4 ·   439 · 0.00
+  Vorsichtiger alt  13 % · 3.2 · 2.1 ·  2008 · 0.00   neu  13 % · 3.2 · 2.1 ·  2008 · 0.00
+  Kluger       alt  44 % · 4.3 · 3.5 ·  3326 · 0.00   neu  44 % · 4.3 · 3.5 ·  3326 · 0.00
+  KW           alt  42 % · 4.3 · 3.5 ·  3311 · 0.00   neu  42 % · 4.3 · 3.5 ·  3311 · 0.07
+  D            alt  25 % · 3.8 · 2.8 ·  2703 · 0.00   neu  27 % · 3.8 · 2.9 ·  2717 · 2.06
+
+Fregatte
+  Rennfahrer   alt   1 % · 1.8 · 0.5 ·   557 · 0.00   neu   1 % · 1.8 · 0.5 ·   557 · 0.00
+  Vorsichtiger alt  13 % · 3.2 · 2.1 ·  2111 · 0.00   neu  13 % · 3.2 · 2.1 ·  2111 · 0.00
+  Kluger       alt  45 % · 4.3 · 3.4 ·  3525 · 0.00   neu  45 % · 4.3 · 3.4 ·  3525 · 0.00
+  KW           alt  45 % · 4.3 · 3.4 ·  3528 · 0.00   neu  45 % · 4.3 · 3.4 ·  3530 · 0.10
+  D            alt  27 % · 3.8 · 2.8 ·  2840 · 0.00   neu  27 % · 3.8 · 2.8 ·  2845 · 2.05
+
+U-Boot
+  Rennfahrer   alt   0 % · 1.4 · 0.3 ·   337 · 0.00   neu   0 % · 1.4 · 0.3 ·   337 · 0.00
+  Vorsichtiger alt  20 % · 3.6 · 2.6 ·  2608 · 0.00   neu  20 % · 3.6 · 2.6 ·  2608 · 0.00
+  Kluger       alt  37 % · 4.2 · 3.3 ·  3243 · 0.00   neu  37 % · 4.2 · 3.3 ·  3243 · 0.00
+  KW           alt  37 % · 4.2 · 3.3 ·  3242 · 0.00   neu  37 % · 4.2 · 3.3 ·  3237 · 1.02
+  D            alt  28 % · 3.6 · 2.5 ·  2473 · 0.00   neu  27 % · 3.6 · 2.5 ·  2461 · 4.84

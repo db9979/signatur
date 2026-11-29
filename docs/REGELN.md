@@ -856,8 +856,65 @@ Fregatte und U-Boot je Feld in der Ergebnisdatei.
 - **Erste Fassung des Klugen** (Luftabwehr auch auf offener See, Seezielflugkörper auch auf den Zerstörer) verlor in der
   Sperrlinie 4–5 Punkte (freie Abstrahlung → Funkpeilung, 45 % gegen den Zerstörer). Das ist die gewünschte Lehre und
   wurde in der Spielweise korrigiert, nicht in den Regeln – die Startwerte aus Abschnitt 21 bleiben **Endwerte**.
-- **Offen:** Der Rennfahrer, der schießt (RW), gewinnt mit der Luftabwehr auf offener See (Sperrlinie 38–51 % statt
-  29–37 %) – er strahlt ohnehin frei, der Verrat kostet ihn wenig. Er bleibt eine Spielweise außerhalb der Zielquoten.
+- **Offen** (gelöst in 11.7): Der Rennfahrer, der schießt (RW), gewann mit der Luftabwehr auf offener See (Sperrlinie
+  38–51 % statt 29–37 %) – er strahlt ohnehin frei, der Verrat kostete ihn wenig.
+
+### 11.7 Ergebnis der Simulation (Luftabwehr unter Funkpeilung, Werft im Feldzug, 29.11.2026)
+
+Aufruf: `node sim/waffen.ts --seeds 500 --diff normal|schwer|leicht` (alle drei Stufen mit **500 Seeds je Feld**, mit
+Ereignissen) und `node sim/feldzug.ts --n 1000 [--ereignisse]`. Ergebnisdateien: `sim/ergebnis-waffen.txt`,
+`sim/ergebnis-feldzug.txt`.
+
+**Ursache (Diagnose, Sperrlinie Normal, 500 Seeds):** Der ganze Vorteil des RW kam aus der Luftabwehr (ohne sie 28 / 40 %,
+mit ihr 38 / 51 %, 1,4–1,6 abgeschossene Aufklärer je Fahrt), und zwar aus dem **Bruch der Meldung**: der Rennfahrer
+steht fast immer auf Melden, der Abschuss warf die Küste auf Verfolgen zurück. Schnellerer Ersatz allein half kaum;
+ohne Meldungsbruch fiel er sofort auf die Höhe des Rennfahrers ohne Waffen.
+
+**Änderung (Abschnitt 21):** Hört eine Funkpeilstelle das Feuerleitradar (offene See: immer), bricht ein Treffer die
+Meldung nicht, die Kette steigt auch nach Treffer um 2 (bis Melden), der Ersatz kommt nach 2 statt 3 Zügen. Der Kluge
+schießt unter Funkpeilung nie mit der Luftabwehr, der Vorsichtige und der Rennfahrer schießen gar nicht: **K0, K und KW
+sind bitgleich zu 11.6** (Normal, alle Felder), die Zielquoten aus 11.5 bleiben unverändert.
+
+**Sperrlinie, Erfolg in % (K0 / K / KW / D / RW), vorher → nachher** (vorher Schwer und Leicht mit 300 Seeds, daher
+weichen dort auch K0/K um 1–2 Punkte ab):
+
+| Schiff | Normal | Schwer | Leicht |
+|---|---|---|---|
+| Korvette | 79/79/71/50/**38** → 79/79/71/46/**28** | 61/61/50/39/**38** → 62/62/51/34/**26** | 88/88/84/77/**70** → 88/88/84/72/**63** |
+| Fregatte | 81/81/78/63/**51** → 81/81/78/55/**33** | 70/70/59/52/**53** → 69/69/60/45/**33** | 89/89/89/83/**76** → 90/90/87/79/**66** |
+| U-Boot | 86/86/86/65/28 (unverändert, keine Luftabwehr) | 79/79/79/60/27 | 88/88/87/81/42 |
+
+Zum Vergleich der Rennfahrer ohne Waffen (11.5): Normal 29 / 37, Schwer 31 / 38, Leicht 64 / 70. Der schießende
+Rennfahrer liegt jetzt **gleichauf oder darunter** – Schießen lohnt sich für ihn nicht mehr. Auch Geleit auf offener See
+sinkt für RW (Korvette 15 → 12, Fregatte 29 → 21), der Draufgänger verliert in der Sperrlinie 4–8 Punkte.
+
+**Mittel über alle Felder** (Erfolg % · versenkt % · Ø Punkte):
+
+| Schiff, Stufe | K0 | K | KW | D | RW |
+|---|---|---|---|---|---|
+| Korvette Normal | 81 · 13 · 774 | 81 · 13 · 775 | 80 · 13 · 768 | 69 · 23 · 654 | 13 · 76 · 142 |
+| Fregatte Normal | 78 · 14 · 796 | 78 · 14 · 799 | 78 · 14 · 796 | 66 · 23 · 675 | 16 · 72 · 179 |
+| U-Boot Normal | 76 · 18 · 754 | 76 · 18 · 754 | 75 · 19 · 788 | 58 · 34 · 608 | 12 · 83 · 137 |
+| Korvette / Fregatte / U-Boot Schwer (Erfolg) | 52 / 52 / 55 | 52 / 53 / 55 | 51 / 52 / 54 | 40 / 39 / 40 | 7 / 10 / 8 |
+| Korvette / Fregatte / U-Boot Leicht (Erfolg) | 92 / 91 / 90 | 92 / 91 / 90 | 92 / 91 / 89 | 88 / 87 / 77 | 28 / 32 / 37 |
+
+**Feldzug mit nachladbaren Waffen (15.5)** – 1000 Feldzüge je Spielweise, Werft repariert, lädt dann die Waffen bis voll
+und gibt den Rest für Täuschkörper/Fla-FK bzw. Geräuschtäuschkörper/Torpedos aus. Anteil, der den Feldzug übersteht
+(ohne → mit Ereignissen); „alt“ = Waffen nicht nachladbar:
+
+| Schiff | Rennfahrer | Vorsichtiger | Kluger | KW (Waffenausrüstung) | D (Draufgänger) alt → neu | nachgeladen je Feldzug (KW / D) |
+|---|---|---|---|---|---|---|
+| Korvette | 0 / 0 % | 14 / 13 % | **45 / 44 %** | 43 / 42 % | 28 → 29 / 25 → 27 % | 0,07 / 2,0 |
+| Fregatte | 1 / 1 % | 13 / 13 % | **45 / 45 %** | 46 / 45 % | 28 → 28 / 27 → 27 % | 0,10 / 2,0 |
+| U-Boot | 0 / 0 % | **19 / 20 %** | **38 / 37 %** | 39 / 37 % | 30 → 30 / 28 → 27 % | 1,0 / 4,9 |
+
+- Rennfahrer, Vorsichtiger und Kluger mit Standardausrüstung laden nichts nach (der Kluge der Fregatte hat ohne
+  Schleppsonar kein Ziel für Leichttorpedos) und sind **bitgleich** zur Werft ohne Waffen. Kluger 37–45 % im Ziel (30–45).
+- Mit Waffenausrüstung lädt der Kluge selten nach (Seezielflugkörper 0,1 je Feldzug, Minen 1 je Feldzug), der
+  Draufgänger 2–5 Stück; das hebt ihn um höchstens 2 Punkte und lässt ihn weit unter dem Klugen. Die Preise (1 / 1 /
+  ½ Werftpunkt je Stück) machen „alles abschießen“ im Feldzug nicht stärker.
+- **Abweichung (offen, nicht durch diese Änderung):** Vorsichtiger der Schiffe 13–14 % knapp unter 15 (11.4: 16–17 %);
+  die Verschiebung stammt aus den Änderungen von 0.6/0.7 an den einzelnen Fahrten, die Werft ändert daran nichts.
 
 ## 12. Technik
 
@@ -1307,11 +1364,12 @@ Jeder Einsatz kostet Kommandopunkte und Vorrat, hebt im selben Zug Signaturen (A
 bis **Melden (3)**, wenn ein Schütze bereit ist (dann mit Meldung am eigenen Ort), sonst bis **Verfolgen (2)**. Danach
 läuft der Zug normal weiter (Entdeckungswürfe können die Kette noch im selben Zug auf Zuweisen treiben). Höchstens
 **eine Waffe je Zug** (Bordgeschütz und eigener Torpedo zählen mit). Alle Zahlen sind Startwerte; die Simulation prüft
-sie (Abschnitt 11.6: keine Änderung nötig, die Startwerte sind Endwerte; Zahlen in `rules-waffen.ts`).
+sie (Abschnitt 11.6: keine Änderung nötig, die Startwerte sind Endwerte; 11.7: Luftabwehr unter Funkpeilung
+nachgeschärft; Zahlen in `rules-waffen.ts`).
 
 | Waffe | Wer | Ziel (eigene Ortung, höchstens 1 Zug alt) | Kosten | Wirkung | Verrät dich |
 |---|---|---|---|---|---|
-| **Luftabwehr** | Korvette, Fregatte | Seefernaufklärer oder U-Jagd-Hubschrauber, ≤ 4 Hex; Abstrahlung muss in diesem Zug **frei** sein | 1 KP, **2 Fla-FK** (fehlen danach bei der Abwehr) | je Fla-FK 55 % (zusammen ≈ 80 %): Einheit aus dem Spiel; hatte sie dich im letzten Zug, ist die **Meldung gebrochen** (Kette höchstens Verfolgen) | IR +1, Sicht +1 (Startflamme); Kette Küste +2, nach Treffer nur +1 (bis Verfolgen) |
+| **Luftabwehr** | Korvette, Fregatte | Seefernaufklärer oder U-Jagd-Hubschrauber, ≤ 4 Hex; Abstrahlung muss in diesem Zug **frei** sein | 1 KP, **2 Fla-FK** (fehlen danach bei der Abwehr) | je Fla-FK 55 % (zusammen ≈ 80 %): Einheit aus dem Spiel; hatte sie dich im letzten Zug, ist die **Meldung gebrochen** (Kette höchstens Verfolgen) – **nicht unter Funkpeilung** (s. u.) | IR +1, Sicht +1 (Startflamme); Kette Küste +2, nach Treffer nur +1 (bis Verfolgen); unter Funkpeilung auch nach Treffer +2 (bis Melden) |
 | **Seezielflugkörper** | Korvette, Fregatte mit Ausrüstung | Schnellboot, Zerstörer, U-Jagd-Fregatte, Geleitzug, ≤ 6 Hex | 2 KP, 1 Flugkörper (Ausrüstung: 2) | Treffer = Ziel aus dem Spiel; der Gegner wehrt ab: Schnellboot 25 %, Geleitzug 30 %, U-Jagd-Fregatte 45 %, Zerstörer 55 %. War das Ziel der **zugewiesene Schütze**, fällt die Kette auf Melden (Zuweisen gebrochen) | Abstrahlung +2, IR +2, Sicht +2; Kette Küste +2 |
 | **U-Jagd** | Fregatte (2 Leichttorpedos, Bordhubschrauber/Werfer), Korvette nur mit Ausrüstung | geortetes U-Boot (Schleppsonar oder Bordhubschrauber), ≤ 3 Hex | 2 KP, 1 Leichttorpedo | 60 % (Ortung durch den Bordhubschrauber +15 %): U-Boot versenkt, seine Kette erlischt | Akustik +1, Sicht +1; Kette Küste +1 (bis Verfolgen) |
 | **Minen legen** | U-Boot mit Ausrüstung | eigenes Feld, nur **Flachwasser oder Engstelle** | 1 KP, 1 Mine (Ausrüstung: 3) | befährt eine gegnerische Überwassereinheit (oder ein U-Boot) das Feld, trifft die Mine mit 60 % (je Einheit und Zug ein Wurf; gezündet ist sie verbraucht) | Akustik +1 beim Legen; bei jeder Detonation Kette Küste +1 mit Ortung **am Minenfeld** (Verdacht, kein aktueller Ort) |
@@ -1323,6 +1381,12 @@ sie (Abschnitt 11.6: keine Änderung nötig, die Startwerte sind Endwerte; Zahle
 | Seezielflugkörper | 2 Seezielflugkörper (Korvette, Fregatte) | 3 |
 | Leichttorpedos (U-Jagd) | +2 Leichttorpedos; die Korvette kann erst damit U-Boote angreifen | 2 |
 | Minen (U-Boot) | 3 Minen zum Legen | 2 |
+
+**Funkpeilung hört die Luftabwehr** (Sim 11.7): Steht eine Funkpeilstelle der Küste in Reichweite (offene See: immer),
+hört sie das Feuerleitradar der Luftabwehr. Die Küste weiß dann ohnehin, wo du bist: ein Treffer **bricht die Meldung
+nicht**, die Kette steigt wie beim Fehlschuss (+2, bis Melden), und der **Ersatz-Aufklärer kommt nach 2 statt 3
+Zügen**. Die Vorschau sagt es an („Funkpeilung hört dich: auch nach Treffer +2, Meldung bleibt“), nach dem Schuss eine
+Meldung. (`rules-waffen.ts`: `fla.funk`, Prüfung `funkHoert`.)
 
 **Gegner reagiert:** Ein abgeschossener **Aufklärer wird nach 3 Zügen ersetzt** (neuer Aufklärer am Kartenrand, der zur
 letzten Ortung fliegt; Hubschrauber nur, solange sein Schiff schwimmt). Die Ortung aus dem Verrat führt Schnellboote und

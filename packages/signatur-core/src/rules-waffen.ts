@@ -18,6 +18,9 @@ export const WAFFEN = {
       kette: 2, // Kette Küste bei Fehlschuss
       ketteTreffer: 1, // nach Treffer (höchstens bis Verfolgen)
       ersatz: 3, // abgeschossener Aufklärer wird nach so vielen Zügen ersetzt
+      // Sim 11.7: Hört eine Funkpeilstelle der Küste das Feuerleitradar (offene See), weiß die Küste ohnehin, wo du bist –
+      // ein Treffer bricht die Meldung nicht, die Kette steigt wie beim Fehlschuss, der Ersatz kommt schneller
+      funk: { bruch: false, kette: 2, ersatz: 2 },
       ziele: ["aufklaerer", "ujagdheli"] as UnitKey[],
     },
     /** Seezielflugkörper (Korvette, Fregatte mit Ausrüstung): sehr laut, der Gegner kann abwehren. */

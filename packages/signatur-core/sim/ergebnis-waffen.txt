@@ -5,32 +5,32 @@ Spalten: Sund, Fjord, Inselkette, Küste, Offene See
 korvette normal
 durchbruch     80/80/80/67/14      90/90/90/88/19      82/83/83/79/26      84/84/84/71/16      –                  
 lauschposten   77/75/76/58/0       86/85/86/74/0       80/79/80/60/0       84/84/84/72/0       –                  
-geleit         83/85/85/72/19      85/86/87/76/8       74/76/77/68/23      76/77/77/70/18      70/70/70/70/15     
+geleit         83/85/85/72/19      85/86/87/76/8       74/76/77/68/23      76/77/77/70/18      70/70/70/71/12     
 minenluecke    84/84/83/73/18      90/90/91/85/13      80/81/73/68/23      86/86/85/73/14      –                  
-sperrlinie     –                   –                   –                   –                   79/79/71/50/38     
-treffpunkt     –                   –                   –                   –                   74/74/73/60/1      
-abschuetteln   –                   –                   –                   –                   75/75/75/62/6      
+sperrlinie     –                   –                   –                   –                   79/79/71/46/28     
+treffpunkt     –                   –                   –                   –                   74/74/73/57/0      
+abschuetteln   –                   –                   –                   –                   75/75/75/59/3      
 Mittel je Spielweise: Erfolg % · versenkt % · Ø Punkte · Waffeneinsätze je Fahrt · Trefferquote · Gegner ausgeschaltet je Fahrt
   K0   81 % ·  13 % ·  774 · 0.63 · 76 % · 0.00
   K    81 % ·  13 % ·  775 · 0.68 · 76 % · 0.05
   KW   80 % ·  13 % ·  768 · 0.69 · 76 % · 0.07
-  D    70 % ·  23 % ·  659 · 1.13 · 74 % · 0.82
-  RW   13 % ·  75 % ·  150 · 0.49 · 80 % · 0.39
+  D    69 % ·  23 % ·  654 · 1.14 · 74 % · 0.83
+  RW   13 % ·  76 % ·  142 · 0.47 · 80 % · 0.37
 
 fregatte normal
 durchbruch     74/76/75/65/15      90/92/92/87/24      80/81/80/75/28      80/81/81/69/26      –                  
 lauschposten   69/68/69/53/0       80/79/81/73/0       67/67/68/54/0       74/74/78/62/0       –                  
-geleit         80/83/82/65/22      80/81/82/72/10      75/75/75/66/33      75/77/78/66/22      75/75/75/76/29     
+geleit         80/83/82/65/22      80/81/82/72/10      75/75/75/66/33      75/77/78/66/22      75/75/75/71/21     
 minenluecke    79/80/78/69/23      91/89/88/83/14      78/78/74/65/24      83/84/81/69/21      –                  
-sperrlinie     –                   –                   –                   –                   81/81/78/63/51     
-treffpunkt     –                   –                   –                   –                   70/70/69/55/3      
-abschuetteln   –                   –                   –                   –                   70/70/70/55/4      
+sperrlinie     –                   –                   –                   –                   81/81/78/55/33     
+treffpunkt     –                   –                   –                   –                   70/70/69/52/4      
+abschuetteln   –                   –                   –                   –                   70/70/70/52/2      
 Mittel je Spielweise: Erfolg % · versenkt % · Ø Punkte · Waffeneinsätze je Fahrt · Trefferquote · Gegner ausgeschaltet je Fahrt
   K0   78 % ·  14 % ·  796 · 0.64 · 75 % · 0.00
   K    78 % ·  14 % ·  799 · 0.72 · 76 % · 0.06
   KW   78 % ·  14 % ·  796 · 0.75 · 76 % · 0.10
-  D    67 % ·  22 % ·  684 · 1.21 · 73 % · 0.87
-  RW   17 % ·  70 % ·  192 · 0.59 · 80 % · 0.47
+  D    66 % ·  23 % ·  675 · 1.22 · 73 % · 0.88
+  RW   16 % ·  72 % ·  179 · 0.59 · 80 % · 0.47
 
 uboot normal
 durchbruch     64/64/65/47/9       83/83/82/67/14      75/75/76/61/24      84/84/84/56/19      –                  
@@ -46,104 +46,109 @@ Mittel je Spielweise: Erfolg % · versenkt % · Ø Punkte · Waffeneinsätze je 
   KW   75 % ·  19 % ·  788 · 1.10 · 26 % · 0.10
   D    58 % ·  34 % ·  608 · 3.60 · 25 % · 0.07
   RW   12 % ·  83 % ·  137 · 1.26 · 58 % · 0.00
+node sim/waffen.ts --seeds 500 --diff normal --procs 15  1508.81s user 21.84s system 1474% cpu 1:43.78 total
 
-=== Schwer (300 Seeds, nur Mittelwerte; Felder in derselben Form wie oben) ===
+Signatur 0.7 Waffen – schwer, mit Ereignissen, 500 Seeds je Feld
+Erfolg in %: K0 / K / KW / D / RW  (K0 Kluger ohne Waffen, K Kluger mit Waffen, KW mit Waffenausrüstung, D Draufgänger, RW Rennfahrer schießt)
 Spalten: Sund, Fjord, Inselkette, Küste, Offene See
 
 korvette schwer
-durchbruch     48/47/46/32/3       69/69/68/63/17      61/60/58/51/11      51/52/51/40/7       –                  
-lauschposten   43/43/41/24/0       59/59/59/40/0       47/46/47/27/0       48/49/49/31/0       –                  
-geleit         47/48/48/37/5       46/47/47/39/3       41/42/43/40/11      39/41/41/35/8       46/46/46/50/15     
-minenluecke    60/59/57/47/7       69/70/71/58/8       53/55/51/43/10      53/54/58/43/7       –                  
-sperrlinie     –                   –                   –                   –                   61/61/50/39/38     
-treffpunkt     –                   –                   –                   –                   63/63/56/44/1      
-abschuetteln   –                   –                   –                   –                   43/43/43/35/1      
+durchbruch     51/50/50/34/5       67/67/66/62/13      60/60/59/51/12      48/49/48/38/8       –                  
+lauschposten   43/43/41/24/0       56/56/57/41/0       46/46/47/27/0       48/47/47/32/0       –                  
+geleit         47/48/49/37/6       45/46/47/37/3       41/42/42/38/12      39/41/42/34/7       47/47/47/45/10     
+minenluecke    58/58/58/47/8       70/71/73/59/8       52/54/49/41/9       53/54/57/44/7       –                  
+sperrlinie     –                   –                   –                   –                   62/62/51/34/26     
+treffpunkt     –                   –                   –                   –                   63/63/56/40/1      
+abschuetteln   –                   –                   –                   –                   41/41/41/31/1      
 Mittel je Spielweise: Erfolg % · versenkt % · Ø Punkte · Waffeneinsätze je Fahrt · Trefferquote · Gegner ausgeschaltet je Fahrt
-  K0   52 % ·  32 % ·  506 · 0.61 · 75 % · 0.00
-  K    53 % ·  31 % ·  507 · 0.68 · 75 % · 0.05
-  KW   51 % ·  33 % ·  496 · 0.69 · 76 % · 0.09
-  D    41 % ·  44 % ·  398 · 1.23 · 70 % · 0.86
-  RW    8 % ·  81 % ·   86 · 0.48 · 81 % · 0.39
+  K0   52 % ·  32 % ·  501 · 0.61 · 75 % · 0.00
+  K    52 % ·  31 % ·  505 · 0.68 · 75 % · 0.05
+  KW   51 % ·  33 % ·  494 · 0.70 · 75 % · 0.09
+  D    40 % ·  45 % ·  391 · 1.25 · 71 % · 0.87
+  RW    7 % ·  82 % ·   79 · 0.46 · 80 % · 0.37
 
 fregatte schwer
-durchbruch     46/47/47/33/8       71/73/72/69/19      60/62/59/49/13      53/54/54/40/14      –                  
-lauschposten   35/34/34/20/0       55/54/58/43/0       34/34/35/19/0       43/43/43/35/0       –                  
-geleit         48/48/48/31/11      43/45/46/43/4       48/50/50/43/22      43/44/45/34/13      54/54/53/53/23     
-minenluecke    57/59/57/39/10      71/73/72/59/9       51/54/51/39/11      59/61/58/44/10      –                  
-sperrlinie     –                   –                   –                   –                   70/70/59/52/53     
-treffpunkt     –                   –                   –                   –                   62/62/57/37/1      
-abschuetteln   –                   –                   –                   –                   41/41/40/29/0      
+durchbruch     46/48/47/34/9       70/71/71/65/15      62/63/61/50/15      54/55/55/39/15      –                  
+lauschposten   35/35/34/21/0       53/53/57/41/0       33/33/35/21/0       43/44/45/33/0       –                  
+geleit         47/48/48/31/12      43/46/46/39/4       47/48/48/42/22      44/46/46/35/12      56/56/56/46/18     
+minenluecke    56/58/58/40/11      71/72/71/59/9       49/51/48/36/12      59/61/58/43/10      –                  
+sperrlinie     –                   –                   –                   –                   69/69/60/45/33     
+treffpunkt     –                   –                   –                   –                   63/63/57/35/2      
+abschuetteln   –                   –                   –                   –                   38/38/38/21/0      
 Mittel je Spielweise: Erfolg % · versenkt % · Ø Punkte · Waffeneinsätze je Fahrt · Trefferquote · Gegner ausgeschaltet je Fahrt
-  K0   52 % ·  31 % ·  544 · 0.62 · 75 % · 0.00
-  K    53 % ·  30 % ·  550 · 0.70 · 75 % · 0.07
-  KW   52 % ·  32 % ·  538 · 0.74 · 75 % · 0.11
-  D    40 % ·  42 % ·  427 · 1.34 · 71 % · 0.94
-  RW   11 % ·  77 % ·  125 · 0.59 · 81 % · 0.48
+  K0   52 % ·  31 % ·  542 · 0.62 · 75 % · 0.00
+  K    53 % ·  31 % ·  548 · 0.71 · 76 % · 0.07
+  KW   52 % ·  32 % ·  538 · 0.74 · 76 % · 0.11
+  D    39 % ·  44 % ·  414 · 1.35 · 71 % · 0.95
+  RW   10 % ·  78 % ·  112 · 0.59 · 81 % · 0.48
 
 uboot schwer
-durchbruch     38/38/39/26/4       63/63/63/42/10      53/53/52/43/10      66/66/68/48/10      –                  
-lauschposten   42/42/43/23/0       55/55/54/35/0       28/28/28/18/0       77/77/77/65/0       –                  
-minenluecke    42/42/37/27/1       51/51/47/25/3       48/48/43/32/6       56/56/51/36/5       –                  
-abfangen       47/47/49/40/9       78/78/78/71/5       56/56/57/37/13      65/65/65/49/22      –                  
-sperrlinie     –                   –                   –                   –                   77/77/77/60/26     
-treffpunkt     –                   –                   –                   –                   73/73/73/54/15     
-abschuetteln   –                   –                   –                   –                   37/37/37/35/0      
+durchbruch     36/36/37/23/4       65/65/64/44/9       51/51/51/41/13      69/69/70/47/14      –                  
+lauschposten   41/41/41/20/0       58/58/56/38/0       28/28/27/16/0       79/79/79/68/0       –                  
+minenluecke    37/37/35/25/1       50/50/47/28/3       47/47/43/30/5       58/58/53/38/4       –                  
+abfangen       48/48/48/39/9       78/78/78/70/5       55/55/56/39/13      64/64/63/52/22      –                  
+sperrlinie     –                   –                   –                   –                   79/79/79/60/27     
+treffpunkt     –                   –                   –                   –                   75/75/75/56/14     
+abschuetteln   –                   –                   –                   –                   34/34/34/32/0      
 Mittel je Spielweise: Erfolg % · versenkt % · Ø Punkte · Waffeneinsätze je Fahrt · Trefferquote · Gegner ausgeschaltet je Fahrt
-  K0   55 % ·  39 % ·  546 · 0.25 · 68 % · 0.00
-  K    55 % ·  39 % ·  546 · 0.25 · 68 % · 0.00
-  KW   55 % ·  39 % ·  570 · 1.04 · 27 % · 0.11
-  D    40 % ·  53 % ·  434 · 3.59 · 26 % · 0.07
-  RW    7 % ·  89 % ·   82 · 1.24 · 57 % · 0.00
+  K0   55 % ·  39 % ·  546 · 0.25 · 69 % · 0.00
+  K    55 % ·  39 % ·  546 · 0.25 · 69 % · 0.00
+  KW   54 % ·  39 % ·  570 · 1.03 · 27 % · 0.10
+  D    40 % ·  53 % ·  435 · 3.58 · 26 % · 0.07
+  RW    8 % ·  89 % ·   84 · 1.24 · 58 % · 0.00
+node sim/waffen.ts --seeds 500 --diff schwer --procs 15  1620.37s user 23.79s system 1469% cpu 1:51.92 total
 
-=== Leicht (300 Seeds) ===
+Signatur 0.7 Waffen – leicht, mit Ereignissen, 500 Seeds je Feld
+Erfolg in %: K0 / K / KW / D / RW  (K0 Kluger ohne Waffen, K Kluger mit Waffen, KW mit Waffenausrüstung, D Draufgänger, RW Rennfahrer schießt)
 Spalten: Sund, Fjord, Inselkette, Küste, Offene See
 
 korvette leicht
-durchbruch     93/93/93/90/30      99/99/99/94/36      95/95/95/92/36      94/94/94/91/24      –                  
-lauschposten   93/93/96/91/0       94/94/96/89/0       90/90/93/87/0       89/89/91/87/0       –                  
-geleit         97/97/98/95/41      90/90/90/88/25      92/92/93/89/35      94/94/94/91/28      87/87/87/88/64     
-minenluecke    95/95/94/92/42      96/96/96/94/33      90/90/85/82/39      91/91/91/88/28      –                  
-sperrlinie     –                   –                   –                   –                   88/88/84/77/70     
-treffpunkt     –                   –                   –                   –                   87/87/87/80/12     
-abschuetteln   –                   –                   –                   –                   86/86/86/80/32     
+durchbruch     94/94/94/92/30      98/98/98/94/36      96/96/96/94/40      95/95/95/90/26      –                  
+lauschposten   92/92/95/90/0       92/92/95/88/0       90/90/93/87/0       90/90/92/88/0       –                  
+geleit         96/96/96/95/41      90/90/90/89/23      92/92/93/90/37      93/93/93/90/29      87/87/87/84/59     
+minenluecke    95/95/93/92/40      96/96/96/94/31      91/91/85/82/43      91/91/90/87/28      –                  
+sperrlinie     –                   –                   –                   –                   88/88/84/72/63     
+treffpunkt     –                   –                   –                   –                   87/87/87/80/13     
+abschuetteln   –                   –                   –                   –                   88/88/88/82/27     
 Mittel je Spielweise: Erfolg % · versenkt % · Ø Punkte · Waffeneinsätze je Fahrt · Trefferquote · Gegner ausgeschaltet je Fahrt
-  K0   92 % ·   5 % ·  886 · 0.56 · 74 % · 0.00
-  K    92 % ·   5 % ·  886 · 0.56 · 74 % · 0.00
-  KW   92 % ·   4 % ·  885 · 0.57 · 74 % · 0.02
-  D    88 % ·   8 % ·  834 · 0.89 · 72 % · 0.63
-  RW   29 % ·  57 % ·  299 · 0.35 · 78 % · 0.28
+  K0   92 % ·   5 % ·  885 · 0.56 · 74 % · 0.00
+  K    92 % ·   5 % ·  885 · 0.56 · 74 % · 0.00
+  KW   92 % ·   5 % ·  883 · 0.56 · 74 % · 0.02
+  D    88 % ·   8 % ·  832 · 0.89 · 73 % · 0.64
+  RW   28 % ·  57 % ·  295 · 0.36 · 79 % · 0.28
 
 fregatte leicht
-durchbruch     94/94/93/91/37      96/96/96/94/45      94/94/94/91/41      95/95/95/91/35      –                  
-lauschposten   90/90/93/89/0       89/89/95/86/0       85/85/92/85/0       83/83/88/83/0       –                  
-geleit         96/96/96/93/49      90/90/92/89/32      92/92/92/91/44      94/94/94/92/37      88/88/88/88/68     
-minenluecke    96/96/93/91/42      93/93/93/91/37      88/88/84/82/45      93/93/90/88/34      –                  
-sperrlinie     –                   –                   –                   –                   89/89/89/83/76     
-treffpunkt     –                   –                   –                   –                   82/82/82/79/11     
-abschuetteln   –                   –                   –                   –                   85/85/85/79/30     
+durchbruch     94/94/93/91/35      96/96/96/95/45      94/94/94/92/44      95/95/95/91/37      –                  
+lauschposten   88/88/93/87/0       88/88/93/86/0       85/85/90/85/0       84/84/89/85/0       –                  
+geleit         95/95/94/92/48      91/91/92/90/31      93/93/93/91/46      93/93/94/92/36      87/87/87/86/64     
+minenluecke    95/95/93/90/41      94/94/93/91/35      87/87/84/80/48      93/93/89/87/34      –                  
+sperrlinie     –                   –                   –                   –                   90/90/87/79/66     
+treffpunkt     –                   –                   –                   –                   84/84/84/75/13     
+abschuetteln   –                   –                   –                   –                   86/86/86/80/25     
 Mittel je Spielweise: Erfolg % · versenkt % · Ø Punkte · Waffeneinsätze je Fahrt · Trefferquote · Gegner ausgeschaltet je Fahrt
-  K0   91 % ·   5 % ·  933 · 0.57 · 74 % · 0.00
-  K    91 % ·   5 % ·  933 · 0.57 · 74 % · 0.00
-  KW   91 % ·   5 % ·  938 · 0.59 · 75 % · 0.02
-  D    88 % ·   7 % ·  890 · 0.93 · 73 % · 0.67
-  RW   33 % ·  51 % ·  358 · 0.39 · 79 % · 0.31
+  K0   91 % ·   5 % ·  933 · 0.57 · 75 % · 0.00
+  K    91 % ·   5 % ·  933 · 0.57 · 75 % · 0.00
+  KW   91 % ·   5 % ·  935 · 0.59 · 75 % · 0.02
+  D    87 % ·   8 % ·  884 · 0.94 · 73 % · 0.68
+  RW   32 % ·  52 % ·  351 · 0.41 · 79 % · 0.32
 
 uboot leicht
-durchbruch     93/93/94/86/64      97/97/98/90/57      94/94/95/90/71      97/97/97/84/66      –                  
-lauschposten   97/97/97/61/0       98/98/98/75/0       92/92/93/58/0       100/100/100/91/0    –                  
-minenluecke    86/86/80/68/45      86/86/78/68/41      86/86/75/67/48      81/81/72/68/30      –                  
-abfangen       85/85/86/87/47      91/91/92/91/34      78/78/79/64/53      79/79/79/70/50      –                  
-sperrlinie     –                   –                   –                   –                   88/88/87/82/43     
-treffpunkt     –                   –                   –                   –                   93/93/93/77/30     
-abschuetteln   –                   –                   –                   –                   89/89/89/89/20     
+durchbruch     93/93/94/85/64      97/97/97/89/59      95/95/96/91/71      97/97/97/82/66      –                  
+lauschposten   96/96/97/57/0       98/98/98/77/0       93/93/93/59/0       99/99/99/91/0       –                  
+minenluecke    85/85/79/69/41      87/87/79/68/44      85/85/76/66/50      81/81/73/68/29      –                  
+abfangen       87/87/87/84/49      91/91/92/91/33      77/77/77/66/52      80/80/80/70/51      –                  
+sperrlinie     –                   –                   –                   –                   88/88/87/81/42     
+treffpunkt     –                   –                   –                   –                   91/91/91/76/30     
+abschuetteln   –                   –                   –                   –                   90/90/90/88/20     
 Mittel je Spielweise: Erfolg % · versenkt % · Ø Punkte · Waffeneinsätze je Fahrt · Trefferquote · Gegner ausgeschaltet je Fahrt
-  K0   90 % ·   5 % ·  899 · 0.27 · 71 % · 0.00
-  K    90 % ·   5 % ·  899 · 0.27 · 71 % · 0.00
-  KW   88 % ·   5 % ·  950 · 1.17 · 24 % · 0.09
-  D    77 % ·  13 % ·  803 · 3.54 · 23 % · 0.05
-  RW   37 % ·  45 % ·  363 · 1.42 · 58 % · 0.00
+  K0   90 % ·   5 % ·  900 · 0.27 · 71 % · 0.00
+  K    90 % ·   5 % ·  900 · 0.27 · 71 % · 0.00
+  KW   89 % ·   5 % ·  952 · 1.17 · 24 % · 0.09
+  D    77 % ·  14 % ·  802 · 3.53 · 23 % · 0.06
+  RW   37 % ·  46 % ·  365 · 1.42 · 58 % · 0.00
+node sim/waffen.ts --seeds 500 --diff leicht --procs 15  1264.45s user 18.77s system 1441% cpu 1:29.04 total
 
-=== simulate060 --seeds 1000 --diff alle --art ereignisse (Kluger mit Waffen nach Lage) ===
+=== simulate060 (Rennfahrer/Vorsichtiger/Kluger) unverändert seit 11.6: sie schießen nicht auf offener See ===
 Signatur 0.6.0, mit Ereignissen – 1000 Seeds je Feld (Erfolg in %: Rennfahrer / Vorsichtiger / Kluger)
 Spalten: Sund, Fjord, Inselkette, Küste, Offene See
 
