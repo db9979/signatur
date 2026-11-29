@@ -3,6 +3,8 @@
 import type { Cover, GameState, Hex } from "../../core.ts";
 import { RULES, allHexes, dist } from "../../core.ts";
 import { HEX_W, S, center, hexPoints } from "../mapGeom.ts";
+import { Versorger } from "./EigeneSchiffe.tsx";
+import { Silhouette } from "./Silhouetten.tsx";
 
 /** Satellitenüberflüge (stehen im Lagebrief): Zug und mittlere Spalte. */
 export function satellitePasses(s: GameState): { turn: number; col: number }[] {
@@ -70,10 +72,11 @@ export function CoverLayer({ state: s, cover, uid, w, h, still }: { state: GameS
         return (
           <g key={f.id} transform={`translate(${c.x} ${c.y})`} data-testid="frachter">
             <g transform={f.dc < 0 ? "scale(-1 1)" : undefined}>
-              <path d="M-4,0.6 L3.2,0.6 L4.4,-0.8 L-4,-0.8 Z" fill="var(--sg-ink2)" />
-              <rect x={-3.2} y={-2.4} width={1.6} height={1.6} fill="var(--sg-ink2)" />
-              <rect x={-1.2} y={-2.4} width={1.6} height={1.6} fill="var(--sg-ink2)" />
-              <path d="M5.4,0 L7.6,0" stroke="var(--sg-ink2)" strokeWidth={0.6} markerEnd={`url(#pfeil-${uid})`} />
+              <path d="M-5.6,-0.9 L-8.4,-1.6 M-5.6,0.9 L-8.4,1.6" stroke="var(--sg-foam)" strokeWidth={0.55} strokeLinecap="round" opacity={0.85} />
+              <g transform="rotate(90) scale(0.95 1.05)" fill="var(--sg-ink2)" stroke="var(--sg-paper)" strokeWidth={0.4} style={{ color: "var(--sg-ink2)" }}>
+                <Silhouette k="frachter" />
+              </g>
+              <path d="M5.8,0 L7.8,0" stroke="var(--sg-ink2)" strokeWidth={0.6} markerEnd={`url(#pfeil-${uid})`} />
             </g>
           </g>
         );
@@ -96,7 +99,7 @@ export function CoverLayer({ state: s, cover, uid, w, h, still }: { state: GameS
   );
 }
 
-/** Eigener Versorger (Geleit): dem Spieler bekannt; grünes Zeichen mit Rumpfbalken. */
+/** Eigener Versorger (Geleit): dem Spieler bekannt; moosgrüne Draufsicht mit Rumpfbalken. */
 export function EscortMarker({ state: s }: { state: GameState }) {
   const e = s.escort;
   if (!e) return null;
@@ -104,9 +107,8 @@ export function EscortMarker({ state: s }: { state: GameState }) {
   const share = Math.max(0, e.hull) / e.hullMax;
   return (
     <g transform={`translate(${c.x.toFixed(2)} ${c.y.toFixed(2)})`} pointerEvents="none" data-testid="versorger" opacity={e.hull > 0 ? 1 : 0.4}>
-      <g transform={`rotate(${e.heading.toFixed(1)})`}>
-        <path d="M0,-5.6 L2.6,-1.6 L2.6,4.8 L-2.6,4.8 L-2.6,-1.6 Z" fill="var(--sg-moos)" stroke="var(--sg-paper)" strokeWidth={0.7} />
-        <rect x={-1.6} y={-0.6} width={3.2} height={3.2} fill="var(--sg-paper)" opacity={0.55} />
+      <g transform={`rotate(${e.heading.toFixed(1)}) scale(0.92)`} fill="var(--sg-moos)" stroke="var(--sg-paper)" strokeWidth={0.6}>
+        <Versorger />
       </g>
       <rect x={-4} y={6.4} width={8} height={1.3} fill="var(--sg-track)" />
       <rect x={-4} y={6.4} width={8 * share} height={1.3} fill={share > 0.5 ? "var(--sg-moos)" : "var(--sg-siegel)"} />
