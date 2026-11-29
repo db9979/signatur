@@ -1,11 +1,11 @@
 // Bedrohungen: Auswahl je Schwierigkeit, Platzierung auf der Karte, Bewegung (Aufklärer, U-Boot) und Lagebrief.
 import type { Hex } from "./hex.ts";
-import { dist, neighbors, same } from "./hex.ts";
+import { dist, neighbors } from "./hex.ts";
 import type { Rng } from "./rng.ts";
 import { chance, int, next, pick } from "./rng.ts";
 import type { Rules } from "./rules.ts";
 import { allHexes, hasLos, inBounds, isWater, terrain } from "./map.ts";
-import type { Difficulty, GameMap, Mark, Side, Threat, ThreatType } from "./types.ts";
+import type { Difficulty, GameMap, Side, Threat, ThreatType } from "./types.ts";
 
 export const THREAT_NAMES: Record<ThreatType, string> = {
   kuestenradar: "Küstenradar",
@@ -13,6 +13,9 @@ export const THREAT_NAMES: Record<ThreatType, string> = {
   aufklaerer: "Seefernaufklärer",
   batterie: "Flugkörperbatterie",
   uboot: "U-Boot",
+  schnellboot: "Schnellboot",
+  fischer: "Küstenfischer",
+  minenfeld: "Minenfeld",
 };
 
 export const MARK_LABELS: Record<ThreatType, string> = {
@@ -21,6 +24,9 @@ export const MARK_LABELS: Record<ThreatType, string> = {
   aufklaerer: "Flieger",
   batterie: "FK?",
   uboot: "U-Boot?",
+  schnellboot: "S-Boot?",
+  fischer: "Fischer?",
+  minenfeld: "Minen?",
 };
 
 export function threatList(rng: Rng, diff: Difficulty, R: Rules): ThreatType[] {
@@ -55,6 +61,7 @@ export function placeThreats(rng: Rng, m: GameMap, types: ThreatType[], R: Rules
   const free = (h: Hex, minSep: number) => used.every((u) => dist(u, h) >= minSep);
   const out: Threat[] = [];
   let ub = 0;
+  let mineHexes: Hex[] = [];
   for (const [i, type] of types.entries()) {
     let pos: Hex;
     if (type === "kuestenradar") {
@@ -73,28 +80,58 @@ export function placeThreats(rng: Rng, m: GameMap, types: ThreatType[], R: Rules
         (h) => terrain(m, h) === "tief" && h.r >= 2 && h.r <= 10 && dist(h, m.start) >= 4 && free(h, 3),
       );
       pos = pick(rng, cands.length ? cands : allHexes(m).filter((h) => terrain(m, h) === "tief"));
+    } else if (type === "schnellboot") {
+      const cands = allHexes(m).filter((h) => isWater(m, h) && h.r >= 1 && h.r <= 7 && dist(h, m.start) >= 5 && free(h, 2));
+      pos = pick(rng, cands.length ? cands : allHexes(m).filter((h) => isWater(m, h) && h.r <= 6));
+    } else if (type === "fischer") {
+      const cands = allHexes(m).filter(
+        (h) => terrain(m, h) === "flach" && h.r >= 2 && h.r <= 10 && dist(h, m.start) >= 3 && free(h, 2),
+      );
+      pos = pick(rng, cands.length ? cands : allHexes(m).filter((h) => isWater(m, h) && h.r <= 9));
+    } else if (type === "minenfeld") {
+      mineHexes = mineField(rng, m, used, R);
+      pos = mineHexes[0] as Hex;
     } else {
       pos = { c: chance(rng, 0.5) ? 0 : m.cols - 1, r: int(rng, 3, 8) };
     }
     used.push(pos);
-    const side = type === "uboot" ? `uboot-${++ub}` : "kueste";
+    const side = type === "uboot" ? `uboot-${++ub}` : type === "minenfeld" ? "minen" : "kueste";
+    const ammo =
+      type === "batterie" ? R.battery.salvos : type === "uboot" ? R.uboot.torpedoes : type === "schnellboot" ? R.fastBoat.salvos : 0;
     out.push({
       id: `${type}-${i + 1}`,
       type,
       side,
       pos,
       alive: true,
-      ammo: type === "batterie" ? R.battery.salvos : type === "uboot" ? R.uboot.torpedoes : 0,
+      ammo,
       active: type !== "aufklaerer",
       dir: pos.c === 0 ? 1 : -1,
       row: pos.r,
+      ...(type === "minenfeld" ? { hexes: mineHexes } : {}),
     });
+    mineHexes = [];
   }
   return out;
 }
 
+/** Minenfeld im Flachwasser: ein Feld abseits des Starts und seine flachen Nachbarn (bis `size` Felder). */
+function mineField(rng: Rng, m: GameMap, used: Hex[], R: Rules): Hex[] {
+  const flach = allHexes(m).filter(
+    (h) => terrain(m, h) === "flach" && h.r >= 1 && h.r <= m.rows - 3 && used.every((u) => dist(u, h) >= 2),
+  );
+  const center = flach.length ? pick(rng, flach) : pick(rng, allHexes(m).filter((h) => terrain(m, h) === "flach"));
+  const out = [center];
+  for (const n of neighbors(center)) {
+    if (out.length >= R.mines.size) break;
+    if (inBounds(m, n) && terrain(m, n) === "flach") out.push(n);
+  }
+  return out;
+}
+
+/** Gegnerische Seiten mit eigener Kette (Minen haben keine Kette). */
 export function makeSides(threats: Threat[]): Side[] {
-  const ids = [...new Set(threats.map((t) => t.side))];
+  const ids = [...new Set(threats.filter((t) => t.type !== "minenfeld").map((t) => t.side))];
   return ids.map((id) => ({ id, chain: 0, maxChain: 0, report: null, track: null, assigned: null }));
 }
 
@@ -129,10 +166,36 @@ function moveSub(rng: Rng, t: Threat, side: Side | undefined, m: GameMap, R: Rul
   }
 }
 
+/** Schnellboot: mit Spur auf den gemeldeten Ort zu, sonst Streife im nördlichen Sund. */
+function moveFastBoat(rng: Rng, t: Threat, side: Side | undefined, m: GameMap, R: Rules): void {
+  for (let s = 0; s < R.fastBoat.speed; s++) {
+    const opts = neighbors(t.pos).filter((n) => isWater(m, n));
+    if (!opts.length) return;
+    const target = side && side.chain >= 1 ? (side.report?.pos ?? side.track) : null;
+    if (target) {
+      const best = [t.pos, ...opts].sort((a, b) => dist(a, target) - dist(b, target))[0] as Hex;
+      // auf Waffenreichweite heran, aber nicht auf das Schiff fahren
+      if (dist(t.pos, target) > 2 && dist(best, target) < dist(t.pos, target)) t.pos = best;
+    } else {
+      const ok = opts.filter((n) => n.r <= 8);
+      t.pos = pick(rng, ok.length ? ok : opts);
+    }
+  }
+}
+
+/** Fischer treibt langsam. */
+function driftFisher(rng: Rng, t: Threat, m: GameMap, R: Rules): void {
+  if (!chance(rng, R.fisher.drift)) return;
+  const opts = neighbors(t.pos).filter((n) => isWater(m, n));
+  if (opts.length) t.pos = pick(rng, opts);
+}
+
 export function moveThreats(rng: Rng, threats: Threat[], sides: Side[], turn: number, m: GameMap, R: Rules): void {
   for (const t of threats) {
     if (!t.alive) continue;
     if (t.type === "aufklaerer") moveAircraft(t, turn, m, R);
+    else if (t.type === "schnellboot") moveFastBoat(rng, t, sides.find((s) => s.id === t.side), m, R);
+    else if (t.type === "fischer") driftFisher(rng, t, m, R);
     else if (t.type === "uboot")
       moveSub(
         rng,
@@ -142,34 +205,4 @@ export function moveThreats(rng: Rng, threats: Threat[], sides: Side[], turn: nu
         R,
       );
   }
-}
-
-function fuzz(rng: Rng, m: GameMap, h: Hex, radius: number, wantWater: boolean | null): Hex {
-  const cands = allHexes(m).filter(
-    (x) => dist(x, h) <= radius && (wantWater === null || isWater(m, x) === wantWater),
-  );
-  return cands.length ? pick(rng, cands) : h;
-}
-
-/** Lagebrief (Stufe 1: alle Angaben richtig, Orte nur ungefähr). */
-export function briefing(rng: Rng, m: GameMap, threats: Threat[], night: boolean, R: Rules): { marks: Mark[]; text: string[] } {
-  const marks: Mark[] = [];
-  const text: string[] = [];
-  const count = (t: ThreatType) => threats.filter((x) => x.type === t).length;
-  for (const t of threats) {
-    if (t.type === "aufklaerer") continue;
-    const radius = t.type === "batterie" ? R.brief.batteryFuzz : t.type === "uboot" ? R.brief.ubootFuzz : R.brief.fixedFuzz;
-    const pos = fuzz(rng, m, t.pos, radius, t.type === "uboot" ? true : null);
-    if (marks.some((x) => same(x.pos, pos))) continue;
-    marks.push({ id: `brief-${t.id}`, kind: t.type, label: MARK_LABELS[t.type], pos, source: "lagebrief", turn: 0 });
-  }
-  text.push(night ? "Auslaufen bei Nacht. Abdunkeln senkt die Sicht-Signatur." : "Auslaufen bei Tag.");
-  if (count("kuestenradar")) text.push(`${count("kuestenradar")} Küstenradar vermutet; Land dazwischen schirmt ab.`);
-  if (count("peilstation")) text.push("Eine Peilstation hört Abstrahlung; sie peilt nur, ohne Ort.");
-  if (count("batterie")) text.push(`${count("batterie") > 1 ? "Flugkörperbatterien" : "Eine Flugkörperbatterie"} an Land, Reichweite ${R.battery.range} Hex – schießt nur auf Meldung.`);
-  else text.push("Keine Flugkörperbatterie gemeldet.");
-  if (count("uboot")) text.push(`${count("uboot") > 1 ? "U-Boote" : "Ein U-Boot"} im Tiefwasser vermutet; Flachwasser meidet es.`);
-  if (count("aufklaerer")) text.push(`Seefernaufklärer ab Zug ${R.aircraft.fromTurn} erwartet.`);
-  text.push(`Auftrag: Durchbruch nach Norden in ${R.turns} Zügen.`);
-  return { marks, text };
 }

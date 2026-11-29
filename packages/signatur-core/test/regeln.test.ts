@@ -42,24 +42,27 @@ const contact = (type: ContactRecord["type"], hit: boolean, value = 4): ContactR
   causes: [],
 });
 
+const TAG = { night: false, weather: "klar" } as const;
+const NACHT = { night: true, weather: "klar" } as const;
+
 test("Signaturen: Haltung wirkt wie in der Tabelle", () => {
   const ship = newShip("korvette", { c: 4, r: 12 }, RULES);
-  const marsch = signatures(ship, { ...defaultOrders(), speed: "marsch", emission: "begrenzt" }, false, RULES);
+  const marsch = signatures(ship, { ...defaultOrders(), speed: "marsch", emission: "begrenzt" }, TAG, RULES);
   assert.deepEqual(marsch, { radar: 3, ir: 3, akustik: 3, magnetik: 3, sicht: 2, abstrahlung: 3 });
-  const leise = signatures(ship, { ...defaultOrders(), speed: "schleich", emission: "still", irSuppression: true }, false, RULES);
+  const leise = signatures(ship, { ...defaultOrders(), speed: "schleich", emission: "still", irSuppression: true }, TAG, RULES);
   assert.equal(leise.akustik, 2);
   assert.equal(leise.ir, 1);
   assert.equal(leise.abstrahlung, 1);
-  const laut = signatures(ship, { ...defaultOrders(), speed: "aeusserste", emission: "frei" }, false, RULES);
+  const laut = signatures(ship, { ...defaultOrders(), speed: "aeusserste", emission: "frei" }, TAG, RULES);
   assert.equal(laut.akustik, 5);
   assert.equal(laut.sicht, 3);
-  assert.equal(laut.abstrahlung, 5);
-  const nacht = signatures(ship, { ...defaultOrders(), darken: true }, true, RULES);
+  assert.equal(laut.abstrahlung, RULES.emission.frei.abstrahlung);
+  const nacht = signatures(ship, { ...defaultOrders(), darken: true }, NACHT, RULES);
   assert.equal(nacht.sicht, 1, "Sicht 2 − 2 Nacht − 1 Abdunkeln, mindestens 1");
   ship.fire = true;
-  const brennt = signatures(ship, defaultOrders(), false, RULES);
+  const brennt = signatures(ship, defaultOrders(), TAG, RULES);
   assert.equal(brennt.ir, 5);
-  assert.equal(signatures(ship, { ...defaultOrders(), fightFire: true }, false, RULES).ir, 3);
+  assert.equal(signatures(ship, { ...defaultOrders(), fightFire: true }, TAG, RULES).ir, 3);
 });
 
 test("Lage: Bug/Heck, schräg, Breitseite", () => {

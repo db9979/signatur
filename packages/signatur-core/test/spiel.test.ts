@@ -5,6 +5,7 @@ import {
   RULES,
   allowedSpeeds,
   buildDebrief,
+  envOf,
   defaultOrders,
   exitDistances,
   key,
@@ -21,7 +22,7 @@ import {
 /** Fährt jeden Zug so weit wie möglich nach Norden. */
 function northOrders(s: GameState, o: Partial<Orders> = {}): Orders {
   const base = { ...defaultOrders(), ...o };
-  if (!allowedSpeeds(s.ship, RULES).includes(base.speed)) base.speed = "schleich";
+  if (!allowedSpeeds(s.ship, RULES, envOf(s)).includes(base.speed)) base.speed = allowedSpeeds(s.ship, RULES, envOf(s)).includes("marsch") ? "marsch" : "schleich";
   const ed = exitDistances(s.map);
   const best = reachable(s, base.speed, RULES).sort((a, b) => (ed.get(key(a)) ?? 99) - (ed.get(key(b)) ?? 99))[0];
   return { ...base, path: best ? (planPath(s, best, base.speed, RULES) ?? []) : [] };

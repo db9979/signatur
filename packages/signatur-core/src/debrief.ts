@@ -1,8 +1,9 @@
-// Nachbesprechung (Vorlage 10, einfache Fassung für Stufe 1): Kontakte je Zug mit Ursache und Wahrscheinlichkeit,
-// Kettenverlauf, welche Signatur verraten hat, Wertung und Rang.
+// Nachbesprechung (Vorlage 10): Kontakte je Zug mit Ursache und Wahrscheinlichkeit, Kettenverlauf, welche Signatur
+// verraten hat, Wertung und Rang; dazu Zug für Zug aus Gegnersicht (Stufe 2) und die wahre Lage samt Lagebrief-Fehlern.
 import type { Rules } from "./rules.ts";
 import { RULES } from "./rules.ts";
-import type { AttackRecord, ContactRecord, GameState, SigKey, Status } from "./types.ts";
+import type { Hex } from "./hex.ts";
+import type { AttackRecord, BriefError, ContactRecord, Env, EnvPhase, GameState, MineRecord, SideView, SigKey, Status, Threat } from "./types.ts";
 
 export type Rank = "Schatten" | "Lotse" | "Kommandant" | "Entdeckt" | "Versenkt";
 
@@ -28,6 +29,38 @@ export interface Debrief {
   attacks: AttackRecord[];
   quietTurns: number;
   maxChain: number;
+  timeline: TurnView[];
+  truth: TruthEntry[];
+  phantoms: BriefError[];
+  envPlan: EnvPhase[];
+  mines: MineRecord[];
+}
+
+/** Ein Zug aus Gegnersicht: was die Sensoren gewürfelt haben, was gemeldet wurde und was jede Seite zu wissen glaubte. */
+export interface TurnView {
+  turn: number;
+  from: Hex;
+  to: Hex;
+  env: Env;
+  contacts: ContactRecord[];
+  reports: { threatId: string; pos: Hex; falseReport: boolean }[];
+  sides: { sideId: string; label: string; chain: number; view: SideView | null }[];
+  betrayed: SigKey[];
+  attacks: AttackRecord[];
+  mines: MineRecord[];
+  threatPos: Record<string, Hex>;
+  alive: Record<string, boolean>;
+}
+
+/** Wahre Lage einer Bedrohung und ob der Lagebrief sie genannt hat. */
+export interface TruthEntry {
+  threat: Threat;
+  inBrief: boolean;
+  contacts: number; // erfolgreiche Kontakte über die ganze Fahrt
+}
+
+export function sideLabel(id: string): string {
+  return id === "kueste" ? "Küste" : `U-Boot ${id.split("-")[1] ?? ""}`.trim();
 }
 
 const TITLES: Record<Status, string> = {
@@ -58,7 +91,7 @@ export function buildDebrief(s: GameState, R: Rules = RULES): Debrief {
   const chains: ChainSeries[] = s.sides.map((side) => {
     const values = s.log.map((t) => t.chains[side.id] ?? 0);
     const max = Math.max(0, ...values);
-    return { sideId: side.id, label: side.id === "kueste" ? "Küste" : `U-Boot ${side.id.split("-")[1]}`, values, max, maxTurn: values.indexOf(max) + 1 };
+    return { sideId: side.id, label: sideLabel(side.id), values, max, maxTurn: values.indexOf(max) + 1 };
   });
   const maxChain = Math.max(0, ...chains.map((c) => c.max));
 
@@ -90,6 +123,28 @@ export function buildDebrief(s: GameState, R: Rules = RULES): Debrief {
     attacks: s.log.flatMap((t) => t.attacks),
     quietTurns: quiet,
     maxChain,
+    timeline: s.log.map((t) => ({
+      turn: t.turn,
+      from: t.from,
+      to: t.to,
+      env: t.env,
+      contacts: t.contacts,
+      reports: t.contacts.filter((c) => c.hit && c.reported).map((c) => ({ threatId: c.threatId, pos: c.reported as Hex, falseReport: !!c.falseReport })),
+      sides: s.sides.map((side) => ({ sideId: side.id, label: sideLabel(side.id), chain: t.chains[side.id] ?? 0, view: t.views[side.id] ?? null })),
+      betrayed: [...new Set(t.contacts.filter((c) => c.hit).map((c) => c.sig))],
+      attacks: t.attacks,
+      mines: t.mines,
+      threatPos: t.threatPos,
+      alive: t.alive,
+    })),
+    truth: s.threats.map((t) => ({
+      threat: t,
+      inBrief: !s.briefErrors.some((e) => e.kind === "fehlt" && e.threatId === t.id),
+      contacts: hits.filter((c) => c.threatId === t.id).length,
+    })),
+    phantoms: s.briefErrors.filter((e) => e.kind === "zuviel"),
+    envPlan: s.envPlan,
+    mines: s.log.flatMap((t) => t.mines),
   };
 }
 

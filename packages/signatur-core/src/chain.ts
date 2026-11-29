@@ -10,12 +10,23 @@ export const CHAIN_NAMES = ["unbekannt", "Erfassen", "Verfolgen", "Melden", "Zuw
 /** Schützen dieser Seite, die noch Munition haben. */
 export function shooters(side: Side, threats: Threat[]): Threat[] {
   return threats.filter(
-    (t) => t.side === side.id && t.alive && t.ammo > 0 && (t.type === "batterie" || t.type === "uboot"),
+    (t) => t.side === side.id && t.alive && t.ammo > 0 && (t.type === "batterie" || t.type === "uboot" || t.type === "schnellboot"),
   );
 }
 
 export function weaponRange(t: Threat, R: Rules): number {
-  return t.type === "batterie" ? R.battery.range : R.uboot.torpedoRange;
+  if (t.type === "batterie") return R.battery.range;
+  if (t.type === "schnellboot") return R.fastBoat.range;
+  return R.uboot.torpedoRange;
+}
+
+/** Ort, den die Seite aus den Kontakten dieses Zugs ableitet: eigene Ortung schlägt Fischermeldung (die kann falsch sein). */
+export function contactFix(hits: ContactRecord[], shipPos: Hex, R: Rules): Hex | null {
+  const pos = hits.filter((c) => isPositional(c, R));
+  if (!pos.length) return null;
+  const own = pos.find((c) => !c.reported);
+  if (own) return shipPos;
+  return (pos[0] as ContactRecord).reported ?? shipPos;
 }
 
 /** Liefert der Kontakt einen Ort? Peilstationen nur bei starker Abstrahlung (ab fixFrom). */
@@ -28,6 +39,7 @@ export interface ChainResult {
   from: number;
   to: number;
   launch: Threat | null;
+  where: Hex | null; // Ort, auf den die Seite zielt
   events: string[];
 }
 
@@ -66,10 +78,11 @@ export function advanceChain(
   const events: string[] = [];
   const hits = contacts.filter((c) => c.hit && c.side === side.id);
   const posHits = hits.filter((c) => isPositional(c, R));
+  const fix = contactFix(hits, shipPos, R) ?? shipPos;
   let launch: Threat | null = null;
   if (posHits.length) {
-    side.track = shipPos;
-    if (side.chain >= 3) side.report = { pos: shipPos, turn };
+    side.track = fix;
+    if (side.chain >= 3) side.report = { pos: fix, turn };
   }
   const reportFresh = !!side.report && turn - side.report.turn <= R.chain.reportMaxAge;
   // Ab „Melden“ trägt eine frische Meldung die Kette einen Zug weiter, auch ohne neuen Kontakt (Option).
@@ -83,9 +96,9 @@ export function advanceChain(
     if (side.chain < 4) side.assigned = null;
     if (side.chain === 0) side.track = null;
     side.maxChain = Math.max(side.maxChain, side.chain);
-    return { from, to: side.chain, launch, events };
+    return { from, to: side.chain, launch, where: null, events };
   }
-  const where = posHits.length || !side.report ? shipPos : side.report.pos;
+  const where = posHits.length || !side.report ? fix : side.report.pos;
   const guns = shooters(side, threats);
   const located = posHits.length > 0 || carried;
   // Schrittbudget: mehrere Sensoren im selben Zug treiben die Kette schneller voran.
@@ -107,7 +120,7 @@ export function advanceChain(
     if (side.chain === 2) {
       if (!guns.length || !posHits.length) break;
       side.chain = 3;
-      side.report = { pos: shipPos, turn };
+      side.report = { pos: fix, turn };
       events.push("Spur an den Schützen gemeldet.");
       if (R.chain.reportSameTurn) {
         // Melden geschieht automatisch und kostet keinen Schritt.
@@ -141,7 +154,7 @@ export function advanceChain(
     budget--;
   }
   side.maxChain = Math.max(side.maxChain, side.chain);
-  return { from, to: side.chain, launch, events };
+  return { from, to: side.chain, launch, where, events };
 }
 
 /** Nach dem Abschuss: Schütze lädt nach, die Meldung steht noch. */

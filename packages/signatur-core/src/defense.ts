@@ -86,9 +86,18 @@ export function defendSalvo(
   return { hits: alive, lines, warning };
 }
 
-export function torpedoAttack(rng: Rng, fullSpeed: boolean, R: Rules): { hit: boolean; line: string } {
-  if (fullSpeed && chance(rng, R.defense.torpedoEvade)) return { hit: false, line: "Ausweichmanöver bei Äußerster Fahrt: Torpedo läuft vorbei." };
-  return { hit: true, line: "Torpedotreffer!" };
+/** Torpedo: Ausweichen bei Äußerster Fahrt, Schlepptäuschkörper (Ausrüstung) zusätzlich. */
+export function torpedoChance(fullSpeed: boolean, towedDecoy: boolean, R: Rules): number {
+  return Math.min(0.95, (fullSpeed ? R.defense.torpedoEvade : 0) + (towedDecoy ? R.equipment.towedDecoy : 0));
+}
+
+export function torpedoAttack(rng: Rng, fullSpeed: boolean, R: Rules, towedDecoy = false): { hit: boolean; line: string } {
+  const p = torpedoChance(fullSpeed, towedDecoy, R);
+  if (p > 0 && chance(rng, p)) {
+    const how = towedDecoy && fullSpeed ? "Ausweichmanöver und Schlepptäuschkörper" : towedDecoy ? "Schlepptäuschkörper" : "Ausweichmanöver bei Äußerster Fahrt";
+    return { hit: false, line: `${how}: Torpedo läuft vorbei (${Math.round(p * 100)} %).` };
+  }
+  return { hit: true, line: `Torpedotreffer! (Ausweichen ${Math.round(p * 100)} %)` };
 }
 
 export function applyDamage(ship: ShipState, dmg: number, hits: number): void {

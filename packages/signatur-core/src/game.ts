@@ -1,21 +1,26 @@
 // Spielablauf: neue Fahrt anlegen und einen Zug auflösen. Reine Funktionen: Eingabe-Zustand bleibt unverändert,
-// heraus kommt ein neuer Zustand. Reihenfolge je Zug: Brand löschen → fahren → Haken/Zuweisen brechen →
-// Gegner bewegt sich → Entdeckungswürfe → Kette → Waffen und Abwehr → Lagemeldungen.
+// heraus kommt ein neuer Zustand. Reihenfolge je Zug: Brand löschen → Bordgeschütz → Hubschrauber → fahren (Minen) →
+// Haken/Zuweisen brechen, Störsender → Gegner bewegt sich → Entdeckungswürfe → Kette → Waffen und Abwehr →
+// Lagemeldungen → Umwelt des nächsten Zugs.
 import type { Hex } from "./hex.ts";
 import { bearing, dist, fmtBearing, key, neighbors, same } from "./hex.ts";
 import type { Rng } from "./rng.ts";
-import { chance, makeRng } from "./rng.ts";
+import { makeRng } from "./rng.ts";
 import type { Rules } from "./rules.ts";
 import { RULES } from "./rules.ts";
 import { generateMap, isWater, terrain } from "./map.ts";
 import { allowedSpeeds, kpCost, newShip, signatures } from "./ship.ts";
-import { briefing, makeSides, moveThreats, placeThreats, threatList, THREAT_NAMES } from "./threats.ts";
+import { makeSides, moveThreats, placeThreats, threatList, THREAT_NAMES } from "./threats.ts";
+import { briefing } from "./brief.ts";
+import { envAt, envLabel, envOf, makeEnvPlan, makeForecast, WEATHER_EFFECTS } from "./env.ts";
+import { hasEquip } from "./equipment.ts";
 import { evalSignature, rollSensor } from "./detection.ts";
 import type { ChainResult } from "./chain.ts";
 import { advanceChain, afterLaunch, courseChange, playerBreaks } from "./chain.ts";
 import { applyDamage, defendSalvo, torpedoAttack, warningTime } from "./defense.ts";
+import { fireGun, fisherReport, gunTargets, jamChains, launchHeli, rollMines, sideViews, threatSnapshot } from "./actions.ts";
 import { gatherIntel } from "./view.ts";
-import type { AttackRecord, ContactRecord, Difficulty, GameState, Message, Orders, ShipClass, Threat } from "./types.ts";
+import type { AttackRecord, ContactRecord, Difficulty, GameState, Message, Orders, ShipClass, Threat, TurnRecord } from "./types.ts";
 
 export interface NewGameOptions {
   seed: string;
@@ -26,9 +31,11 @@ export interface NewGameOptions {
 export function newGame(opts: NewGameOptions, R: Rules = RULES): GameState {
   const rng = makeRng(`${opts.seed}`);
   const map = generateMap(rng, R);
-  const night = chance(rng, R.night.chance);
+  const envPlan = makeEnvPlan(rng, R);
+  const env = envAt(envPlan, 1);
   const threats = placeThreats(rng, map, threatList(rng, opts.difficulty, R), R);
-  const brief = briefing(rng, map, threats, night, R);
+  const brief = briefing(rng, map, threats, opts.difficulty, R);
+  const forecast = makeForecast(rng, envPlan, R);
   return {
     version: R.version,
     seed: opts.seed,
@@ -36,16 +43,21 @@ export function newGame(opts: NewGameOptions, R: Rules = RULES): GameState {
     rng: rng.state,
     turn: 1,
     map,
-    night,
+    night: env.night,
+    weather: env.weather,
+    envPlan,
+    forecast,
     ship: newShip(opts.shipClass, map.start, R),
     threats,
     sides: makeSides(threats),
     status: "laufend",
     log: [],
-    messages: [{ turn: 0, level: "info", text: "Leinen los. Lagebrief beachten: Marken zeigen nur vermutete Orte." }],
+    messages: [{ turn: 0, level: "info", text: "Leinen los. Lagebrief beachten: Marken zeigen nur vermutete Orte, und nicht jede Angabe stimmt." }],
     marks: brief.marks,
     bearings: [],
     brief: brief.text,
+    briefErrors: brief.errors,
+    equipped: false,
   };
 }
 
@@ -93,7 +105,8 @@ export function planPath(s: GameState, goal: Hex, speed: Orders["speed"], R: Rul
 
 export function validateOrders(s: GameState, o: Orders, R: Rules = RULES): string | null {
   if (s.status !== "laufend") return "Die Fahrt ist beendet.";
-  if (!allowedSpeeds(s.ship, R).includes(o.speed)) return "Schwer beschädigt: nur Schleichfahrt möglich.";
+  if (!allowedSpeeds(s.ship, R, envOf(s)).includes(o.speed))
+    return s.weather === "seegang" ? "Hoher Seegang: höchstens Marschfahrt." : "Schwer beschädigt: nur Schleichfahrt möglich.";
   if (o.path.length > R.speeds[o.speed]) return "Weg zu lang für diese Fahrstufe.";
   if (o.path.length > pathLimit(s, o.path, o.speed, R)) return "Äußerste Fahrt nur im Tiefwasser.";
   let prev = s.ship.pos;
@@ -104,12 +117,28 @@ export function validateOrders(s: GameState, o: Orders, R: Rules = RULES): strin
   }
   if (kpCost(o, R) > R.classes[s.ship.cls].kp) return "Nicht genug Kommandopunkte.";
   if (o.fightFire && !s.ship.fire) return "Kein Feuer an Bord.";
-  if (o.degauss) return "Entmagnetisierung braucht die Ausrüstung (kommt in Stufe 2).";
+  if (o.degauss && !hasEquip(s.ship, "entmag")) return "Entmagnetisierung braucht die Entmagnetisierungsanlage.";
+  if (o.jam && !hasEquip(s.ship, "stoer")) return "Stören braucht den Störsender.";
+  if (o.heli && (!hasEquip(s.ship, "heli") || s.ship.heliUsed)) return "Kein Bordhubschrauber mehr verfügbar.";
+  if (o.gunTarget && !gunTargets(s, R).some((m) => m.id === o.gunTarget)) return "Kein Ziel für das Bordgeschütz in Reichweite.";
   return null;
 }
 
 function contactEvent(c: ContactRecord): string {
-  return `${THREAT_NAMES[c.type]}: ${c.causes.join(", ")} → braucht ${c.need}, gewürfelt ${c.roll}${c.hit ? " – KONTAKT" : ""}`;
+  const extra = c.reported ? (c.falseReport ? ` – meldet falschen Ort ${c.reported.c},${c.reported.r}` : " – meldet richtigen Ort") : "";
+  return `${THREAT_NAMES[c.type]}: ${c.causes.join(", ")} → braucht ${c.need}, gewürfelt ${c.roll}${c.hit ? " – KONTAKT" : ""}${c.hit ? extra : ""}`;
+}
+
+function finish(s: GameState, record: TurnRecord, messages: Message[], rng: Rng): GameState {
+  const snap = threatSnapshot(s.threats);
+  record.threatPos = snap.pos;
+  record.alive = snap.alive;
+  record.views = sideViews(s.sides);
+  for (const side of s.sides) record.chains[side.id] = side.chain;
+  s.log.push(record);
+  s.messages.push(...messages);
+  s.rng = rng.state;
+  return s;
 }
 
 export function resolveTurn(input: GameState, orders: Orders, R: Rules = RULES): GameState {
@@ -120,37 +149,78 @@ export function resolveTurn(input: GameState, orders: Orders, R: Rules = RULES):
   const rng: Rng = { state: s.rng };
   const ship = s.ship;
   const turn = s.turn;
+  const env = envOf(s);
   const events: string[] = [];
   const messages: Message[] = [];
   const from = ship.pos;
-  const sigs = signatures(ship, o, s.night, R);
+  const sigs = signatures(ship, o, env, R);
+  const record: TurnRecord = {
+    turn,
+    from,
+    to: from,
+    orders: o,
+    sigs,
+    contacts: [],
+    chains: {},
+    events,
+    attacks: [],
+    env,
+    mines: [],
+    views: {},
+    threatPos: {},
+    alive: {},
+  };
   if (o.fightFire) {
     ship.fire = false;
     events.push("Brand gelöscht.");
     messages.push({ turn, level: "info", text: "Brand gelöscht." });
   }
+  if (o.gunTarget) {
+    const g = fireGun(rng, s, o, R);
+    if (g) {
+      record.attacks.push(g.attack);
+      events.push(...g.attack.lines);
+      messages.push(...g.messages);
+    }
+  }
+  const heliMarks = o.heli ? launchHeli(s, R) : null;
+  if (heliMarks) {
+    events.push(...heliMarks.messages.map((m) => m.text));
+    messages.push(...heliMarks.messages);
+  }
 
-  // Fahren; am ersten Feld der Reihe 0 ist der Durchbruch geschafft.
+  // Fahren; am ersten Feld der Reihe 0 ist der Durchbruch geschafft. Minen würfeln bei Einfahrt.
   let path = o.path;
   const exitAt = path.findIndex((h) => h.r === 0);
   if (exitAt >= 0) path = path.slice(0, exitAt + 1);
   const to = path.length ? (path[path.length - 1] as Hex) : from;
+  record.to = to;
   const hadHeading = ship.track.length > 1;
   const change = courseChange(ship.heading, from, to, hadHeading);
   if (!same(from, to)) ship.heading = bearing(from, to);
   ship.pos = to;
   ship.track.push(...path);
-  const record = { turn, from, to, orders: o, sigs, contacts: [] as ContactRecord[], chains: {} as Record<string, number>, events, attacks: [] as AttackRecord[] };
+  record.mines = rollMines(rng, s, path, sigs, R);
+  for (const m of record.mines) {
+    events.push(`Minenfeld bei ${m.at.c},${m.at.r}: ${m.sig === "magnetik" ? "Magnetik" : "Akustik"} ${m.value} → braucht ${m.need}, gewürfelt ${m.roll}${m.hit ? " – TREFFER" : ""}`);
+    if (!m.hit) continue;
+    applyDamage(ship, R.damage.mine, 1);
+    record.attacks.push({ turn, by: m.threatId, kind: "mine", count: 1, hits: 1, lines: ["MINE! Treffer im Flachwasser."] });
+    messages.push({ turn, level: "gefahr", text: "MINE! Treffer im Flachwasser – Feuer an Bord." });
+    s.marks.push({ id: `mine-${m.threatId}-${turn}`, kind: "minenfeld", label: "Minen!", pos: m.at, source: "mine", turn });
+  }
+  if (ship.hull <= 0) {
+    s.status = "versenkt";
+    events.push("Schiff gesunken.");
+    messages.push({ turn, level: "gefahr", text: "Das Schiff sinkt. Fahrt beendet." });
+    return finish(s, record, messages, rng);
+  }
 
   if (to.r === 0) {
     s.status = "durchbruch";
     events.push("Ausgang erreicht – Durchbruch geschafft.");
     messages.push({ turn, level: "info", text: "Durchbruch! Der Sund liegt hinter dir." });
-    for (const side of s.sides) record.chains[side.id] = side.chain;
-    s.log.push(record);
-    s.messages.push(...messages);
-    s.rng = rng.state;
-    return s;
+    return finish(s, record, messages, rng);
   }
 
   // Eingriffe des Spielers gegen bestehende Ketten
@@ -160,6 +230,12 @@ export function resolveTurn(input: GameState, orders: Orders, R: Rules = RULES):
       if (side.id === "kueste") messages.push({ turn, level: "info", text: e });
     }
   }
+  const jamming = o.jam && hasEquip(ship, "stoer");
+  if (jamming) {
+    const ev = jamChains(s, env, R);
+    events.push(...ev);
+    for (const e of ev) messages.push({ turn, level: "info", text: e });
+  }
 
   moveThreats(rng, s.threats, s.sides, turn, s.map, R);
 
@@ -167,8 +243,10 @@ export function resolveTurn(input: GameState, orders: Orders, R: Rules = RULES):
   const hexes = path.length ? path : [from];
   const contacts: ContactRecord[] = [];
   for (const t of s.threats) {
-    const c = rollSensor(rng, s.map, ship, o, s.night, ship.heading, hexes, t, turn, threshold(s, R), R);
+    const jammed = jamming && (R.radarSensors as string[]).includes(t.type);
+    const c = rollSensor(rng, s.map, ship, o, env, ship.heading, hexes, t, turn, threshold(s, R), R, jammed);
     if (c) {
+      fisherReport(rng, s, c, R);
       contacts.push(c);
       events.push(contactEvent(c));
     }
@@ -182,14 +260,13 @@ export function resolveTurn(input: GameState, orders: Orders, R: Rules = RULES):
     results[side.id] = res;
     events.push(...res.events.map((e) => `${side.id === "kueste" ? "Küste" : "U-Boot"}: ${e}`));
     if (res.launch) {
-      const att = fire(rng, s, res.launch, o, R);
+      const att = fire(rng, s, res.launch, res.where, o, R);
       record.attacks.push(att);
       messages.push({ turn, level: "gefahr", text: att.lines[0] as string });
       for (const l of att.lines.slice(1)) messages.push({ turn, level: att.hits ? "gefahr" : "info", text: l });
       afterLaunch(side, R);
     }
   }
-  for (const side of s.sides) record.chains[side.id] = side.chain;
 
   if (ship.hull <= 0) {
     s.status = "versenkt";
@@ -198,36 +275,55 @@ export function resolveTurn(input: GameState, orders: Orders, R: Rules = RULES):
   }
   const intel = gatherIntel(rng, { ...s, log: [...s.log, record] }, contacts, results, R);
   s.bearings = [...s.bearings.filter((b) => b.turn >= turn - 2), ...intel.bearings];
-  s.marks = [...s.marks.filter((m) => m.source === "lagebrief"), ...intel.marks];
+  s.marks = [...s.marks.filter((m) => m.source === "lagebrief" || m.source === "mine" || m.source === "heli"), ...(heliMarks?.marks ?? []), ...intel.marks];
   messages.push(...intel.messages);
   if (!messages.length) messages.push({ turn, level: "info", text: "Ruhige Lage. Keine Meldungen." });
-  s.log.push(record);
-  s.messages.push(...messages);
+  finish(s, record, messages, rng);
   if (s.status === "laufend" && turn >= R.turns) {
     s.status = "zeit";
     s.messages.push({ turn, level: "gefahr", text: "Zeit abgelaufen – der Durchbruch ist gescheitert." });
   }
-  if (s.status === "laufend") s.turn = turn + 1;
-  s.rng = rng.state;
+  if (s.status === "laufend") {
+    s.turn = turn + 1;
+    const nextEnv = envAt(s.envPlan, s.turn);
+    if (nextEnv.night !== s.night || nextEnv.weather !== s.weather) {
+      const what = nextEnv.night !== s.night ? (nextEnv.night ? "Es wird Nacht" : "Es wird Tag") : `Wetterwechsel: ${envLabel(nextEnv)}`;
+      s.messages.push({ turn, level: "vorsicht", text: `${what} (ab Zug ${s.turn}: ${WEATHER_EFFECTS[nextEnv.weather]}${nextEnv.night ? ", Nacht: Sicht −2" : ""}).` });
+    }
+    s.night = nextEnv.night;
+    s.weather = nextEnv.weather;
+  }
   return s;
 }
 
 /** Abschuss eines Schützen auf das Schiff samt Abwehr. Verändert Schiff und Munition. */
-function fire(rng: Rng, s: GameState, shooter: Threat, o: Orders, R: Rules): AttackRecord {
+function fire(rng: Rng, s: GameState, shooter: Threat, where: Hex | null, o: Orders, R: Rules): AttackRecord {
   const ship = s.ship;
   shooter.ammo--;
   const b = fmtBearing(bearing(ship.pos, shooter.pos));
   if (shooter.type === "uboot") {
-    const res = torpedoAttack(rng, o.speed === "aeusserste", R);
+    const res = torpedoAttack(rng, o.speed === "aeusserste", R, hasEquip(ship, "schlepptk"));
     applyDamage(ship, R.damage.torpedo, res.hit ? 1 : 0);
     return { turn: s.turn, by: shooter.id, kind: "torpedo", count: 1, hits: res.hit ? 1 : 0, lines: [`TORPEDO! Peilung ${b}.`, res.line] };
   }
-  const count = R.battery.salvo;
+  const count = shooter.type === "schnellboot" ? R.fastBoat.salvo : R.battery.salvo;
+  const who = shooter.type === "schnellboot" ? "Schnellboot" : "Batterie";
+  // Fehlmeldung (Fischer): die Flugkörper suchen am falschen Ort und finden nichts.
+  if (where && dist(where, ship.pos) >= 2) {
+    return {
+      turn: s.turn,
+      by: shooter.id,
+      kind: "flugkoerper",
+      count,
+      hits: 0,
+      lines: [`ANFLUG! ${count} Flugkörper (${who}), Peilung ${b}.`, "Die Flugkörper suchen an einem falschen Ort – Fehlmeldung, sie fliegen vorbei."],
+    };
+  }
   const d = dist(ship.pos, shooter.pos);
-  const radar = evalSignature(ship, o, s.night, ship.heading, ship.pos, { ...shooter, type: "kuestenradar" }, R);
-  const sigs = signatures(ship, o, s.night, R);
+  const env = envOf(s);
+  const radar = evalSignature(ship, o, env, ship.heading, ship.pos, { ...shooter, type: "kuestenradar" }, R);
+  const sigs = signatures(ship, o, env, R);
   const res = defendSalvo(rng, ship, count, warningTime(o.emission, d, R), radar ? radar.value : sigs.radar, sigs.ir, R);
   applyDamage(ship, R.damage.missile, res.hits);
-  return { turn: s.turn, by: shooter.id, kind: "flugkoerper", count, hits: res.hits, lines: [`ANFLUG! ${count} Flugkörper, Peilung ${b}.`, ...res.lines] };
+  return { turn: s.turn, by: shooter.id, kind: "flugkoerper", count, hits: res.hits, lines: [`ANFLUG! ${count} Flugkörper (${who}), Peilung ${b}.`, ...res.lines] };
 }
-

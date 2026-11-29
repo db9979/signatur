@@ -11,3 +11,7 @@ export * from "./defense.ts";
 export * from "./view.ts";
 export * from "./game.ts";
 export * from "./debrief.ts";
+export * from "./env.ts";
+export * from "./equipment.ts";
+export * from "./brief.ts";
+export * from "./actions.ts";
