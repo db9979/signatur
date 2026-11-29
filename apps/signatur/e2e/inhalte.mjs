@@ -214,11 +214,24 @@ async function feldzug(browser, base, out, name, viewport) {
   });
   await page.getByTestId("zur-werft").click();
   await page.getByTestId("werft").waitFor();
+  // Die Simulation kann das Schiff schon in Fahrt 1 versenken: dann kommt statt der Werft die Endwertung.
+  if (await page.getByTestId("endwertung").count()) {
+    const end = await page.getByTestId("endwertung").textContent();
+    if (!/\d+ Punkte/.test(end)) fail(`Feldzug: Endwertung ohne Punkte (${end})`);
+    if (!(await page.getByTestId("feldzug-neu-ende").isVisible())) fail("Feldzug: „Neuer Feldzug“ fehlt in der Endwertung");
+    await shot(page, out, `${name}-f1-endwertung`, `${name} Endwertung nach Fahrt 1`);
+    if (errors.length) fail(`${name} Feldzug: Konsolenfehler: ${errors.join(" | ")}`);
+    console.log(`${name} Feldzug: Schiff in Fahrt 1 verloren, Endwertung ${end.trim()}`);
+    await ctx.close();
+    return;
+  }
+  if (!(await page.getByTestId("werft-vorschau").textContent()).includes("Empfohlen")) fail("Werft: Vorschau ohne Empfehlung");
   const before = await page.getByTestId("werftpunkte").textContent();
   const plus = page.getByTestId("werft-fla-plus");
   await plus.click();
   if (!(await page.getByTestId("werftpunkte").textContent()).includes("Auftrag 1")) fail(`Werft: Kosten nicht berechnet (${before})`);
   await shot(page, out, `${name}-f1-werft`, `${name} Werft`);
+  if (!/Fahrt 2\/\d/.test(await page.getByTestId("feldzug-weiter").textContent())) fail("Werft: „Auslaufen · Fahrt 2/n“ fehlt");
   await page.getByTestId("feldzug-weiter").click();
   await page.getByTestId("lagebrief-text").waitFor();
   await page.getByRole("button", { name: "Signatur", exact: true }).click();
