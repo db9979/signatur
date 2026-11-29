@@ -1,6 +1,6 @@
 // Werft-Vorschau: was der Kapitän vor der nächsten Fahrt aus Mission und Schiffsart weiß (nur Spielerwissen aus dem
 // Auftrag, nie die wahren Gegner der Karte) und welche Ausrüstung oder Nachladung sich dafür anbietet.
-import type { EquipKey, MissionKey, ShipClass } from "../../core.ts";
+import type { EquipKey, MissionKey, ShipClass, YardWaffe } from "../../core.ts";
 
 export interface Empfehlung {
   /** Was nach dem Auftrag zu erwarten ist. */
@@ -33,4 +33,24 @@ const UBOOT: Record<MissionKey, Empfehlung> = {
 
 export function empfehlung(mission: MissionKey, cls: ShipClass): Empfehlung {
   return (cls === "uboot" ? UBOOT : SCHIFF)[mission];
+}
+
+/** Waffen der eigenen Aktionen (REGELN 21), die sich für die Mission lohnen: Seezielflugkörper gegen Schnellboote,
+ *  Zerstörer und Fühlungshalter, Leichttorpedos gegen die U-Boote der Sperrlinie, Minen des U-Boots an Engstellen.
+ *  Die Werft zeigt nur, was an Bord ist, mit Vorrat jetzt/voll. */
+const WAFFEN_SCHIFF: Partial<Record<MissionKey, YardWaffe[]>> = {
+  durchbruch: ["seeziel"],
+  abfangen: ["seeziel"],
+  sperrlinie: ["ujagd", "seeziel"],
+  treffpunkt: ["seeziel"],
+  abschuetteln: ["seeziel"],
+};
+const WAFFEN_UBOOT: Partial<Record<MissionKey, YardWaffe[]>> = {
+  durchbruch: ["minen"],
+  abfangen: ["minen"],
+  sperrlinie: ["minen"],
+};
+
+export function waffenEmpfehlung(mission: MissionKey, cls: ShipClass): YardWaffe[] {
+  return (cls === "uboot" ? WAFFEN_UBOOT : WAFFEN_SCHIFF)[mission] ?? [];
 }

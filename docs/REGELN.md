@@ -988,11 +988,18 @@ ihrem Zug, Satelliten nur beim Überflug, Abdrehen des Fühlungshalters. Die ein
 - **4–6 Fahrten** (Sim 11.4: vorher 5–8; aus dem Seed oder gewählt), Schauplatz reihum ab einem Startwert, Mission je
   Fahrt aus den erlaubten, möglichst ohne Wiederholung; Schwierigkeit: erstes Drittel leicht, die letzte(n) Fahrt(en) schwer (ein Viertel, mind.
   eine), dazwischen normal.
-- **Bleibt erhalten**: Rumpf, Fla-FK, Täuschkörper (U-Boot: Torpedos, Geräuschtäuschkörper), Ausrüstung. Feuer wird
-  gelöscht, die Batterie geladen.
+- **Bleibt erhalten**: Rumpf, Fla-FK, Täuschkörper (U-Boot: Torpedos, Geräuschtäuschkörper), Ausrüstung, der Vorrat der
+  Waffen aus Abschnitt 21 (Seezielflugkörper, Leichttorpedos, Minen). Feuer wird gelöscht, die Batterie geladen.
 - **Werftpunkte** nach jeder Fahrt: 3 + 4 bei Erfolg + 1 (Lotse) bzw. 2 (Schatten). Kosten: 1 Rumpfpunkt = 1, 2 Fla-FK = 1,
   1 Täuschkörpersalve = 1, 2 Torpedos = 1, 1 Geräuschtäuschkörper = 1, Ausrüstung = ihre Punkte (an Bord höchstens 10;
   Ausbau ohne Erstattung). Übrige Punkte bleiben.
+- **Waffen nachladen** (0.7, Abschnitt 21; Sim 11.7): 1 Seezielflugkörper = 1, 1 Leichttorpedo = 1, 2 Minen = 1 (je
+  angefangene zwei), jeweils höchstens bis zum **vollen Vorrat** der Ausrüstung (Seezielflugkörper 2, Leichttorpedos
+  Fregatte 2 + Ausrüstung 2, Minen 3). Nachladen ist nie teurer als Aus- und Wiedereinbau (3 / 2 / 2 Punkte). Einbau
+  bringt den Vorrat der Ausrüstung mit, Ausbau kappt ihn auf den neuen vollen Vorrat. Die Werft zeigt je Waffe den
+  Vorrat jetzt/voll, und die Vorschau „Nächste Fahrt“ nennt die Waffen, die sich für die Mission lohnen
+  (Seezielflugkörper gegen Schnellboote und Zerstörer, Leichttorpedos in der Sperrlinie, Minen des U-Boots an Engstellen).
+  Schnittstelle: `YardOrder.seeziel/ujagd/minen` (Stück), `yardStock`, `yardStockAfter`, `reloadCost`.
 - **Ende**: nach der letzten Fahrt oder wenn das Schiff sinkt; gescheiterte Fahrten (Zeit, Versorger verloren) zählen
   ohne Erfolgspunkte. **Endwertung** = Summe der Fahrtwertungen + 200 je erfüllter Mission + 300, wenn das Schiff
   übersteht.

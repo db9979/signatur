@@ -220,6 +220,9 @@ export const STUFE3 = {
     maxLegs: 6,
     points: { base: 3, success: 4, lotse: 1, schatten: 2 },
     costs: { hull: 1, fla: 2, decoy: 1, torpedo: 2, gtk: 1 }, // fla/torpedo: Stück je Werftpunkt
+    // 0.7 Waffen (REGELN 15.5, 21): Nachladen höchstens bis zum vollen Vorrat; je angefangene `stueck` kosten `punkte`.
+    // Nie teurer als Aus- und Wiedereinbau der Ausrüstung (Seeziel 3 P für 2, Leichttorpedos 2 P für 2, Minen 2 P für 3).
+    reload: { seeziel: { stueck: 1, punkte: 1 }, ujagd: { stueck: 1, punkte: 1 }, minen: { stueck: 2, punkte: 1 } },
     bonus: { perSuccess: 200, survived: 300 },
   },
   daily: {

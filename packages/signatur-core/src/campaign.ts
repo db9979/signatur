@@ -148,18 +148,72 @@ export interface YardOrder {
   decoys?: number; // Täuschkörpersalven
   torpedoes?: number; // Werftpunkte für Torpedos (je Punkt 2)
   gtk?: number; // Geräuschtäuschkörper
+  seeziel?: number; // 0.7: Seezielflugkörper (Stück, höchstens bis voll)
+  ujagd?: number; // 0.7: Leichttorpedos (Stück, höchstens bis voll)
+  minen?: number; // 0.7: Minen des U-Boots (Stück, höchstens bis voll; je Werftpunkt 2)
   add?: EquipKey[]; // Ausrüstung einbauen (kostet ihre Punkte)
   remove?: EquipKey[]; // Ausrüstung ausbauen (ohne Erstattung)
 }
 
+/** Nachladbare Waffen der eigenen Aktionen (REGELN 21). */
+export type YardWaffe = "seeziel" | "ujagd" | "minen";
+export const YARD_WAFFEN: YardWaffe[] = ["seeziel", "ujagd", "minen"];
+export const YARD_WAFFEN_NAMEN: Record<YardWaffe, string> = { seeziel: "Seezielflugkörper", ujagd: "Leichttorpedos", minen: "Minen" };
+
+/** Voller Vorrat einer Waffe bei dieser Ausrüstung (0: das Schiff hat die Waffe nicht). */
+export function yardStockMax(cls: ShipClass, equipment: EquipKey[], art: YardWaffe, R: Rules = RULES): number {
+  const W = R.waffen;
+  if (art === "seeziel") return cls !== "uboot" && equipment.includes("seeziel") ? W.seeziel.vorrat : 0;
+  if (art === "ujagd") return cls === "uboot" ? 0 : (cls === "fregatte" ? W.ujagd.fregatte : 0) + (equipment.includes("ujagd") ? W.ujagd.plus : 0);
+  return cls === "uboot" && equipment.includes("ubMinen") ? W.minen.vorrat : 0;
+}
+
+/** Vorrat jetzt und voll je Waffe (fehlt das Feld: voller Vorrat aus der Ausrüstung, wie im Spiel). */
+export function yardStock(c: CampaignState, R: Rules = RULES): Record<YardWaffe, { jetzt: number; voll: number }> {
+  const out = {} as Record<YardWaffe, { jetzt: number; voll: number }>;
+  for (const art of YARD_WAFFEN) {
+    const voll = yardStockMax(c.shipClass, c.ship.equipment, art, R);
+    out[art] = { jetzt: Math.min(voll, c.ship[art] ?? voll), voll };
+  }
+  return out;
+}
+
+/** Werftpunkte für das Nachladen von `n` Stück einer Waffe (je angefangene Packung). */
+export function reloadCost(art: YardWaffe, n: number, R: Rules = RULES): number {
+  const r = R.campaign.reload[art];
+  return Math.ceil(Math.max(0, n) / r.stueck) * r.punkte;
+}
+
+/** Vorrat nach dem Umbau des Auftrags, vor dem Nachladen (Ausbau kappt auf den neuen vollen Vorrat, Einbau legt
+ *  dessen Zuwachs dazu). Für die Anzeige: nachladbar sind `voll − jetzt`. */
+export function yardStockAfter(c: CampaignState, o: YardOrder, R: Rules = RULES): Record<YardWaffe, { jetzt: number; voll: number }> {
+  return stockAfterRefit(c, o, R).stock;
+}
+
+function stockAfterRefit(c: CampaignState, o: YardOrder, R: Rules): { equipment: EquipKey[]; stock: Record<YardWaffe, { jetzt: number; voll: number }> } {
+  const next = c.ship.equipment.filter((k) => !(o.remove ?? []).includes(k)).concat(o.add ?? []);
+  const equipment = equipKeysFor(c.shipClass).filter((k) => next.includes(k));
+  const before = yardStock(c, R);
+  const without = c.ship.equipment.filter((k) => !(o.remove ?? []).includes(k));
+  const stock = {} as Record<YardWaffe, { jetzt: number; voll: number }>;
+  for (const art of YARD_WAFFEN) {
+    const voll = yardStockMax(c.shipClass, equipment, art, R);
+    const kept = Math.min(before[art].jetzt, yardStockMax(c.shipClass, without, art, R));
+    const gain = voll - yardStockMax(c.shipClass, without, art, R);
+    stock[art] = { jetzt: Math.min(voll, kept + Math.max(0, gain)), voll };
+  }
+  return { equipment, stock };
+}
+
 export function yardCost(o: YardOrder, R: Rules = RULES): number {
   const C = R.campaign.costs;
-  return (o.repair ?? 0) * C.hull + (o.fla ?? 0) + (o.decoys ?? 0) * C.decoy + (o.torpedoes ?? 0) + (o.gtk ?? 0) * C.gtk + equipCost(o.add ?? [], R);
+  const reload = YARD_WAFFEN.reduce((a, art) => a + reloadCost(art, o[art] ?? 0, R), 0);
+  return (o.repair ?? 0) * C.hull + (o.fla ?? 0) + (o.decoys ?? 0) * C.decoy + (o.torpedoes ?? 0) + (o.gtk ?? 0) * C.gtk + reload + equipCost(o.add ?? [], R);
 }
 
 export function validateYard(c: CampaignState, o: YardOrder, R: Rules = RULES): string | null {
   if (c.status !== "werft") return "Die Werft ist geschlossen.";
-  for (const v of [o.repair, o.fla, o.decoys, o.torpedoes, o.gtk]) if (v !== undefined && (!Number.isInteger(v) || v < 0)) return "Nur ganze, positive Mengen.";
+  for (const v of [o.repair, o.fla, o.decoys, o.torpedoes, o.gtk, o.seeziel, o.ujagd, o.minen]) if (v !== undefined && (!Number.isInteger(v) || v < 0)) return "Nur ganze, positive Mengen.";
   if (yardCost(o, R) > c.yardPoints) return `Nicht genug Werftpunkte (${c.yardPoints}).`;
   if ((o.repair ?? 0) > c.ship.hullMax - c.ship.hull) return "So viel Schaden gibt es nicht.";
   const sub = c.shipClass === "uboot";
@@ -167,7 +221,16 @@ export function validateYard(c: CampaignState, o: YardOrder, R: Rules = RULES): 
   if (!sub && ((o.torpedoes ?? 0) > 0 || (o.gtk ?? 0) > 0)) return "Torpedos und Geräuschtäuschkörper nur für das U-Boot.";
   const next = c.ship.equipment.filter((k) => !(o.remove ?? []).includes(k));
   if ((o.add ?? []).some((k) => next.includes(k))) return "Diese Ausrüstung ist schon an Bord.";
-  return validateEquipment([...next, ...(o.add ?? [])], R, c.shipClass);
+  const eqErr = validateEquipment([...next, ...(o.add ?? [])], R, c.shipClass);
+  if (eqErr) return eqErr;
+  const { stock } = stockAfterRefit(c, o, R);
+  for (const art of YARD_WAFFEN) {
+    const n = o[art] ?? 0;
+    if (!n) continue;
+    if (!stock[art].voll) return art === "minen" ? "Minen nur für das U-Boot mit Minen an Bord." : art === "seeziel" ? "Seezielflugkörper brauchen die Ausrüstung." : "Leichttorpedos: Fregatte oder Ausrüstung „Leichttorpedos“.";
+    if (n > stock[art].voll - stock[art].jetzt) return `${YARD_WAFFEN_NAMEN[art]}: höchstens bis zum vollen Vorrat (${stock[art].jetzt}/${stock[art].voll}).`;
+  }
+  return null;
 }
 
 /** Werftauftrag ausführen. */
@@ -182,8 +245,13 @@ export function applyYard(c0: CampaignState, o: YardOrder, R: Rules = RULES): Ca
   c.ship.decoys += o.decoys ?? 0;
   c.ship.torpedoes += (o.torpedoes ?? 0) * C.torpedo;
   c.ship.noiseDecoys += o.gtk ?? 0;
-  const next = c.ship.equipment.filter((k) => !(o.remove ?? []).includes(k)).concat(o.add ?? []);
-  c.ship.equipment = equipKeysFor(c.shipClass).filter((k) => next.includes(k));
+  const { equipment, stock } = stockAfterRefit(c0, o, R);
+  c.ship.equipment = equipment;
+  for (const art of YARD_WAFFEN) {
+    const v = stock[art].jetzt + (o[art] ?? 0);
+    // Felder nur schreiben, wenn sie etwas sagen (fehlt das Feld, gilt der volle Vorrat – alte Stände bleiben gleich)
+    if (c.ship[art] !== undefined || v !== stock[art].voll) c.ship[art] = v;
+  }
   return c;
 }
 

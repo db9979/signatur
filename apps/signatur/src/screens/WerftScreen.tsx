@@ -2,13 +2,13 @@
 // Werft (Reparatur, Nachladen, Ausrüstung über yardCost, validateYard, applyYard) und ein fester Fuß mit „Bestellung
 // buchen“ und „Auslaufen · Fahrt n/m“. Nach der letzten Fahrt oder dem Untergang die Endwertung, mittig.
 import { useState } from "react";
-import type { CampaignState, EquipKey, YardOrder } from "../core.ts";
-import { RULES, applyYard, campaignScore, equipCost, equipKeysFor, missionName, validateYard, yardCost } from "../core.ts";
+import type { CampaignState, EquipKey, YardOrder, YardWaffe } from "../core.ts";
+import { RULES, YARD_WAFFEN, YARD_WAFFEN_NAMEN, applyYard, campaignScore, equipCost, equipKeysFor, missionName, validateYard, yardCost, yardStock, yardStockAfter } from "../core.ts";
 import { ShipSide } from "../components/schiffe/Seitenansicht.tsx";
 import { Button, Card, Riegel } from "../components/ui.tsx";
 import { Fuss } from "../components/layout/Geruest.tsx";
 import { SeitenKopf } from "../components/seiten/Kopf.tsx";
-import { empfehlung } from "../components/seiten/empfehlung.ts";
+import { empfehlung, waffenEmpfehlung } from "../components/seiten/empfehlung.ts";
 
 function Legs({ c }: { c: CampaignState }) {
   return (
@@ -67,10 +67,12 @@ function Stepper(p: { label: string; hint: string; value: number; max: number; o
 }
 
 /** Vorschau „Nächste Fahrt“: Auftrag, was zu erwarten ist, was sich empfiehlt (nur Wissen aus dem Auftrag). */
-function Vorschau({ c, aboard }: { c: CampaignState; aboard: EquipKey[] }) {
+function Vorschau({ c, o, aboard }: { c: CampaignState; o: YardOrder; aboard: EquipKey[] }) {
   const leg = c.legs[c.index];
   if (!leg) return null;
   const e = empfehlung(leg.mission, c.shipClass);
+  const st = yardStockAfter(c, o, RULES);
+  const waffen = waffenEmpfehlung(leg.mission, c.shipClass).filter((art) => st[art].voll > 0);
   return (
     <Card title={`Nächste Fahrt · ${c.index + 1}/${c.legs.length}`} testId="werft-vorschau">
       <p className="font-semibold">
@@ -88,6 +90,17 @@ function Vorschau({ c, aboard }: { c: CampaignState; aboard: EquipKey[] }) {
               {it.equip && aboard.includes(it.equip) && <span className="text-moos"> (an Bord ✓)</span>}
             </span>
           ))}
+          {waffen.map((art) => {
+            const n = st[art].jetzt + (o[art] ?? 0);
+            const voll = n >= st[art].voll;
+            return (
+              <span key={art} data-testid={`werft-empfehlung-${art}`}>
+                {", "}
+                {YARD_WAFFEN_NAMEN[art]}
+                {voll ? <span className="text-moos"> (voll ✓)</span> : <span className="text-siegel"> (nachladen: {n}/{st[art].voll})</span>}
+              </span>
+            );
+          })}
         </dd>
       </dl>
       <p className="mt-1 text-xs text-ink2">Feuer wird gelöscht, die Batterie geladen. Übrige Werftpunkte bleiben.</p>
@@ -117,6 +130,11 @@ function Yard({ c, o, setO }: { c: CampaignState; o: YardOrder; setO: (o: YardOr
   const max = RULES.equipment.points;
   const aboard = [...sh.equipment.filter((k) => !o.remove?.includes(k)), ...(o.add ?? [])];
   const left = max - equipCost(aboard, RULES);
+  const jetzt = yardStock(c, RULES);
+  const st = yardStockAfter(c, o, RULES);
+  const waffen = YARD_WAFFEN.filter((art) => st[art].voll > 0 || jetzt[art].voll > 0);
+  const R = RULES.campaign.reload;
+  const preis = (art: YardWaffe) => (R[art].stueck === 1 ? `${R[art].punkte} Punkt je Stück` : `${R[art].punkte} Punkt je ${R[art].stueck} Stück`);
   return (
     <Card title="Werftauftrag">
       <div className="flex items-center gap-3">
@@ -127,6 +145,14 @@ function Yard({ c, o, setO }: { c: CampaignState; o: YardOrder; setO: (o: YardOr
             Rumpf {sh.hull}/{sh.hullMax}
           </div>
           <div className="text-ink2">{sub ? `Torpedos ${sh.torpedoes} · Geräuschtäuschkörper ${sh.noiseDecoys}` : `Fla-FK ${sh.flaFk} · Täuschkörper ${sh.decoys}`}</div>
+          {waffen.some((art) => jetzt[art].voll > 0) && (
+            <div className="text-ink2" data-testid="werft-waffenvorrat">
+              {waffen
+                .filter((art) => jetzt[art].voll > 0)
+                .map((art) => `${YARD_WAFFEN_NAMEN[art]} ${jetzt[art].jetzt}/${jetzt[art].voll}`)
+                .join(" · ")}
+            </div>
+          )}
         </div>
       </div>
       <p className="mt-2 rounded-lg bg-inset px-2 py-1 font-mono text-sm" data-testid="werftpunkte">
@@ -145,6 +171,17 @@ function Yard({ c, o, setO }: { c: CampaignState; o: YardOrder; setO: (o: YardOr
             <Stepper label="Täuschkörper" hint={`${C.decoy} Punkt je Salve`} value={o.decoys ?? 0} max={20} onChange={(v) => set({ decoys: v })} testId="werft-tk" />
           </>
         )}
+        {waffen.map((art) => (
+          <Stepper
+            key={art}
+            label={`${YARD_WAFFEN_NAMEN[art]} nachladen`}
+            hint={st[art].voll ? `Vorrat ${st[art].jetzt + (o[art] ?? 0)}/${st[art].voll} · ${preis(art)}` : "wird ausgebaut"}
+            value={o[art] ?? 0}
+            max={Math.max(0, st[art].voll - st[art].jetzt)}
+            onChange={(v) => set({ [art]: v })}
+            testId={`werft-${art}-laden`}
+          />
+        ))}
       </div>
       <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-2 text-xs font-semibold uppercase tracking-wide text-ink2">
         <span>Ausrüstung (Ausbau ohne Erstattung)</span>
@@ -253,7 +290,7 @@ export function WerftScreen(props: { campaign: CampaignState; onChange: (c: Camp
       <div className="grid gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-start">
         <SeitenKopf back={{ label: "Start", onClick: props.onHome }} kicker={`Feldzug: ${RULES.classes[c.shipClass].name}`} title="Werft" className="lg:col-span-2" />
         <div className="grid min-w-0 content-start gap-3">
-          <Vorschau c={c} aboard={aboard} />
+          <Vorschau c={c} o={o} aboard={aboard} />
           <Card title="Feldzug">
             <Legs c={c} />
           </Card>

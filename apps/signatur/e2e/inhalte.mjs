@@ -235,6 +235,13 @@ async function feldzug(browser, base, out, name, viewport) {
     return;
   }
   if (!(await page.getByTestId("werft-vorschau").textContent()).includes("Empfohlen")) fail("Werft: Vorschau ohne Empfehlung");
+  // Waffen der eigenen Aktionen: Einbau zeigt den Vorrat (voll), nachladen erst, wenn etwas fehlt
+  await page.getByTestId("werft-seeziel").click();
+  const laden = page.getByTestId("werft-seeziel-laden");
+  if (!/Vorrat 2\/2/.test((await laden.textContent()) ?? "")) fail("Werft: Seezielflugkörper ohne Vorrat jetzt/voll");
+  if (!(await page.getByTestId("werft-seeziel-laden-plus").isDisabled())) fail("Werft: voller Vorrat lässt sich nachladen");
+  await page.getByTestId("werft-seeziel").click();
+  if (await laden.count()) fail("Werft: Nachladen ohne Seezielflugkörper an Bord");
   const before = await page.getByTestId("werftpunkte").textContent();
   const plus = page.getByTestId("werft-fla-plus");
   await plus.click();
