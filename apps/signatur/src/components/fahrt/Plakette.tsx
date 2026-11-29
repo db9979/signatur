@@ -1,4 +1,4 @@
-// Auftrag als kleine Plakette (Handy: im Lageband über der Karte): Mission und Fortschritt in wenigen Zeichen,
+// Auftrag als kleine Plakette (Handy: unten auf der Karte): Mission und Fortschritt in wenigen Zeichen,
 // z. B. „Lauschposten 1/3“, „Geleit · Versorger 5/7“, „Treffpunkt Zug 6–7“. Nur Spielerwissen wie im Auftragsfeld.
 import type { GameState } from "../../core.ts";
 import { RULES, missionName, turnsOf } from "../../core.ts";
@@ -42,8 +42,8 @@ export function MissionBadge(p: { state: GameState; known: SideKnowledge[]; open
       onClick={p.onClick}
       aria-expanded={p.open}
       aria-label={`Auftrag: ${b.text}. Antippen für Einzelheiten`}
-      className={`inline-flex min-h-9 max-w-[48%] shrink-0 items-center gap-1 truncate rounded-full border px-2.5 text-xs font-semibold ${
-        b.urgent ? "border-siegel bg-siegel-bg text-siegel" : "border-rule2 bg-card text-ink"
+      className={`inline-flex min-h-11 max-w-full items-center gap-1 rounded-full border px-3 text-xs font-semibold shadow-sm ${
+        b.urgent ? "border-siegel bg-siegel-bg text-siegel" : "border-rule2 bg-card/90 text-ink"
       }`}
       data-testid="auftrag-plakette"
       data-mission={p.state.mission ?? "durchbruch"}

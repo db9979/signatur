@@ -1,5 +1,5 @@
 // Fahrt am Handy: Seite genau so hoch wie der Bildschirm (kein Seiten-Scrollen). Oben das schmale Lageband (Kette,
-// wichtigste Warnung, Auftrag), darunter die Karte mit dem Rest der Höhe, unten die schlanke Leiste. Lage, Auftrag und
+// wichtigste Warnung), darunter die Karte mit der Auftragsplakette mit dem Rest der Höhe, unten die schlanke Leiste. Lage, Auftrag und
 // Details klappen als Tafeln über der Karte auf; Antippen der Karte schließt sie.
 import { useState, type ReactNode } from "react";
 import type { GameState, Orders } from "../../core.ts";
@@ -12,6 +12,7 @@ import { ActionBar } from "./Aktionsleiste.tsx";
 import { MissionPanel } from "./Auftrag.tsx";
 import { ChainPanel } from "./Kette.tsx";
 import { LageBand, Tafel, type Pop } from "./Lageband.tsx";
+import { MissionBadge } from "./Plakette.tsx";
 import { FeedbackToast } from "./Rueckmeldung.tsx";
 import { WarningList } from "./Warnungen.tsx";
 
@@ -65,6 +66,9 @@ export function FahrtHandy(p: {
           >
             ?
           </button>
+          <span className="pointer-events-auto min-w-0">
+            <MissionBadge state={p.state} known={p.known} open={pop === "auftrag"} onClick={() => openPop(pop === "auftrag" ? null : "auftrag")} />
+          </span>
         </div>
         {covered && <button type="button" aria-label="Tafel schließen" className="absolute inset-0 z-30 bg-black/25" onClick={closeAll} data-testid="karte-abdecken" />}
         {pop === "lage" && (

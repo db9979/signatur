@@ -2,7 +2,8 @@
 // Prüft: keine Konsolenfehler, kein waagerechtes Überlaufen, Einführung einmal durchgeklickt, Lagebrief mit Vorhersage,
 // Ausrüstung wählen, Wetter in der Kopfzeile, Kette und Rückmeldung nach jedem Zug, Aktionsleiste (Ausführen nach den
 // Einstellungen), Züge mit Hubschrauber und Entmagnetisierung, Nachbesprechung aus Gegnersicht Zug für Zug, keine wahre
-// Lage während der Fahrt; dazu Szenen (Nacht mit Anflug und Abwehr) und der Dunkelmodus.
+// Lage während der Fahrt; dazu Szenen (Nacht mit Anflug und Abwehr), der Dunkelmodus und die Anordnung je
+// Bildschirmgröße (Fahrt ohne Seiten-Scrollen, e2e/layout.mjs).
 // Aufruf: npm run build && node e2e/durchspielen.mjs [Bildordner]
 import { spawn } from "node:child_process";
 import { mkdirSync } from "node:fs";
@@ -10,6 +11,7 @@ import { chromium } from "playwright";
 import { checkOrder, closePanel, fail, noOverflow, noPageScroll, openMeasures, openPanel, pickTowardExit, shot, watch } from "./hilfen.mjs";
 import { intro, scenes } from "./szenen.mjs";
 import { contentRuns } from "./inhalte.mjs";
+import { layoutRuns } from "./layout.mjs";
 import { FAHRT_SEED } from "../src/szenen.ts";
 
 const out = process.argv[2] ?? new URL("../../../.screens/ui-inhalt/", import.meta.url).pathname;
@@ -164,6 +166,7 @@ try {
   await play(browser, "desktop", { width: 1440, height: 900 });
   await scenes(browser, base, out);
   await contentRuns(browser, base, out);
+  await layoutRuns(browser, base, `${out}/anordnung`);
 } catch (e) {
   fail(String(e));
 } finally {

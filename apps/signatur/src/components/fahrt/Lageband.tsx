@@ -1,6 +1,6 @@
-// Lageband (Handy): ein schmales Band direkt über der Karte – Kette und die wichtigste Warnung, rechts der Auftrag als
-// Plakette. Ruhig, solange nichts los ist; Gefahr farbig und groß. Antippen klappt die volle Lage mit „Was hilft
-// jetzt?“ bzw. den Auftrag als Tafel über der Karte auf.
+// Lageband (Handy): ein schmales Band direkt über der Karte – Kette und die wichtigste Warnung. Ruhig, solange nichts
+// los ist; Gefahr farbig und groß. Antippen klappt die volle Lage mit „Was hilft jetzt?“ als Tafel über der Karte auf
+// (ebenso der Auftrag über seine Plakette auf der Karte).
 import type { ReactNode } from "react";
 import type { GameState } from "../../core.ts";
 import type { Warning } from "../../lage/hilfe.ts";
@@ -8,7 +8,6 @@ import type { SideKnowledge, WarnLevel } from "../../lage/wissen.ts";
 import { sideRelevant } from "../../lage/wissen.ts";
 import { ChainDots } from "./Aktionsleiste.tsx";
 import { LEVEL_LOOK, LEVEL_NAMES } from "./Kette.tsx";
-import { MissionBadge } from "./Plakette.tsx";
 
 export type Pop = "lage" | "auftrag" | null;
 
@@ -43,6 +42,7 @@ export function LageBand(p: { state: GameState; known: SideKnowledge[]; warnings
         onClick={() => p.onPop(p.pop === "lage" ? null : "lage")}
         aria-expanded={p.pop === "lage"}
         className="flex min-h-11 min-w-0 flex-1 items-center gap-2 text-left"
+        title="Lage: Kette und Warnungen"
         data-testid="kette"
         aria-label={`Lage: Kette ${side?.stage ?? 0} von 5${top ? `, ${LEVEL_NAMES[top.level]}: ${top.title}` : ", ruhig"}. Antippen für Einzelheiten`}
       >
@@ -52,13 +52,12 @@ export function LageBand(p: { state: GameState; known: SideKnowledge[]; warnings
             <span className={`shrink-0 rounded px-1.5 text-xs font-bold leading-5 ${LEVEL_LOOK[top.level].chip}`}>{LEVEL_NAMES[top.level]}</span>
             <span className={`truncate text-sm ${top.level === "vorsicht" ? "font-semibold" : "font-bold"}`}>{top.title}</span>
             {more > 0 && <span className="shrink-0 text-xs font-semibold">+{more}</span>}
-            <span className="shrink-0 text-xs font-semibold underline">Was hilft?</span>
           </span>
         ) : (
           <span className="truncate text-xs">{side && side.stage > 0 ? `Kette ${side.stage}/5 · ${side.sure ? "gemeldet" : "vermutet"}` : "ruhig – keine Hinweise"}</span>
         )}
+        <span className="ml-auto shrink-0 text-xs font-semibold underline">{top ? "Was hilft?" : "Lage"}</span>
       </button>
-      <MissionBadge state={p.state} known={p.known} open={p.pop === "auftrag"} onClick={() => p.onPop(p.pop === "auftrag" ? null : "auftrag")} />
     </div>
   );
 }
