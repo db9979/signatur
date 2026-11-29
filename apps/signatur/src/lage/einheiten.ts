@@ -37,7 +37,7 @@ function shipSensors(k: UnitKey): SensorLine[] {
 const U = RULES.units;
 const W = RULES.waffen;
 // 0.7 Waffen (REGELN 21): was die eigenen Waffen gegen die Einheit ausrichten – und was sie kosten
-const FLA = `Luftabwehr (Fla-FK, Abstrahlung Frei, ${W.fla.range} Hex, ${W.fla.kp} KP): abschießen bricht seine Meldung – verrät dich aber (Kette Küste +${W.fla.kette}); Ersatz nach ${W.fla.ersatz} Zügen.`;
+const FLA = `Luftabwehr (Fla-FK, Abstrahlung Frei, ${W.fla.range} Hex, ${W.fla.kp} KP): abschießen bricht seine Meldung – verrät dich aber (Kette Küste +${W.fla.kette}); Ersatz nach ${W.fla.ersatz} Zügen. Hört eine Funkpeilung dein Feuerleitradar (auf offener See immer), bleibt die Meldung bestehen, die Kette steigt um ${W.fla.funk.kette} und Ersatz kommt nach ${W.fla.funk.ersatz} Zügen.`;
 const SSM = `Seezielflugkörper (Ausrüstung, ${W.seeziel.range} Hex, ${W.seeziel.kp} KP) – sehr laut: Abstrahlung, IR und Sicht +2, Kette Küste +${W.seeziel.kette}.`;
 
 const ART: Record<UnitKey, string> = {

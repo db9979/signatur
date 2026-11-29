@@ -3,6 +3,10 @@
 Ablauf vor jedem Release: Version in `package.json` erhöhen, Eintrag hier, dann `npm run anleitung` (Anleitung als PDF
 neu erzeugen und mit einchecken – `npm test` prüft, dass sie zur Version passt).
 
+## 0.7.2 (29.11.2026)
+- Werft im Feldzug lädt Seezielflugkörper, Leichttorpedos und Minen nach (Kosten in Werftpunkten, Vorschau nennt lohnende Waffen)
+- Offene See: Hört eine Funkpeilung das Feuerleitradar, bricht ein Abschuss die Meldung nicht und Ersatz kommt schneller – Durchrasen mit Luftabwehr lohnt nicht mehr
+
 ## 0.7.1 (29.11.2026)
 - Eigene Waffen: Luftabwehr gegen Aufklärer, Seezielflugkörper, U-Jagd vom eigenen Schiff, Minen legen (U-Boot) mit Nebenziel „Engpass sperren“
 - Jeder Einsatz kann ein Kettenglied brechen, verrät aber den eigenen Ort; Folgen in Nachbesprechung und Lehren
