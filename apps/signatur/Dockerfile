@@ -9,7 +9,7 @@ COPY apps/signatur/package.json ./apps/signatur/package.json
 RUN npm ci --no-audit --no-fund
 COPY packages/signatur-core ./packages/signatur-core
 COPY apps/signatur ./apps/signatur
-RUN npm test && npm run build
+RUN npm test && npm run build && node -p "require('./package.json').version" > apps/signatur/dist/version
 
 FROM nginx:1.27-alpine
 COPY apps/signatur/nginx.conf /etc/nginx/conf.d/default.conf
