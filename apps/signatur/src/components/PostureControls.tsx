@@ -25,7 +25,7 @@ export function EmissionControl(props: { state: GameState; orders: Orders; set: 
   );
 }
 
-export function SpeedEmission(props: { state: GameState; orders: Orders; set: SetOrders; compact?: boolean }) {
+export function SpeedEmission(props: { state: GameState; orders: Orders; planned?: Orders; set: SetOrders; compact?: boolean }) {
   const { state: s, orders: o, set } = props;
   const speeds = allowedSpeeds(s.ship, RULES, envOf(s));
   const sub = s.ship.cls === "uboot";
@@ -43,7 +43,7 @@ export function SpeedEmission(props: { state: GameState; orders: Orders; set: Se
           { value: "aeusserste", label: "Äußerste", hint: s.weather === "seegang" ? "Seegang!" : "3 Hex · laut", disabled: !speeds.includes("aeusserste") },
         ]}
       />
-      {sub && <DepthControl state={s} orders={o} set={set} compact={props.compact} />}
+      {sub && <DepthControl state={s} orders={o} planned={props.planned} set={set} compact={props.compact} />}
       {!sub && <EmissionControl state={s} orders={o} set={set} compact={props.compact} />}
     </>
   );

@@ -15,6 +15,7 @@ import { MarksLayer, visibleMarks } from "./karte/Marken.tsx";
 import { ShipMarker, useGlide, type Pt } from "./karte/Schiff.tsx";
 import { EnvLayer } from "./karte/Umwelt.tsx";
 import { TargetsLayer } from "./karte/Ziele.tsx";
+import { CoverLayer, EscortMarker, SonarPings } from "./karte/Deckung.tsx";
 import { HEX_W, S, along, center, hexAt, hexPoints, mapSize } from "./mapGeom.ts";
 import { ReplayLayer, TruthLayer } from "./TruthLayer.tsx";
 
@@ -25,6 +26,7 @@ export interface LiveMap {
   speed: Speed;
   tracking: boolean; // ein Radar verfolgt (schnellerer Radarstrahl)
   attacks: AttackAnim[];
+  pings?: Hex[]; // gehörtes Aktivsonar (Ort des Senders, wie gemeldet)
   onCue: (c: Cue) => void;
 }
 
@@ -159,6 +161,7 @@ export function HexMap(p: HexMapProps) {
         onClick={onClick}
       >
         <TerrainLayer map={s.map} uid={uid} sea={env.weather === "seegang" ? "seegang" : "ruhig"} />
+        {s.cover && <CoverLayer state={s} cover={s.cover} uid={uid} w={w} h={h} still={still} />}
         {!p.truth && !p.replay && <TargetsLayer state={s} w={w} />}
         <EnvLayer env={env} uid={uid} w={w} h={h} ship={p.truth ? null : shipPt} />
         {(p.reachable ?? []).map((hx) => {
@@ -220,8 +223,10 @@ export function HexMap(p: HexMapProps) {
         <MarksLayer marks={marks} selected={p.selectedMark ?? null} tracking={!!p.live?.tracking} tappable={!!p.onMark} still={still} />
         {p.truth && !p.replay && <TruthLayer state={s} />}
         {p.replay && <ReplayLayer state={s} view={p.replay} />}
+        {p.live?.pings && <SonarPings hexes={p.live.pings} runKey={attackKey} still={still} />}
+        {!p.replay && <EscortMarker state={s} />}
         <ShipMarker pos={shipPt} heading={glide.heading} speed={p.live ? p.live.speed : null} fire={s.ship.fire && !p.replay} still={still} />
-        {showAttack && p.live && <AttackLayer attacks={p.live.attacks} ship={shipPt} runKey={attackKey} onCue={p.live.onCue} onDone={() => setAttackDone(attackKey)} />}
+        {showAttack && p.live && <AttackLayer attacks={p.live.attacks} ship={shipPt} escort={s.escort ? center(s.escort.pos) : null} runKey={attackKey} onCue={p.live.onCue} onDone={() => setAttackDone(attackKey)} />}
       </svg>
       {zoomed && (
         <button

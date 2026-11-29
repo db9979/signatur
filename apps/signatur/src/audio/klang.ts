@@ -1,6 +1,6 @@
 // Töne und Vibration. Alle Töne werden mit WebAudio erzeugt (keine Tondateien). Der AudioContext entsteht erst bei
 // der ersten Berührung – vorher bleibt es still (Browser-Regel und Wunsch: „Ton aus bis zur ersten Berührung“).
-export type Cue = "ping" | "warn" | "alarm" | "abwehr" | "treffer" | "klick";
+export type Cue = "ping" | "aktivsonar" | "warn" | "alarm" | "abwehr" | "treffer" | "klick";
 
 let ctx: AudioContext | null = null;
 let soundOn = true;
@@ -63,6 +63,7 @@ function noise(c: AudioContext, o: { at: number; dur: number; gain?: number; low
 
 const VIBES: Record<Cue, number[]> = {
   ping: [],
+  aktivsonar: [40, 60, 40],
   klick: [],
   warn: [60, 80, 60],
   alarm: [200, 100, 200, 100, 200],
@@ -85,6 +86,12 @@ export function cue(c: Cue): void {
     case "ping": // Sonar: heller Ton mit Nachhall
       tone(ctx, { at: t, freq: 1480, to: 1400, dur: 0.9, gain: 0.12 });
       tone(ctx, { at: t + 0.35, freq: 1480, to: 1400, dur: 0.6, gain: 0.04 });
+      break;
+    case "aktivsonar": // gegnerisches Aktivsonar: harter, tieferer Doppelping mit langem Nachhall
+      for (let i = 0; i < 2; i++) {
+        tone(ctx, { at: t + i * 0.55, freq: 3400, to: 3300, dur: 0.08, type: "square", gain: 0.05 });
+        tone(ctx, { at: t + i * 0.55, freq: 1100, to: 1050, dur: 1.1, gain: 0.13 });
+      }
       break;
     case "klick":
       tone(ctx, { at: t, freq: 900, dur: 0.05, type: "triangle", gain: 0.05 });

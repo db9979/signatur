@@ -38,12 +38,13 @@ export function normalizeSub(s: GameState, o: Orders): Orders {
   };
 }
 
-export function DepthControl(p: { state: GameState; orders: Orders; set: SetOrders; compact?: boolean }) {
+export function DepthControl(p: { state: GameState; orders: Orders; planned?: Orders; set: SetOrders; compact?: boolean }) {
   const s = p.state;
   const cur = s.ship.depth ?? "sehrohr";
+  const after = batteryAfter(s.ship, p.planned ?? p.orders, RULES);
   return (
     <Segmented<Depth>
-      label="Tiefe"
+      label={`Tiefe · Bat. ${s.ship.battery ?? 0}→${Math.max(0, after)}${after < 0 ? "!" : ""}`}
       compact={p.compact}
       testId="tiefe"
       value={orderDepth(s.ship, p.orders)}

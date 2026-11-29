@@ -3,7 +3,7 @@
 // immer nach den Einstellungen (Lese- und Tab-Reihenfolge).
 import { useEffect, useRef, type ReactNode } from "react";
 import type { GameState, Orders, SigKey } from "../../core.ts";
-import { RULES, batteryAfter, kpCost } from "../../core.ts";
+import { RULES, kpCost } from "../../core.ts";
 import type { RiskLevel } from "../../lage/risiko.ts";
 import type { SideKnowledge } from "../../lage/wissen.ts";
 import { SpeedEmission } from "../PostureControls.tsx";
@@ -73,15 +73,10 @@ export function ActionBar(p: {
         <span className="flex items-center gap-1 text-[11px] text-ink2">
           Risiko <RiskPill level={p.worst} />
         </span>
-        {p.state.ship.cls === "uboot" && (
-          <span className="font-mono text-[11px] text-ink2" data-testid="batterie-kurz">
-            Bat {p.state.ship.battery ?? 0}→{Math.max(0, batteryAfter(p.state.ship, p.planned, RULES))}
-          </span>
-        )}
         <span className="ml-auto text-sm font-semibold text-see">{p.open ? "Details ▾" : "Details ▴"}</span>
       </button>
       <div className="grid grid-cols-2 gap-2 px-2">
-        <SpeedEmission state={p.state} orders={p.orders} set={p.set} compact />
+        <SpeedEmission state={p.state} orders={p.orders} planned={p.planned} set={p.set} compact />
       </div>
       {p.error && (
         <p role="alert" className="mx-2 mt-1 rounded-lg border border-siegel bg-siegel-bg px-2 py-1 text-sm">

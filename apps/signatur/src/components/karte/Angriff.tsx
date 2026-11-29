@@ -100,7 +100,7 @@ function Torpedo({ a, ship, t }: { a: AttackAnim; ship: Pt; t: number }) {
   );
 }
 
-export function AttackLayer(p: { attacks: AttackAnim[]; ship: Pt; runKey: string; onCue: (c: Cue) => void; onDone: () => void }) {
+export function AttackLayer(p: { attacks: AttackAnim[]; ship: Pt; escort?: Pt | null; runKey: string; onCue: (c: Cue) => void; onDone: () => void }) {
   const [t, setT] = useState(0);
   const fired = useRef(new Set<string>());
   const cb = useRef(p);
@@ -142,9 +142,9 @@ export function AttackLayer(p: { attacks: AttackAnim[]; ship: Pt; runKey: string
     <g pointerEvents="none" data-testid="angriff">
       {p.attacks.map((a, i) =>
         a.kind === "flugkoerper" ? (
-          <Missiles key={i} a={a} ship={p.ship} t={t} />
+          <Missiles key={i} a={a} ship={a.target === "versorger" && p.escort ? p.escort : p.ship} t={t} />
         ) : a.kind === "torpedo" ? (
-          <Torpedo key={i} a={a} ship={p.ship} t={t} />
+          <Torpedo key={i} a={a} ship={a.target === "versorger" && p.escort ? p.escort : p.ship} t={t} />
         ) : (
           <circle key={i} cx={p.ship.x} cy={p.ship.y} r={2 + Math.min(1, t / 900) * 10} fill="var(--sg-foam)" opacity={Math.max(0, 1 - t / 1000)} />
         ),

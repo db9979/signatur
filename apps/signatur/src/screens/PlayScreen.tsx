@@ -1,6 +1,6 @@
 // Die Fahrt: Karte oben (Zoom am Handy), Kette und Warnungen mit „Was hilft jetzt?“, Rückmeldung zum letzten Zug,
 // feste Aktionsleiste im Daumenbereich mit ausklappbaren Details. Am Desktop Karte links, alles andere rechts.
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { GameState, Hex, Orders } from "../core.ts";
 import { RULES, allowedSpeeds, aspectFor, bearing, envOf, key, movePaths, resolveTurn, threshold, validateOrders } from "../core.ts";
 import { cue } from "../audio/klang.ts";
@@ -9,7 +9,7 @@ import type { Help, Highlight, Warning } from "../lage/hilfe.ts";
 import { highlightHexes, warnings as buildWarnings } from "../lage/hilfe.ts";
 import { riskPreview, worstRisk } from "../lage/risiko.ts";
 import { turnFeedback } from "../lage/rueckmeldung.ts";
-import { knownChains } from "../lage/wissen.ts";
+import { eventsOf, knownChains } from "../lage/wissen.ts";
 import { prefersReducedMotion, useMedia } from "../util/bewegung.ts";
 import { HexMap, boundsOf } from "../components/HexMap.tsx";
 import { MarkLegend, visibleMarks } from "../components/karte/Marken.tsx";
@@ -20,9 +20,26 @@ import { sigValues } from "../components/SignatureBar.tsx";
 import { ActionBar } from "../components/fahrt/Aktionsleiste.tsx";
 import { Details } from "../components/fahrt/Details.tsx";
 import { ChainPanel } from "../components/fahrt/Kette.tsx";
+import { MissionPanel } from "../components/fahrt/Auftrag.tsx";
 import { TurnFeedback } from "../components/fahrt/Rueckmeldung.tsx";
 import { WarningList } from "../components/fahrt/Warnungen.tsx";
 import { Button, Card } from "../components/ui.tsx";
+
+const sw = (c: string, dash = false) => <span aria-hidden="true" className="inline-block h-3 w-3 rounded-sm" style={{ background: dash ? "transparent" : c, border: `1px ${dash ? "dashed" : "solid"} ${c}` }} />;
+
+/** Weitere Zeichen der Karte: Versorger, Regenschauer, Frachter, Schallbereiche, Satellitenstreifen. */
+function legendExtras(s: GameState) {
+  const out: { key: string; icon: ReactNode; label: string }[] = [];
+  if (s.escort) out.push({ key: "versorger", icon: sw("var(--sg-moos)"), label: "Versorger" });
+  if (s.objective?.gapHint) out.push({ key: "luecke", icon: sw("var(--sg-brass)", true), label: "Lücke? (Lagebrief)" });
+  if (s.cover) {
+    out.push({ key: "regen", icon: sw("var(--sg-see)", true), label: "Regenschauer (zieht)" });
+    out.push({ key: "frachter", icon: sw("var(--sg-ink2)"), label: "Frachter" });
+    out.push({ key: "schall", icon: <span className="text-xs font-bold">♪±</span>, label: "Schall gut/schlecht" });
+  }
+  if (s.threats.some((t) => t.variant === "satellit")) out.push({ key: "satellit", icon: sw("var(--sg-siegel)", true), label: "Satellitenstreifen" });
+  return out;
+}
 
 export function PlayScreen(props: {
   state: GameState;
@@ -61,6 +78,7 @@ export function PlayScreen(props: {
   const risks = riskPreview(s, planned);
   const fb = useMemo(() => turnFeedback(s), [s]);
   const attacks = useMemo(() => lastAttacks(s), [s]);
+  const pings = useMemo(() => eventsOf(s, s.log.length, "aktivsonar").flatMap((m) => (m.event?.hex ? [m.event.hex] : [])), [s]);
   const highlight = useMemo(() => highlightHexes(s, paths, hl), [s, paths, hl]);
   const set = (patch: Partial<Orders>) => props.onOrders({ ...orders, ...patch });
   const coast = known.find((k) => k.side === "kueste");
@@ -73,9 +91,9 @@ export function PlayScreen(props: {
     setHl(null);
     const before = knownChains(s, s.log.length - 1).find((k) => k.side === "kueste")?.stage ?? 0;
     if ((coast?.stage ?? 0) > before && (coast?.stage ?? 0) >= 2 && (coast?.stage ?? 0) < 5) cue("warn");
-    else cue("ping");
+    else cue(pings.length ? "aktivsonar" : "ping");
     if (prefersReducedMotion() && attacks.length) cue(attacks.some((a) => a.hits) ? "treffer" : "alarm");
-  }, [s, coast, attacks]);
+  }, [s, coast, attacks, pings]);
 
   // Kamera: beim Planen auf Schiff und erreichbare Felder, eine Warnung mit Peilung holt die Peilung ins Bild
   const ship = center(s.ship.pos);
@@ -139,7 +157,7 @@ export function PlayScreen(props: {
       onBearing={onBearing}
       selectedMark={selMark}
       highlight={highlight}
-      live={{ speed: orders.speed, tracking: (coast?.stage ?? 0) >= 2 && !!coast?.sure, attacks, onCue: cue }}
+      live={{ speed: orders.speed, tracking: (coast?.stage ?? 0) >= 2 && !!coast?.sure, attacks, pings, onCue: cue }}
       zoom={{ enabled: !desktop, focus, focusKey }}
       maxHeight={desktop ? "calc(100svh - 150px)" : "56svh"}
       frameClass="rounded-xl border border-rule"
@@ -148,7 +166,7 @@ export function PlayScreen(props: {
   );
   const legend = (
     <>
-      <MarkLegend marks={visibleMarks(s)} tappable />
+      <MarkLegend marks={visibleMarks(s)} tappable extra={legendExtras(s)} />
       <p className="px-1 text-sm text-ink2" data-testid="zielhinweis">
         {hint}
         {hl && ` Grün: Felder für ${hl === "haken" ? "einen Haken" : "einen Kurswechsel ≥ 60°"}.`}
@@ -165,11 +183,12 @@ export function PlayScreen(props: {
         </div>
         <aside className="grid min-w-0 content-start gap-3">
           <ChainPanel state={s} known={known} />
+          <MissionPanel state={s} known={known} />
           <WarningList warnings={warns} onHelp={onHelp} activeHighlight={hl} />
           <TurnFeedback fb={fb} />
           <Card>
             <div className="grid gap-3">
-              <SpeedEmission state={s} orders={orders} set={set} />
+              <SpeedEmission state={s} orders={orders} planned={planned} set={set} />
               {details}
             </div>
           </Card>
@@ -192,6 +211,7 @@ export function PlayScreen(props: {
       {map}
       <ChainPanel state={s} known={known} />
       {legend}
+      <MissionPanel state={s} known={known} />
       <WarningList warnings={warns} onHelp={onHelp} activeHighlight={hl} />
       <TurnFeedback fb={fb} />
       <ActionBar
