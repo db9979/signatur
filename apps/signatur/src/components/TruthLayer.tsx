@@ -2,16 +2,17 @@
 // aus Gegnersicht – Orte der Bedrohungen in diesem Zug, Würfe (Treffer rot, Fehlwürfe grau), Meldungen (falsche orange)
 // und wo jede Seite das Schiff vermutete.
 import type { GameState, Hex, Threat, TurnView } from "../core.ts";
-import { MAP_SYMBOLS, S, center, hexPoints } from "./mapGeom.ts";
+import { S, center, hexPoints } from "./mapGeom.ts";
+import { Glyph } from "./karte/Symbole.tsx";
 
 function ThreatBox({ t, pos, alive }: { t: Threat; pos: Hex; alive: boolean }) {
   const c = center(pos);
   return (
-    <g data-testid="wahre-bedrohung" opacity={alive ? 1 : 0.45}>
+    <g data-testid="wahre-bedrohung" data-variant={t.variant} opacity={alive ? 1 : 0.45}>
       <rect x={c.x - 3.6} y={c.y - 3.6} width={7.2} height={7.2} rx={1.2} fill="var(--sg-siegel)" stroke="var(--sg-paper)" strokeWidth={0.5} />
-      <text x={c.x} y={c.y + 1.7} textAnchor="middle" fontSize="5" fontWeight="700" fill="#fff">
-        {MAP_SYMBOLS[t.type]}
-      </text>
+      <g transform={`translate(${c.x} ${c.y}) scale(0.62)`} style={{ color: "#fff" }}>
+        <Glyph kind={t.type} variant={t.variant} />
+      </g>
       {!alive && <line x1={c.x - 4} y1={c.y - 4} x2={c.x + 4} y2={c.y + 4} stroke="var(--sg-ink)" strokeWidth={0.8} />}
     </g>
   );

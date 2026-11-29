@@ -1,5 +1,5 @@
-// Geometrie der Seekarte (SVG-Einheiten) und Zeichen der Bedrohungen – gemeinsam für Karte und Gegnersicht.
-import type { Hex, ThreatType } from "../core.ts";
+// Geometrie der Seekarte (SVG-Einheiten) – gemeinsam für Karte und Gegnersicht.
+import type { Hex } from "../core.ts";
 import { hexAt as coreHexAt, pixel } from "../core.ts";
 
 export const S = 10;
@@ -7,16 +7,6 @@ export const PAD = 3;
 export const TOP = 9; // Platz für „Ausgang“
 export const SQ3 = Math.sqrt(3);
 
-export const MAP_SYMBOLS: Record<ThreatType, string> = {
-  kuestenradar: "R",
-  peilstation: "P",
-  aufklaerer: "A",
-  batterie: "B",
-  uboot: "U",
-  schnellboot: "S",
-  fischer: "F",
-  minenfeld: "M",
-};
 
 export function center(h: Hex) {
   const p = pixel(h, S);

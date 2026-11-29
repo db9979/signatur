@@ -1,8 +1,9 @@
 // Verdachtsmarken und Sichtungen als Symbole (Namen stehen in der Legende). Antippen wählt die Marke als
 // Bezugspeilung. An vermuteten Radarorten tastet ein Radarstrahl.
-import type { GameState, Mark, ThreatType } from "../../core.ts";
+import type { ReactNode } from "react";
+import type { GameState, Mark } from "../../core.ts";
 import { S, center } from "../mapGeom.ts";
-import { Glyph, GlyphIcon, threatName } from "./Symbole.tsx";
+import { Glyph, GlyphIcon, glyphName } from "./Symbole.tsx";
 
 /** Marken, die während der Fahrt gelten (Lagebrief, Minen, Hubschrauber, Sichtungen des letzten Zugs; Missionsziele
  *  zeichnet die Zielebene). */
@@ -18,7 +19,7 @@ export function MarksLayer(p: { marks: Mark[]; selected: string | null; tracking
   return (
     <g data-layer="marken">
       {p.marks
-        .filter((m) => m.kind === "kuestenradar")
+        .filter((m) => m.kind === "kuestenradar" && !m.variant)
         .map((m) => {
           const c = center(m.pos);
           return (
@@ -41,14 +42,15 @@ export function MarksLayer(p: { marks: Mark[]; selected: string | null; tracking
             data-testid="marke"
             data-mark={p.tappable && m.kind !== "minenfeld" ? m.id : undefined}
             data-kind={m.kind}
+            data-variant={m.variant}
             style={{ cursor: p.tappable ? "pointer" : undefined, color: "var(--sg-siegel)" }}
             role={p.tappable ? "button" : undefined}
-            aria-label={`${threatName(m.kind)}${sus ? " (vermutet)" : ""}`}
+            aria-label={`${glyphName(m.kind, m.variant)}${sus ? " (vermutet)" : ""}`}
           >
             {on && <circle r={S * 0.92} fill="none" stroke="var(--sg-accent)" strokeWidth={1.1} />}
             <circle r={S * 0.62} fill="var(--sg-card)" fillOpacity={0.88} stroke="var(--sg-siegel)" strokeWidth={0.6} strokeDasharray={sus ? "1.6 1" : undefined} />
             <g transform="scale(0.72)">
-              <Glyph kind={m.kind} />
+              <Glyph kind={m.kind} variant={m.variant} />
             </g>
             {(sus || m.source === "mine") && (
               <g transform={`translate(${S * 0.5} ${-S * 0.48})`}>
@@ -65,19 +67,27 @@ export function MarksLayer(p: { marks: Mark[]; selected: string | null; tracking
   );
 }
 
-/** Legende: welche Zeichen gerade auf der Karte stehen. */
-export function MarkLegend({ marks, tappable }: { marks: Mark[]; tappable?: boolean }) {
-  const kinds = [...new Set(marks.map((m) => m.kind))] as ThreatType[];
-  if (!kinds.length) return null;
+/** Legende: welche Zeichen gerade auf der Karte stehen (Art und Variante). */
+export function MarkLegend({ marks, tappable, extra }: { marks: Mark[]; tappable?: boolean; extra?: { key: string; icon: ReactNode; label: string }[] }) {
+  const seen = new Map<string, Mark>();
+  for (const m of marks) seen.set(`${m.kind}|${m.variant ?? ""}`, m);
+  const kinds = [...seen.entries()];
+  if (!kinds.length && !extra?.length) return null;
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1 text-xs text-ink2" data-testid="legende">
-      {kinds.map((k) => (
-        <span key={k} className="inline-flex items-center gap-1 text-siegel">
-          <GlyphIcon kind={k} className="inline-block h-4 w-4" />
-          <span className="text-ink">{threatName(k)}</span>
+      {kinds.map(([k, m]) => (
+        <span key={k} className="inline-flex items-center gap-1 text-siegel" data-legende={m.variant ?? m.kind}>
+          <GlyphIcon kind={m.kind} variant={m.variant} className="inline-block h-4 w-4" />
+          <span className="text-ink">{glyphName(m.kind, m.variant)}</span>
         </span>
       ))}
-      <span>? = vermutet{tappable ? " · Marke antippen = Bezugspeilung" : ""}</span>
+      {extra?.map((x) => (
+        <span key={x.key} className="inline-flex items-center gap-1" data-legende={x.key}>
+          {x.icon}
+          <span className="text-ink">{x.label}</span>
+        </span>
+      ))}
+      {kinds.length > 0 && <span>? = vermutet{tappable ? " · Marke antippen = Bezugspeilung" : ""}</span>}
     </div>
   );
 }

@@ -1,27 +1,38 @@
 // Ausrüstung vor dem Auslaufen: 10 Punkte frei verteilen (Vorlage Abschnitt 8). Jede Ausrüstung höchstens einmal.
+// Liste je Schiffsklasse über equipKeysFor (das U-Boot hat eine eigene); auch für die Erstausstattung im Feldzug.
 import { useState } from "react";
-import type { EquipKey, GameState } from "../core.ts";
-import { EQUIP_KEYS, RULES, equipCost } from "../core.ts";
+import type { EquipKey, ShipClass } from "../core.ts";
+import { RULES, equipCost, equipKeysFor } from "../core.ts";
 import { Button, Card } from "../components/ui.tsx";
 
-const GROUPS: { title: string; keys: EquipKey[] }[] = [
+const SHIP_GROUPS: { title: string; keys: EquipKey[] }[] = [
   { title: "Signatur dauerhaft senken", keys: ["ram", "abgas", "entkopplung"] },
   { title: "Maßnahmen freischalten", keys: ["entmag", "stoer", "heli"] },
-  { title: "Abwehr und Sensoren", keys: ["flaPlus", "tkPlus", "schlepptk", "schleppsonar"] },
+  { title: "Abwehr und Sensoren", keys: ["flaPlus", "tkPlus", "schlepptk", "schleppsonar", "minensonar"] },
 ];
 
-export function EquipScreen(props: { state: GameState; onGo: (list: EquipKey[]) => void; onBack: () => void }) {
-  const [list, setList] = useState<EquipKey[]>(props.state.ship.equipment);
+const SUB_GROUPS: { title: string; keys: EquipKey[] }[] = [
+  { title: "Leiser werden", keys: ["ubAnechoic", "ubSchnorchel", "entmag"] },
+  { title: "Ausdauer und Gehör", keys: ["ubBatterie", "ubAntenne"] },
+  { title: "Waffen und Abwehr", keys: ["ubTorpedo", "ubGtk"] },
+];
+
+export function EquipScreen(props: { cls: ShipClass; initial: EquipKey[]; onGo: (list: EquipKey[]) => void; onBack: () => void; backLabel?: string; goLabel?: string; note?: string }) {
+  const [list, setList] = useState<EquipKey[]>(props.initial);
+  const keys = equipKeysFor(props.cls);
+  const GROUPS = props.cls === "uboot" ? SUB_GROUPS : SHIP_GROUPS;
   const max = RULES.equipment.points;
   const used = equipCost(list, RULES);
   const left = max - used;
   const toggle = (k: EquipKey) => setList((l) => (l.includes(k) ? l.filter((x) => x !== k) : [...l, k]));
-  const c = RULES.classes[props.state.ship.cls];
+  const c = RULES.classes[props.cls];
   return (
     <div className="mx-auto grid max-w-4xl gap-3 p-3" data-testid="ausruestung">
       <Card title="Ausrüstung">
         <p className="text-sm text-ink2">
-          {c.name}: {max} Punkte frei verteilen. Leise Schiffe werden seltener gefunden – und täuschen besser, wenn sie doch gefunden werden.
+          {c.name}: {max} Punkte frei verteilen.{" "}
+          {props.cls === "uboot" ? "Ein leises Boot wird seltener gehört – und eine volle Batterie hält es länger unten." : "Leise Schiffe werden seltener gefunden – und täuschen besser, wenn sie doch gefunden werden."}
+          {props.note ? ` ${props.note}` : ""}
         </p>
         <div className="sticky top-14 z-20 mt-2 flex items-center gap-2 rounded-lg border border-rule bg-inset px-3 py-2">
           <div className="flex flex-1 gap-0.5" aria-hidden="true">
@@ -38,7 +49,7 @@ export function EquipScreen(props: { state: GameState; onGo: (list: EquipKey[]) 
         {GROUPS.map((g) => (
           <Card key={g.title} title={g.title}>
             <div className="grid gap-1.5">
-              {g.keys.filter((k) => EQUIP_KEYS.includes(k)).map((k) => {
+              {g.keys.filter((k) => keys.includes(k)).map((k) => {
                 const it = RULES.equipment.items[k];
                 const on = list.includes(k);
                 const blocked = !on && it.cost > left;
@@ -70,10 +81,10 @@ export function EquipScreen(props: { state: GameState; onGo: (list: EquipKey[]) 
       </div>
       <div className="grid grid-cols-2 gap-2">
         <Button kind="ghost" onClick={props.onBack}>
-          Zurück zum Lagebrief
+          {props.backLabel ?? "Zurück zum Lagebrief"}
         </Button>
         <Button onClick={() => props.onGo(list)} testId="auslaufen">
-          Auslaufen
+          {props.goLabel ?? "Auslaufen"}
         </Button>
       </div>
     </div>

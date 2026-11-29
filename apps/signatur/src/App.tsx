@@ -1,45 +1,52 @@
-// Ablauf: Start → Lagebrief → Ausrüstung → Fahrt → Nachbesprechung. Spielstand bleibt im Browser.
-// Einführung: geführte erste Fahrt direkt in die Fahrt (fester Startwert, feste Ausrüstung).
-import { useEffect, useState } from "react";
-import type { EquipKey, GameState, Orders } from "./core.ts";
-import { RULES, applyEquipment, defaultOrders, newGame } from "./core.ts";
-import { canVibrate, configureFeedback, cue, unlockAudio } from "./audio/klang.ts";
-import { Button, Chip, Segmented, Sheet } from "./components/ui.tsx";
+// Ablauf: Start → Lagebrief → Ausrüstung → Fahrt → Nachbesprechung; Feldzug: Fahrt → Nachbesprechung → Werft →
+// nächste Fahrt. Tagesfahrt, Auszeichnungen und Einführung vom Start aus. Alle Stände bleiben im Browser.
+import { useEffect, useMemo, useState } from "react";
+import type { CampaignState, EquipKey, GameState, Orders, ShipClass } from "./core.ts";
+import { RULES, applyEquipment, berlinDate, campaignGame, dailyConfig, defaultOrders, finishLeg, newCampaign, newDailyGame, newGame } from "./core.ts";
+import { configureFeedback, unlockAudio } from "./audio/klang.ts";
 import { INTRO_EQUIP, INTRO_SEED, INTRO_STEPS, IntroCoach } from "./components/Einfuehrung.tsx";
+import { SettingsSheet } from "./components/Einstellungen.tsx";
 import { PlayHeader } from "./components/fahrt/Kopfzeile.tsx";
-import { Guide } from "./components/Kurzanleitung.tsx";
+import type { StartChoice } from "./components/start/FreieFahrt.tsx";
+import { AwardsScreen } from "./screens/AwardsScreen.tsx";
 import { BriefScreen } from "./screens/BriefScreen.tsx";
 import { DebriefScreen } from "./screens/DebriefScreen.tsx";
 import { EquipScreen } from "./screens/EquipScreen.tsx";
 import { PlayScreen } from "./screens/PlayScreen.tsx";
 import { StartScreen } from "./screens/StartScreen.tsx";
-import type { Settings, Theme } from "./store.ts";
-import { applyTheme, loadGame, loadSettings, randomSeed, saveGame, saveSettings } from "./store.ts";
+import { WerftScreen } from "./screens/WerftScreen.tsx";
+import type { Settings } from "./store.ts";
+import { applyTheme, discardNotice, loadGame, loadSettings, randomSeed, saveGame, saveSettings } from "./store.ts";
+import { isCampaignLeg, loadCampaign, loadDaily, loadResults, recordResult, saveCampaign } from "./ablage.ts";
 import { probeRules } from "./probe.ts";
 import { useMedia } from "./util/bewegung.ts";
 
-type Screen = "start" | "brief" | "equip" | "play" | "debrief";
-
-declare const __APP_VERSION__: string;
+type Screen = "start" | "brief" | "equip" | "play" | "debrief" | "werft" | "feldzug-ausruestung" | "auszeichnungen";
 
 export function App() {
   const [settings, setSettings] = useState<Settings>(loadSettings);
   const [game, setGame] = useState<GameState | null>(loadGame);
+  const [campaign, setCampaign] = useState<CampaignState | null>(loadCampaign);
+  const [notice] = useState<string | null>(discardNotice);
   const [screen, setScreen] = useState<Screen>("start");
   const [orders, setOrders] = useState<Orders>(defaultOrders);
   const [menu, setMenu] = useState(false);
   const [intro, setIntro] = useState<number | null>(null);
   const [introSheet, setIntroSheet] = useState(false);
+  const [pendingCampaign, setPendingCampaign] = useState<{ seed: string; cls: ShipClass } | null>(null);
+  const [resultsVer, setResultsVer] = useState(0);
   const desktop = useMedia("(min-width: 1024px)");
+  const today = berlinDate();
+  const daily = useMemo(() => dailyConfig(today, RULES), [today]);
+  const dailyRecord = useMemo(() => loadDaily()[today] ?? null, [today, resultsVer]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     applyTheme(settings.theme);
     saveSettings(settings);
     configureFeedback(settings);
   }, [settings]);
-  useEffect(() => {
-    saveGame(game);
-  }, [game]);
+  useEffect(() => saveGame(game), [game]);
+  useEffect(() => saveCampaign(campaign), [campaign]);
   useEffect(() => {
     window.scrollTo({ top: 0 });
   }, [screen]);
@@ -58,12 +65,13 @@ export function App() {
     if (intro !== null) setIntroSheet(INTRO_STEPS[intro]?.sheet ?? false);
   }, [intro]);
 
-  const start = (o: { seed: string; difficulty: GameState["difficulty"]; shipClass: GameState["ship"]["cls"] }) => {
-    setGame(newGame(o, probeRules() ?? RULES));
+  const begin = (g: GameState) => {
+    setGame(g);
     setOrders(defaultOrders());
     setIntro(null);
     setScreen("brief");
   };
+  const start = (o: StartChoice) => begin(newGame(o, probeRules() ?? RULES));
   const startIntro = () => {
     const g = newGame({ seed: INTRO_SEED, difficulty: "leicht", shipClass: "korvette" }, RULES);
     setGame(applyEquipment(g, INTRO_EQUIP, RULES));
@@ -77,11 +85,20 @@ export function App() {
     setIntroSheet(false);
     setSettings((st) => ({ ...st, introSeen: true }));
   };
+  const startLeg = (c: CampaignState) => {
+    setCampaign(c);
+    begin(campaignGame(c, RULES));
+  };
   const resolved = (s: GameState) => {
     setGame(s);
     if (intro !== null && INTRO_STEPS[intro]?.waitTurn) setIntro(intro + 1);
     if (s.status !== "laufend") {
       if (intro !== null) endIntro();
+      else {
+        recordResult(s);
+        setResultsVer((v) => v + 1);
+        if (isCampaignLeg(campaign, s) && campaign) setCampaign(finishLeg(campaign, s, RULES));
+      }
       setScreen("debrief");
     }
   };
@@ -91,6 +108,14 @@ export function App() {
     const id = requestAnimationFrame(() => setHasWarnings(!!document.querySelector('[data-testid="warnung"]')));
     return () => cancelAnimationFrame(id);
   }, [intro, game]);
+
+  // Gehört die angezeigte Fahrt zum Feldzug (eingetragen oder laufend)?
+  const legOf = (g: GameState | null) => !!campaign && !!g && campaign.legs.some((l) => l.seed === g.seed && l.mission === (g.mission ?? "durchbruch"));
+  const resumeCampaign = () => {
+    if (!campaign) return;
+    if (campaign.status === "werft" && game && isCampaignLeg(campaign, game) && game.status === "laufend") setScreen(game.equipped || game.log.length ? "play" : "brief");
+    else setScreen("werft");
+  };
 
   return (
     <div className="min-h-screen">
@@ -106,22 +131,49 @@ export function App() {
 
       {screen === "start" && (
         <StartScreen
-          hasSaved={!!game}
+          saved={game}
+          notice={notice}
           introSeen={settings.introSeen}
+          daily={daily}
+          dailyRecord={dailyRecord}
+          campaign={campaign}
           onIntro={startIntro}
           onSkipIntro={() => setSettings({ ...settings, introSeen: true })}
           onResume={() => setScreen(game?.status === "laufend" ? (game.equipped || game.log.length ? "play" : "brief") : "debrief")}
           onStart={start}
+          onDaily={() => begin(newDailyGame(today, RULES))}
+          onCampaignNew={(cls) => {
+            setPendingCampaign({ seed: randomSeed(), cls });
+            setScreen("feldzug-ausruestung");
+          }}
+          onCampaignResume={resumeCampaign}
+          onCampaignDrop={() => setCampaign(null)}
+          onAwards={() => setScreen("auszeichnungen")}
         />
       )}
-      {screen === "brief" && game && <BriefScreen state={game} onGo={() => setScreen("equip")} onBack={() => setScreen("start")} />}
+      {screen === "brief" && game && <BriefScreen state={game} onGo={() => setScreen(game.equipped ? "play" : "equip")} onBack={() => setScreen("start")} />}
       {screen === "equip" && game && (
         <EquipScreen
-          state={game}
+          cls={game.ship.cls}
+          initial={game.ship.equipment}
           onBack={() => setScreen("brief")}
           onGo={(list: EquipKey[]) => {
             setGame(applyEquipment(game, list, RULES));
             setScreen("play");
+          }}
+        />
+      )}
+      {screen === "feldzug-ausruestung" && pendingCampaign && (
+        <EquipScreen
+          cls={pendingCampaign.cls}
+          initial={[]}
+          note="Diese Ausrüstung bleibt für den ganzen Feldzug; umbauen kann nur die Werft."
+          backLabel="Zurück"
+          goLabel="Feldzug beginnen"
+          onBack={() => setScreen("start")}
+          onGo={(list) => {
+            startLeg(newCampaign({ seed: pendingCampaign.seed, shipClass: pendingCampaign.cls, equipment: list }, RULES));
+            setPendingCampaign(null);
           }}
         />
       )}
@@ -142,75 +194,45 @@ export function App() {
       {screen === "debrief" && game && (
         <DebriefScreen
           state={game}
-          onNew={() => start({ seed: randomSeed(), difficulty: game.difficulty, shipClass: game.ship.cls })}
-          onReplay={() => start({ seed: game.seed, difficulty: game.difficulty, shipClass: game.ship.cls })}
+          campaign={legOf(game) ? campaign : null}
+          resultsVer={resultsVer}
+          onNew={() => start({ seed: randomSeed(), difficulty: game.difficulty, shipClass: game.ship.cls, mission: game.mission ?? "durchbruch", theater: game.theater ?? "sund" })}
+          onReplay={() => start({ seed: game.seed, difficulty: game.difficulty, shipClass: game.ship.cls, mission: game.mission ?? "durchbruch", theater: game.theater ?? "sund" })}
+          onYard={() => setScreen("werft")}
+          onHome={() => setScreen("start")}
         />
       )}
+      {screen === "werft" && campaign && (
+        <WerftScreen
+          campaign={campaign}
+          onChange={setCampaign}
+          onNext={startLeg}
+          onNew={() => {
+            setCampaign(null);
+            setScreen("start");
+          }}
+          onHome={() => setScreen("start")}
+        />
+      )}
+      {screen === "auszeichnungen" && <AwardsScreen results={loadResults()} onBack={() => setScreen("start")} />}
 
-      <Sheet open={menu} title="Einstellungen" onClose={() => setMenu(false)}>
-        <div className="grid gap-3">
-          <Chip
-            on={settings.teaching}
-            label="Lehrmodus"
-            hint="zeigt die Risiko-Vorschau zusätzlich in Prozent"
-            onClick={() => setSettings({ ...settings, teaching: !settings.teaching })}
-            testId="lehrmodus-schalter"
-          />
-          <div className="grid grid-cols-2 gap-2">
-            <Chip
-              on={settings.sound}
-              label="Ton"
-              hint="Sonar, Warnung, Anflug, Treffer"
-              onClick={() => {
-                const sound = !settings.sound;
-                setSettings({ ...settings, sound });
-                configureFeedback({ ...settings, sound });
-                if (sound) {
-                  unlockAudio();
-                  cue("ping");
-                }
-              }}
-              testId="ton-schalter"
-            />
-            <Chip
-              on={settings.vibration && canVibrate()}
-              label="Vibration"
-              hint={canVibrate() ? "Warnung, Anflug, Treffer" : "kann dieses Gerät nicht"}
-              disabled={!canVibrate()}
-              onClick={() => setSettings({ ...settings, vibration: !settings.vibration })}
-              testId="vibration-schalter"
-            />
-          </div>
-          <Segmented<Theme>
-            label="Erscheinungsbild"
-            value={settings.theme}
-            onChange={(theme) => setSettings({ ...settings, theme })}
-            options={[
-              { value: "system", label: "System" },
-              { value: "light", label: "Hell" },
-              { value: "dark", label: "Dunkel" },
-            ]}
-          />
-          <Button kind="ghost" onClick={startIntro} testId="einfuehrung-starten">
-            Einführung starten (geführte erste Fahrt)
-          </Button>
-          <Guide />
-          {game && game.status === "laufend" && (
-            <Button
-              kind="danger"
-              onClick={() => {
+      <SettingsSheet
+        open={menu}
+        settings={settings}
+        onSettings={setSettings}
+        onClose={() => setMenu(false)}
+        onIntro={startIntro}
+        onAbort={
+          game && game.status === "laufend"
+            ? () => {
                 setGame(null);
                 setIntro(null);
                 setScreen("start");
                 setMenu(false);
-              }}
-            >
-              Fahrt abbrechen
-            </Button>
-          )}
-          <p className="text-xs text-ink2">Signatur {__APP_VERSION__} · läuft offline · Spielstand nur in diesem Browser</p>
-        </div>
-      </Sheet>
+              }
+            : null
+        }
+      />
     </div>
   );
 }

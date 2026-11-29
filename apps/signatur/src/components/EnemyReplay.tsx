@@ -2,15 +2,14 @@
 // wusste – Würfe mit Wahrscheinlichkeit, Meldungen samt Fehlmeldungen, Kettenstand und vermuteter Ort je Seite.
 import { useState } from "react";
 import type { Debrief, GameState, TurnView } from "../core.ts";
-import { CHAIN_NAMES, SIG_NAMES, THREAT_NAMES, WEATHER_NAMES, dist, fmtBearing, bearing } from "../core.ts";
+import { CHAIN_NAMES, SIG_NAMES, WEATHER_NAMES, dist, fmtBearing, bearing, threatName } from "../core.ts";
 import { HexMap } from "./HexMap.tsx";
-import { MAP_SYMBOLS } from "./mapGeom.ts";
 import { Button, Card, pct } from "./ui.tsx";
 
 function TurnDetail({ s, v }: { s: GameState; v: TurnView }) {
   const name = (id: string) => {
     const t = s.threats.find((x) => x.id === id);
-    return t ? THREAT_NAMES[t.type] : id;
+    return t ? threatName(t) : id;
   };
   return (
     <div className="grid gap-2 text-sm" data-testid="zug-detail">
@@ -27,7 +26,9 @@ function TurnDetail({ s, v }: { s: GameState; v: TurnView }) {
           <ul className="grid gap-0.5" data-testid="zug-wuerfe">
             {v.contacts.map((c, i) => (
               <li key={i} className={c.hit ? "text-siegel" : "text-ink2"}>
-                <span className="font-semibold">{THREAT_NAMES[c.type]}</span> ({SIG_NAMES[c.sig]} {c.value}, {c.dist} Hex): {pct(c.prob)} · Wurf {c.roll}/{c.need}
+                <span className="font-semibold">{threatName(c)}</span>
+                {c.channel ? ` ${c.channel}` : ""}
+                {c.target === "versorger" ? " → Versorger" : c.target === "frachter" ? " → Frachter" : ""} ({SIG_NAMES[c.sig]} {c.value}, {c.dist} Hex): {pct(c.prob)} · Wurf {c.roll}/{c.need}
                 {c.hit ? " – Kontakt" : " – nichts"}
                 <span className="block text-xs text-ink2">{c.causes.join(", ")}</span>
               </li>
@@ -123,7 +124,7 @@ export function EnemyReplay({ state: s, debrief: d }: { state: GameState; debrie
           {v ? `Zug ${v.turn} von ${n} aus Gegnersicht` : "Gesamtbild"}
         </p>
         <p className="text-xs text-ink2">
-          Kästchen: wahre Orte ({Object.entries(MAP_SYMBOLS).map(([t, sym]) => `${sym} ${THREAT_NAMES[t as keyof typeof THREAT_NAMES]}`).join(", ")}).
+          Kästchen: wahre Orte der Bedrohungen (Zeichen wie in der Legende der Fahrt).
           {v
             ? " Rote Linie: Sensor hatte Kontakt, graue gestrichelte: gewürfelt, nichts gefunden. Rotes Kreuz: wo der Gegner dich vermutet. Oranges „?“: Fehlmeldung."
             : " Zahlen: dein Standort je Zug, rot = gefunden. Gestrichelte Felder: Minen."}

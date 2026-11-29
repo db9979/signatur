@@ -1,33 +1,51 @@
 // Nachbesprechung: Wertung, Gegnersicht Zug für Zug, Kettenverlauf, verräterische Signatur, wahre Lage aller
 // Bedrohungen samt Lagebrief-Fehlern und Wetter, Kontakte je Zug mit Wahrscheinlichkeit.
-import { useState } from "react";
-import type { GameState } from "../core.ts";
-import { RULES, SIG_NAMES, THREAT_NAMES, WEATHER_NAMES, buildDebrief, envLabel, shareText } from "../core.ts";
+import { useMemo, useState } from "react";
+import type { CampaignState, GameState } from "../core.ts";
+import { AWARDS, RULES, SIG_NAMES, WEATHER_NAMES, buildDebrief, dailyShareText, envLabel, missionName, shareText, threatName } from "../core.ts";
+import { findResult } from "../ablage.ts";
+import { shareOrCopy } from "../components/start/Bereiche.tsx";
+import { GlyphIcon } from "../components/karte/Symbole.tsx";
 import { ChainChart } from "../components/ChainChart.tsx";
 import { EnemyReplay } from "../components/EnemyReplay.tsx";
-import { MAP_SYMBOLS } from "../components/mapGeom.ts";
 import { Button, Card, pct } from "../components/ui.tsx";
 import { ShipSide } from "../components/schiffe/Seitenansicht.tsx";
 
-export function DebriefScreen(props: { state: GameState; onNew: () => void; onReplay: () => void }) {
+export function DebriefScreen(props: {
+  state: GameState;
+  campaign: CampaignState | null;
+  resultsVer: number;
+  onNew: () => void;
+  onReplay: () => void;
+  onYard: () => void;
+  onHome: () => void;
+}) {
   const s = props.state;
   const d = buildDebrief(s, RULES);
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<string | null>(null);
   const good = s.status === "durchbruch";
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(shareText(s, d));
-      setCopied(true);
-    } catch {
-      setCopied(false);
-    }
-  };
+  const stored = useMemo(() => findResult(s), [s, props.resultsVer]); // eslint-disable-line react-hooks/exhaustive-deps
+  const text = s.daily ? dailyShareText(s, d, RULES) : shareText(s, d, RULES);
+  const copy = async () => setCopied(await shareOrCopy(text));
+  const awards = stored ? AWARDS.filter((a) => a.check(stored)) : [];
   return (
     <div className="mx-auto grid grid-cols-1 max-w-6xl gap-3 p-3 lg:grid-cols-[minmax(0,480px)_1fr]" data-testid="nachbesprechung">
       <div className="grid min-w-0 content-start gap-3">
         <Card>
           <ShipSide cls={s.ship.cls} damage={1 - s.ship.hull / s.ship.hullMax} fire={s.ship.fire} className="mb-1 h-auto w-48" />
-          <div className={`font-serif text-3xl font-bold ${good ? "text-moos" : "text-siegel"}`}>{d.title}</div>
+          <p className="font-mono text-xs text-ink2" data-testid="fahrt-art">
+            {s.daily ? `Tagesfahrt ${s.daily} · ` : props.campaign ? "Feldzug · " : ""}
+            {missionName(s.mission ?? "durchbruch", RULES)} · {RULES.theaters[s.theater ?? "sund"].name} · {RULES.classes[s.ship.cls].name} · {s.difficulty}
+          </p>
+          <div className={`font-serif text-3xl font-bold ${good ? "text-moos" : "text-siegel"}`} data-testid="ergebnis" data-status={s.status}>
+            {d.title}
+          </div>
+          {s.status === "verloren" && <p className="text-sm">Der Versorger ist gesunken – der Auftrag ist gescheitert, auch wenn dein Schiff noch schwimmt.</p>}
+          {s.escort && (
+            <p className="text-sm text-ink2" data-testid="versorger-ende">
+              Versorger: Rumpf {Math.max(0, s.escort.hull)}/{s.escort.hullMax}, {s.escort.hits} Treffer
+            </p>
+          )}
           <div className="mt-1 flex flex-wrap items-baseline gap-x-4 gap-y-1">
             <span className="rounded-lg border border-rule2 px-2 py-0.5 font-semibold" data-testid="rang">
               Rang: {d.rank}
@@ -50,6 +68,27 @@ export function DebriefScreen(props: { state: GameState; onNew: () => void; onRe
             Ausrüstung: {s.ship.equipment.length ? s.ship.equipment.map((k) => RULES.equipment.items[k].name).join(", ") : "keine"}
           </p>
         </Card>
+        {awards.length > 0 && (
+          <Card title="Auszeichnungen dieser Fahrt">
+            <ul className="grid gap-1" data-testid="neue-auszeichnungen">
+              {awards.map((a) => {
+                const first = stored?.firstAwards.includes(a.key);
+                return (
+                  <li key={a.key} className="flex items-start gap-2 text-sm">
+                    <span aria-hidden="true" className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-moos text-paper">
+                      ★
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="font-semibold">{a.name}</span>
+                      {first && <span className="ml-1 rounded bg-brass px-1 text-xs font-semibold text-paper">neu</span>}
+                      <span className="block text-xs text-ink2">{a.text}</span>
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </Card>
+        )}
         <EnemyReplay state={s} debrief={d} />
       </div>
       <div className="grid min-w-0 content-start gap-3">
@@ -77,8 +116,10 @@ export function DebriefScreen(props: { state: GameState; onNew: () => void; onRe
           <ul className="grid gap-1 text-sm" data-testid="wahre-lage">
             {d.truth.map((x) => (
               <li key={x.threat.id} className="flex flex-wrap items-baseline gap-x-2">
-                <span className="inline-block w-5 rounded bg-siegel text-center font-mono text-xs font-bold text-white">{MAP_SYMBOLS[x.threat.type]}</span>
-                <span className="font-semibold">{THREAT_NAMES[x.threat.type]}</span>
+                <span className="inline-flex h-5 w-5 items-center justify-center rounded bg-siegel text-white">
+                  <GlyphIcon kind={x.threat.type} variant={x.threat.variant} className="h-4 w-4" />
+                </span>
+                <span className="font-semibold">{threatName(x.threat)}</span>
                 <span className="text-ink2">
                   {x.threat.type === "minenfeld" ? `${x.threat.hexes?.length ?? 1} Felder` : `bei ${x.threat.pos.c},${x.threat.pos.r}`}
                   {x.threat.alive ? "" : " · ausgeschaltet"} · {x.contacts} Kontakte
@@ -88,8 +129,10 @@ export function DebriefScreen(props: { state: GameState; onNew: () => void; onRe
             ))}
             {d.phantoms.map((p, i) => (
               <li key={`p${i}`} className="flex flex-wrap items-baseline gap-x-2 text-ink2">
-                <span className="inline-block w-5 rounded border border-rule2 text-center font-mono text-xs">{MAP_SYMBOLS[p.type]}</span>
-                <span className="line-through">{THREAT_NAMES[p.type]}</span>
+                <span className="inline-flex h-5 w-5 items-center justify-center rounded border border-rule2">
+                  <GlyphIcon kind={p.type} className="h-4 w-4" />
+                </span>
+                <span className="line-through">{threatName(p)}</span>
                 <span className="rounded border border-warn px-1 text-xs text-warn">stand im Lagebrief, gab es nicht</span>
               </li>
             ))}
@@ -119,7 +162,8 @@ export function DebriefScreen(props: { state: GameState; onNew: () => void; onRe
                   <ul className="grid gap-0.5">
                     {t.contacts.map((c, i) => (
                       <li key={i} className={c.hit ? "text-siegel" : "text-ink2"}>
-                        <span className="font-semibold">{THREAT_NAMES[c.type]}</span>: {c.causes.join(", ")} → {pct(c.prob)}, Wurf {c.roll}/{c.need}
+                        <span className="font-semibold">{threatName(c)}</span>
+                        {c.target === "versorger" ? " (Versorger)" : c.target === "frachter" ? " (Frachter)" : ""}: {c.causes.join(", ")} → {pct(c.prob)}, Wurf {c.roll}/{c.need}
                         {c.hit ? " – Kontakt" : " – nichts"}
                         {c.falseReport ? " (Fehlmeldung)" : ""}
                       </li>
@@ -130,16 +174,26 @@ export function DebriefScreen(props: { state: GameState; onNew: () => void; onRe
             ))}
           </ol>
         </details>
-        <div className="grid grid-cols-2 gap-2">
-          <Button kind="ghost" onClick={props.onReplay} testId="nochmal">
-            Gleiche Fahrt nochmal
+        {props.campaign ? (
+          <Button onClick={props.onYard} testId="zur-werft">
+            {props.campaign.status === "werft" ? "Weiter zur Werft" : "Zur Endwertung des Feldzugs"}
           </Button>
-          <Button onClick={props.onNew} testId="neue-fahrt">
-            Neue Fahrt
+        ) : s.daily ? (
+          <Button onClick={props.onHome} testId="zum-start">
+            Zum Start
           </Button>
-        </div>
-        <Button kind="ghost" onClick={copy}>
-          {copied ? "Kopiert" : "Ergebnis als Text kopieren"}
+        ) : (
+          <div className="grid grid-cols-2 gap-2">
+            <Button kind="ghost" onClick={props.onReplay} testId="nochmal">
+              Gleiche Fahrt nochmal
+            </Button>
+            <Button onClick={props.onNew} testId="neue-fahrt">
+              Neue Fahrt
+            </Button>
+          </div>
+        )}
+        <Button kind="ghost" onClick={copy} testId="teilen">
+          {copied === "kopiert" ? "Kopiert" : copied === "geteilt" ? "Geteilt" : s.daily ? "Tagesergebnis teilen" : "Ergebnis als Text kopieren"}
         </Button>
       </div>
     </div>
