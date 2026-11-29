@@ -183,8 +183,8 @@ Schleich. Rumpf 0: gesunken.
 
 | Schwierigkeit | Bedrohungen | Lagebrief | Entdeckungsschwelle |
 |---|---|---|---|
-| Leicht | 3–4, keine Batterie | richtig | 11 |
-| Normal | 5–6 | 1 Angabe falsch | 10 |
+| Leicht | 3–4, keine Batterie | richtig | 11 (Sim: 10) |
+| Normal | 5–6 | 1 Angabe falsch | 10 (Sim: 9) |
 | Schwer | 7–8 | 2 Angaben falsch | 9 |
 
 ## 10. Nachbesprechung und Wertung
@@ -207,6 +207,48 @@ Simulation mit drei Spielweisen, je 2000 Seeds pro Schwierigkeit:
 - **Kluger**: Haltung je nach Lage, Abschattung, Haken → Ziel Normal: **75–85 %**, Schwer 45–60 %
 
 Weichen die Werte ab, werden Schwelle (10), Reichweiten und Täuschkörperformel angepasst und hier nachgetragen.
+
+### 11.1 Ergebnis der Simulation (Stufe 1, 29.11.2026)
+
+Aufruf: `node packages/signatur-core/sim/simulate.ts` (2000 Seeds je Feld; `--vorlage` rechnet mit den Startwerten).
+Ergebnisdateien: `packages/signatur-core/sim/ergebnis-vorlage.txt` (vorher) und `sim/ergebnis.txt` (nachher).
+Karte: 9 Spalten × 13 Reihen (Hochformat, Nord–Süd 13 Reihen), zwei Landzungen erzwingen einen Zickzack, kürzester
+Weg 15–19 Hex. Bedrohungsauswahl Stufe 1: Leicht Radar, Peilstation, U-Boot (+ Radar oder Aufklärer);
+Normal 2 Radar, Peilstation, Batterie, U-Boot (+ Aufklärer); Schwer 3 Radar, Peilstation, Batterie, U-Boot,
+Aufklärer (+ Batterie oder U-Boot). Erfolg = Ausgang erreicht.
+
+**Vorher (Startwerte):** praktisch jede Spielweise kommt durch (Normal: Rennfahrer 100 %, Vorsichtiger 100 %,
+Kluger 100 %). Grund: Die Kette braucht fünf Züge Dauerkontakt, die Würfe gelingen selten, Eile verkürzt nur die
+Zeit unter Beobachtung, und eine Salve aus zwei Flugkörpern wird fast immer abgewehrt.
+
+**Nachher (Erfolg in %, Korvette / Fregatte):**
+
+| Spielweise | Leicht | Normal | Schwer | Ziel Normal |
+|---|---|---|---|---|
+| Rennfahrer | 98 / 100 | **25 / 32** | 13 / 17 | < 20 |
+| Vorsichtiger | 99 / 100 | **59 / 61** | 38 / 38 | 50–65 |
+| Kluger | 100 / 100 | **79 / 76** | 62 / 54 (Ziel 45–60) | 75–85 |
+
+**Geänderte Zahlen und Regeln** (alle in `packages/signatur-core/src/rules.ts`, dort mit „Sim:“ markiert):
+- Entdeckungsschwelle 11/10/9 → **10/9/9** (Schwer wird über mehr Bedrohungen schwer).
+- Reichweiten: Peilstation 7 → **9**, Entfernung zählt bei ihr nur **halb** (Abstrahlung hört man weit);
+  U-Boot-Sonar 3 → **4**, Torpedo 2 → **3** Hex. Warnzeit „lang“ ab **8** statt 6 Hex.
+- Täuschkörper: **25 % + 15 % je Punkt unter 4** (statt 35 % + 8 % unter 5), 0–90 %. Die Lehre wird schärfer:
+  Radar 1 → 70 %, Radar 3 → 40 %, Radar 5 → 10 %.
+- Fahrt wirkt aufs Radar: Schleich **Radar −1**, Äußerste **Radar +2** (Bugwelle, Kielwasser).
+- **Äußerste Fahrt nur im Tiefwasser** (in Flachwasser/Engstelle höchstens 2 Hex).
+- Küstenradar hat einen eigenen Empfänger: es nutzt **Radar oder Abstrahlung**, was mehr verrät.
+- Peilstation liefert bei **Abstrahlung 5 (frei) einen Ort**, sonst nur Peilung; Peilungen allein tragen die
+  Kette bis **Verfolgen** (statt Erfassen).
+- Kette: Melden (2 → 3) geschieht **automatisch im selben Zug**; mehrere Sensoren mit Kontakt bringen bis zu
+  **2 Schritte je Zug**, auch über Verfolgen hinaus; ab Melden trägt eine **höchstens 1 Zug alte Meldung** die
+  Kette einen Zug ohne neuen Kontakt; nach einem Abschuss **bleibt die Feuerlösung stehen** (Stand 4).
+  Abschuss weiterhin erst im Zug nach dem Zuweisen.
+- Batterie: Salve **3** statt 2 Flugkörper, 4 Salven.
+
+**Offen:** Der Rennfahrer liegt auf Normal mit 25 % (Korvette) bzw. 32 % (Fregatte) über dem Ziel < 20 %. In Stufe 1
+fehlen die Sensoren, die Eile zusätzlich bestrafen (Schnellboot, Fischer, Minen); mit Stufe 2 erneut prüfen.
+Leicht ist ohne Batterie fast nicht zu verlieren (nur das U-Boot schießt) – mit Stufe 2 nachschärfen.
 
 ## 12. Technik
 

@@ -1,0 +1,12 @@
+# Eigenständige Auslieferung von Signatur (getrennt von TIDEFRONT).
+# Start aus der Wurzel des Repositorys: docker compose up -d --build
+services:
+  signatur:
+    build:
+      context: .
+      dockerfile: apps/signatur/Dockerfile
+    image: signatur:latest
+    container_name: signatur
+    ports:
+      - "8081:80"
+    restart: unless-stopped

@@ -1,0 +1,147 @@
+@import "tailwindcss";
+
+/* Stil wie TIDEFRONT („Seekarte“): Papier und Marinetinte, Akzentblau für Handlung, Siegelrot für Gefahr, Messing für
+   Hinweise. Werte kopiert, nicht importiert – Signatur ist eigenständig. Modus über <html data-theme="light|dark">. */
+:root {
+  color-scheme: light;
+  --sg-paper: #f4efe4;
+  --sg-card: #fffaf0;
+  --sg-inset: #efe8d8;
+  --sg-track: #e7dfcb;
+  --sg-ink: #14243a;
+  --sg-ink2: #4a5568;
+  --sg-rule: #d9cfb8;
+  --sg-rule2: #b9ab8a;
+  --sg-accent: #1e3a5f;
+  --sg-on-accent: #f4efe4;
+  --sg-see: #24507a;
+  --sg-siegel: #a8321f;
+  --sg-siegel-bg: #fbe9e4;
+  --sg-moos: #2f6b4f;
+  --sg-moos-bg: #e7f1e9;
+  --sg-messing: #7e5a1e;
+  --sg-brass: #a37f2c;
+  --sg-warn: #93441a;
+  --sg-head: #12202f;
+  --sg-head-ink: #f4efe4;
+  --sg-head-muted: #c8bfa8;
+  /* Karte */
+  --sg-deep: #b7cde0;
+  --sg-shallow: #d6e4ee;
+  --sg-narrow: #c6d8e6;
+  --sg-land: #e2d6b8;
+  --sg-land-edge: #c2b28b;
+  --sg-grid: rgba(20, 36, 58, 0.16);
+  --sg-reach: rgba(30, 58, 95, 0.18);
+  --sg-ship: #14243a;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --sg-paper: #0e1726;
+  --sg-card: #15233a;
+  --sg-inset: #1b2a42;
+  --sg-track: #22324b;
+  --sg-ink: #ece4d2;
+  --sg-ink2: #a3afc2;
+  --sg-rule: #2a3b55;
+  --sg-rule2: #3d5373;
+  --sg-accent: #8bb8e8;
+  --sg-on-accent: #0a111d;
+  --sg-see: #a9cdf2;
+  --sg-siegel: #ff8f78;
+  --sg-siegel-bg: #3a1712;
+  --sg-moos: #86c99a;
+  --sg-moos-bg: #14301f;
+  --sg-messing: #d9b25c;
+  --sg-brass: #d9b25c;
+  --sg-warn: #f0a070;
+  --sg-head: #0a111d;
+  --sg-head-ink: #ece4d2;
+  --sg-head-muted: #8e9bb0;
+  --sg-deep: #13314f;
+  --sg-shallow: #1d4166;
+  --sg-narrow: #183a5c;
+  --sg-land: #2b3445;
+  --sg-land-edge: #45526a;
+  --sg-grid: rgba(236, 228, 210, 0.12);
+  --sg-reach: rgba(139, 184, 232, 0.22);
+  --sg-ship: #ece4d2;
+}
+
+@theme inline {
+  --color-paper: var(--sg-paper);
+  --color-card: var(--sg-card);
+  --color-inset: var(--sg-inset);
+  --color-track: var(--sg-track);
+  --color-ink: var(--sg-ink);
+  --color-ink2: var(--sg-ink2);
+  --color-rule: var(--sg-rule);
+  --color-rule2: var(--sg-rule2);
+  --color-accent: var(--sg-accent);
+  --color-on-accent: var(--sg-on-accent);
+  --color-see: var(--sg-see);
+  --color-siegel: var(--sg-siegel);
+  --color-siegel-bg: var(--sg-siegel-bg);
+  --color-moos: var(--sg-moos);
+  --color-moos-bg: var(--sg-moos-bg);
+  --color-messing: var(--sg-messing);
+  --color-brass: var(--sg-brass);
+  --color-warn: var(--sg-warn);
+  --color-head: var(--sg-head);
+  --color-head-ink: var(--sg-head-ink);
+  --color-head-muted: var(--sg-head-muted);
+}
+
+@theme {
+  --radius-lg: 6px;
+  --radius-xl: 8px;
+  --font-serif: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+  background: var(--sg-paper);
+  color: var(--sg-ink);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.45;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+#root {
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+button {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: not-allowed;
+}
+:focus-visible {
+  outline: 2px solid var(--sg-accent);
+  outline-offset: 2px;
+}
+.sg-hex {
+  transition: fill 120ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

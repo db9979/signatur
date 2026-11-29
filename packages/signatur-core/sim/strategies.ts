@@ -1,0 +1,167 @@
+// Drei Spielweisen für die Simulation (Vorlage Abschnitt 11). Sie sehen nur, was auch der Spieler sieht:
+// Karte, Lagebrief-Marken, Meldungen und Peilungen – nie die wahre Lage.
+import type { GameState, Hex, Orders, Rules, Speed } from "../src/index.ts";
+import {
+  allHexes,
+  allowedSpeeds,
+  detectionChance,
+  hasLos,
+  isWater,
+  movePaths,
+  neighbors,
+  signatures,
+  aspectFor,
+  bearing,
+  courseChange,
+  defaultOrders,
+  dist,
+  exitDistances,
+  forecast,
+  key,
+  planPath,
+  reachable,
+  threshold,
+} from "../src/index.ts";
+
+export type Strategy = (s: GameState, R: Rules) => Orders;
+
+function exitDist(s: GameState): Map<string, number> {
+  return exitDistances(s.map);
+}
+
+function bestSpeed(s: GameState, want: Speed, R: Rules): Speed {
+  const ok = allowedSpeeds(s.ship, R);
+  return ok.includes(want) ? want : (ok[ok.length - 1] as Speed);
+}
+
+function goTo(s: GameState, goal: Hex | null, base: Orders, R: Rules): Orders {
+  if (!goal) return base;
+  return { ...base, path: planPath(s, goal, base.speed, R) ?? [] };
+}
+
+function fireOrders(s: GameState, o: Orders): Orders {
+  return s.ship.fire ? { ...o, fightFire: true } : o;
+}
+
+/** Rennfahrer: immer Äußerste, Radar frei, kürzester Weg. */
+export const rennfahrer: Strategy = (s, R) => {
+  const ed = exitDist(s);
+  const o = fireOrders(s, { ...defaultOrders(), speed: bestSpeed(s, "aeusserste", R), emission: "frei" });
+  const cands = reachable(s, o.speed, R).sort((a, b) => (ed.get(key(a)) ?? 99) - (ed.get(key(b)) ?? 99));
+  return goTo(s, cands[0] ?? null, o, R);
+};
+
+/** Bezugspunkt: nächste vermutete Radar-Marke, sonst die jüngste Peilung. */
+function knownThreatBearing(s: GameState, from: Hex): number | null {
+  const radars = s.marks.filter((m) => m.kind === "kuestenradar").sort((a, b) => dist(a.pos, from) - dist(b.pos, from));
+  if (radars[0]) return bearing(from, radars[0].pos);
+  const last = s.bearings[s.bearings.length - 1];
+  return last ? last.bearing : null;
+}
+
+/** Vorsichtiger: Marsch, Abstrahlung begrenzt, Bug zur bekannten Bedrohung, wo es den Weg nicht verlängert. */
+export const vorsichtiger: Strategy = (s, R) => {
+  const ed = exitDist(s);
+  const o = fireOrders(s, { ...defaultOrders(), speed: bestSpeed(s, "marsch", R), emission: "begrenzt" });
+  const cands = reachable(s, o.speed, R);
+  const bestD = Math.min(...cands.map((h) => ed.get(key(h)) ?? 99));
+  const ties = cands.filter((h) => (ed.get(key(h)) ?? 99) <= bestD);
+  const ref = knownThreatBearing(s, s.ship.pos);
+  const pick =
+    ref === null
+      ? ties[0]
+      : (ties.find((h) => aspectFor(bearing(s.ship.pos, h), ref, R) === "bug") ?? ties[0]);
+  return goTo(s, pick ?? null, { ...o, refBearing: ref }, R);
+};
+
+function alarmed(s: GameState): boolean {
+  return s.messages.some(
+    (m) => m.turn === s.turn - 1 && (m.level === "gefahr" || m.text.includes("Funkspruch abgefangen")),
+  );
+}
+
+/** Gefährdung eines Feldes durch die vermuteten Sensoren (nur Lagebrief-Marken), bei leiser Haltung. */
+function riskMap(s: GameState, o: Orders, R: Rules): Map<string, number> {
+  const th = threshold(s, R);
+  const sig = signatures(s.ship, o, s.night, R);
+  const out = new Map<string, number>();
+  for (const h of allHexes(s.map)) {
+    if (!isWater(s.map, h)) continue;
+    let risk = 0;
+    for (const m of s.marks) {
+      if (m.source !== "lagebrief" || m.kind === "batterie") continue;
+      const sensor = R.sensors[m.kind];
+      const d = dist(m.pos, h);
+      if (d > sensor.range || (sensor.los && !hasLos(s.map, m.pos, h))) continue;
+      const v = m.kind === "kuestenradar" ? sig.radar : m.kind === "uboot" ? sig.akustik : sig.abstrahlung;
+      risk += detectionChance(v, d, th);
+    }
+    out.set(key(h), risk);
+  }
+  return out;
+}
+
+/** Restkosten bis zum Ausgang je Feld: jedes Feld kostet 1 + Gefährdung × Gewicht (Dijkstra rückwärts). */
+function costToGo(s: GameState, risk: Map<string, number>, weight: number): Map<string, number> {
+  const best = new Map<string, number>();
+  const open: { h: Hex; c: number }[] = [];
+  for (let c = 0; c < s.map.cols; c++) {
+    const h = { c, r: 0 };
+    if (isWater(s.map, h)) {
+      best.set(key(h), 0);
+      open.push({ h, c: 0 });
+    }
+  }
+  while (open.length) {
+    open.sort((a, b) => a.c - b.c);
+    const cur = open.shift() as { h: Hex; c: number };
+    if (cur.c > (best.get(key(cur.h)) ?? Infinity)) continue;
+    const step = 1 + weight * (risk.get(key(cur.h)) ?? 0);
+    for (const n of neighbors(cur.h)) {
+      if (!isWater(s.map, n)) continue;
+      const c = cur.c + step;
+      if (c < (best.get(key(n)) ?? Infinity)) {
+        best.set(key(n), c);
+        open.push({ h: n, c });
+      }
+    }
+  }
+  return best;
+}
+
+/** Kluger: still, IR unterdrückt; wählt Fahrstufe und Ziel nach vermuteter Gefährdung (Schatten, Lage, Tempo)
+ *  und schlägt Haken, sobald eine Meldung oder Feuerleitung zu vermuten ist. */
+export const kluger: Strategy = (s, R) => {
+  const turnsLeft = R.turns - s.turn + 1;
+  // Immer still: „Begrenzt“ wurde geprüft und ist schlechter, weil die Peilstation die Kette dann bis „Verfolgen“ treibt.
+  const base: Orders = fireOrders(s, { ...defaultOrders(), emission: "still", darken: s.night, irSuppression: true });
+  if (base.fightFire) base.irSuppression = false;
+  const ed = exitDistances(s.map);
+  const th = threshold(s, R);
+  const ctg = costToGo(s, riskMap(s, { ...base, speed: "marsch" }, R), 3);
+  const alarm = alarmed(s);
+  const hadHeading = s.ship.track.length > 1;
+  const shortest = ed.get(key(s.ship.pos)) ?? 99;
+  let best: { o: Orders; score: number } | null = null;
+  for (const speed of allowedSpeeds(s.ship, R)) {
+    const options = [[], ...movePaths(s, speed, R).values()] as Hex[][];
+    for (const path of options) {
+      const end = path.length ? (path[path.length - 1] as Hex) : s.ship.pos;
+      const left = ed.get(key(end)) ?? 99;
+      if (end.r !== 0 && left > 2 * (turnsLeft - 1) + 1) continue; // sonst reicht die Zeit nicht
+      const o: Orders = { ...base, speed, path };
+      const risk = end.r === 0 ? 0 : forecast(s, o, th, R).reduce((sum, f) => sum + f.prob, 0);
+      const slack = 2 * (turnsLeft - 1) - left;
+      let score = risk * 4 + (ctg.get(key(end)) ?? 99) * 0.6 + (slack < 2 ? (2 - slack) * 2 : 0);
+      if (alarm && shortest + 3 <= 2 * (turnsLeft - 1)) {
+        const turn = courseChange(s.ship.heading, s.ship.pos, end, hadHeading);
+        if (path.length >= R.haken.minHex && turn >= R.haken.minTurnDeg) score -= 4;
+      }
+      if (!best || score < best.score) best = { o, score };
+    }
+  }
+  if (best) return best.o;
+  return rennfahrer(s, R);
+};
+
+export const STRATEGIES: Record<string, Strategy> = { Rennfahrer: rennfahrer, Vorsichtiger: vorsichtiger, Kluger: kluger };

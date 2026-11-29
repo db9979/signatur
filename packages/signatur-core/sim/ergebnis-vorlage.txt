@@ -1,0 +1,27 @@
+Signatur – Simulation, 2000 Seeds je Feld (Startwerte der Vorlage)
+Ziele (Normal): Rennfahrer < 20 %, Vorsichtiger 50–65 %, Kluger 75–85 % (Schwer 45–60 %)
+
+== Korvette ==
+Spielweise     Schwierigkeit  Erfolg   versenkt  Zeit    Ø Züge  Ø Treffer  Ø Anflüge  Ø Kette max
+Rennfahrer     leicht        100.0 %    0.0 %    0.0 %    5.6      0.00       0.00        1.21
+Rennfahrer     normal        100.0 %    0.0 %    0.0 %    5.6      0.00       0.00        1.86
+Rennfahrer     schwer         99.8 %    0.3 %    0.0 %    5.6      0.02       0.04        2.82
+Vorsichtiger   leicht        100.0 %    0.0 %    0.0 %    8.3      0.00       0.00        0.99
+Vorsichtiger   normal         99.8 %    0.3 %    0.0 %    8.2      0.01       0.01        1.81
+Vorsichtiger   schwer         97.5 %    2.5 %    0.0 %    8.2      0.12       0.18        3.02
+Kluger         leicht        100.0 %    0.0 %    0.0 %    6.1      0.00       0.00        1.00
+Kluger         normal         99.9 %    0.1 %    0.0 %    6.3      0.00       0.00        1.71
+Kluger         schwer         99.5 %    0.6 %    0.0 %    6.5      0.02       0.01        2.75
+
+== Fregatte ==
+Spielweise     Schwierigkeit  Erfolg   versenkt  Zeit    Ø Züge  Ø Treffer  Ø Anflüge  Ø Kette max
+Rennfahrer     leicht        100.0 %    0.0 %    0.0 %    5.6      0.00       0.00        1.27
+Rennfahrer     normal        100.0 %    0.0 %    0.0 %    5.6      0.01       0.01        2.17
+Rennfahrer     schwer         99.9 %    0.1 %    0.0 %    5.6      0.06       0.11        3.19
+Vorsichtiger   leicht        100.0 %    0.0 %    0.0 %    8.3      0.00       0.00        1.12
+Vorsichtiger   normal        100.0 %    0.1 %    0.0 %    8.3      0.03       0.05        2.25
+Vorsichtiger   schwer         99.3 %    0.6 %    0.1 %    8.3      0.28       0.40        3.46
+Kluger         leicht        100.0 %    0.0 %    0.0 %    6.1      0.00       0.00        1.06
+Kluger         normal        100.0 %    0.0 %    0.0 %    6.4      0.01       0.00        2.04
+Kluger         schwer         99.8 %    0.1 %    0.0 %    6.7      0.06       0.05        3.11
+

@@ -1,0 +1,18 @@
+{
+  "name": "@signatur/core",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Signatur – Spielregeln als reine Funktionen (keine Fremdpakete)",
+  "engines": { "node": ">=22.18" },
+  "exports": { ".": "./src/index.ts" },
+  "scripts": {
+    "test": "node --test \"test/**/*.test.ts\"",
+    "sim": "node sim/simulate.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2"
+  }
+}

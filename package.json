@@ -1,0 +1,16 @@
+{
+  "name": "signatur",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": { "node": ">=22.18" },
+  "workspaces": ["packages/*", "apps/*"],
+  "scripts": {
+    "test": "npm test -w @signatur/core",
+    "sim": "npm run sim -w @signatur/core",
+    "typecheck": "npm run typecheck -w @signatur/core && npm run typecheck -w @signatur/app",
+    "dev": "npm run dev -w @signatur/app",
+    "build": "npm run build -w @signatur/app",
+    "e2e": "npm run e2e -w @signatur/app"
+  }
+}
