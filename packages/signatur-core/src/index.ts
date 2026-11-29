@@ -50,3 +50,10 @@ export { applyWaffenSig, waffenRegel } from "./waffen-sig.ts";
 export * from "./waffen-gegner.ts";
 export * from "./waffen-nebenziel.ts";
 export * from "./lessons-waffen.ts";
+// 0.8.0: U-Boot gegen U-Jäger, Gemeinsam gegen die KI (VORLAGE-MEHRSPIELER 4, 5; REGELN 22)
+export * from "./partie-ujagd.ts";
+export * from "./partie-gemeinsam.ts";
+export * from "./partie-gemeinsam-ki.ts";
+export * from "./partie-gemeinsam-sicht.ts";
+export * from "./partie-nachrichten.ts";
+export { applyDatenlinkSig, DATENLINK_ABSTRAHLUNG } from "./datenlink-sig.ts";

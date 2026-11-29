@@ -4,8 +4,8 @@
 // Kern sofort (wie der Server). Abschicken mit Rückfrage. PC: Karte links groß, Katalog rechts; Handy: Karte oben,
 // Katalog als Leiste darunter, ohne Seiten-Scrollen.
 import { useMemo, useState } from "react";
-import type { Aufstellung as AufstellungT, Difficulty, Env, GameMap, Hex, JagdMittel } from "../../core.ts";
-import { KATALOG, PARTIE, RULES, aufstellungsPunkte, checkAufstellung, dist, key, katalog, mittelText, neighbors, platzFelder, same } from "../../core.ts";
+import type { Aufstellung as AufstellungT, Difficulty, Env, GameMap, Hex, JagdMittel, PartieArt } from "../../core.ts";
+import { PARTIE, katalogDer, RULES, aufstellungsPunkte, checkAufstellung, dist, key, katalog, mittelText, neighbors, platzFelder, same } from "../../core.ts";
 import { Button, Confirm, choiceLook } from "../ui.tsx";
 import { SeitenKopf } from "../seiten/Kopf.tsx";
 import { RESTHOEHE, useGroesse, useKopfHoehe } from "../layout/Geruest.tsx";
@@ -38,9 +38,11 @@ function MittelKnopf(p: { art: JagdMittel; on: boolean; count: number; left: num
   );
 }
 
-export function AufstellungSeite(p: { map: GameMap; env: Env; stufe: Difficulty; gegner: string | null; onBack: () => void; onSend: (a: AufstellungT) => Promise<void> }) {
+export function AufstellungSeite(p: { art?: PartieArt; map: GameMap; env: Env; stufe: Difficulty; gegner: string | null; onBack: () => void; onSend: (a: AufstellungT) => Promise<void> }) {
+  const partieArt = p.art ?? "jagd";
+  const KATALOG = katalogDer(partieArt);
   const [list, setList] = useState<AufstellungT>([]);
-  const [art, setArt] = useState<JagdMittel>("kuestenradar");
+  const [art, setArt] = useState<JagdMittel>(partieArt === "ujagd" ? "ujagdfregatte" : "kuestenradar");
   const [mark, setMark] = useState<Hex[]>([]); // Felder für Minenfeld/Horchkette in Arbeit
   const [sel, setSel] = useState<number | null>(null);
   const [ask, setAsk] = useState(false);
@@ -68,7 +70,7 @@ export function AufstellungSeite(p: { map: GameMap; env: Env; stufe: Difficulty;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [p.map, art, mark, list]);
   const felder = new Set(sel === null && left >= k.punkte ? allowed.map(key) : []);
-  const fehler = checkAufstellung(p.map, p.stufe, list);
+  const fehler = checkAufstellung(p.map, p.stufe, list, partieArt);
   const count = (a: JagdMittel) => list.filter((e) => e.art === a).length;
   const canAdd = count(art) < PARTIE.hoechstGleiche && left >= k.punkte;
 
@@ -188,7 +190,7 @@ export function AufstellungSeite(p: { map: GameMap; env: Env; stufe: Difficulty;
       testId="aufstellung-karte"
     />
   );
-  const kopf = <SeitenKopf back={{ label: "Partien", onClick: p.onBack }} kicker={`Aufstellung · ${p.gegner ? `gegen ${p.gegner}` : "Jäger"}`} title="Die Küste aufstellen" />;
+  const kopf = <SeitenKopf back={{ label: "Partien", onClick: p.onBack }} kicker={`Aufstellung · ${p.gegner ? `gegen ${p.gegner}` : "Jäger"}`} title={partieArt === "ujagd" ? "Die U-Jagd aufstellen" : "Die Küste aufstellen"} />;
   const dialog = (
     <Confirm
       open={ask}

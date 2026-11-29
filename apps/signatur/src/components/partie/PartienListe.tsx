@@ -1,10 +1,10 @@
-// „Meine Partien“: am Zug · wartet · Einladungen · beendet, je mit Gegner, Rolle, Zug und Frist. Dazu Neue Partie,
-// Code eingeben und die Bestenlisten „Jäger“ und „Gejagter“. Rückweg „◀ Start“.
+// „Meine Partien“: am Zug · wartet · Einladungen · beendet, je mit Art, Gegner bzw. Partner, Rolle, Zug und Frist.
+// Dazu Neue Partie, Code eingeben und die Bestenlisten je Art. Rückweg „◀ Start“.
 import { useEffect, useState } from "react";
-import type { Rolle } from "../../core.ts";
+import type { PartieArt, Rolle } from "../../core.ts";
 import { RULES } from "../../core.ts";
 import type { BestenEintrag, PartieEintrag } from "../../konto/partien.ts";
-import { ROLLEN_NAME, STUFEN_NAME, fristRest, partien } from "../../konto/partien.ts";
+import { ART_NAME, STUFEN_NAME, fristRest, mitGegen, partien, rollenName } from "../../konto/partien.ts";
 import { Field, Note } from "../konto/Feld.tsx";
 import { Button, Card, Segmented } from "../ui.tsx";
 import { SeitenKopf } from "../seiten/Kopf.tsx";
@@ -29,8 +29,10 @@ function Zeile({ p, onOpen }: { p: PartieEintrag; onOpen: () => void }) {
   return (
     <button type="button" onClick={onOpen} className={`grid min-h-11 w-full gap-0.5 rounded-lg border px-3 py-2 text-left ${p.amZug && p.status !== "beendet" ? "border-accent bg-inset" : "border-rule2 bg-card"}`} data-testid={`partie-${p.id}`}>
       <span className="flex items-baseline justify-between gap-2">
-        <span className="font-semibold">{p.gegner ? `gegen ${p.gegner}` : "Gegner offen"}</span>
-        <span className="text-xs text-ink2">{p.revancheVon ? "Revanche · " : ""}als {ROLLEN_NAME[p.rolle]}</span>
+        <span className="font-semibold">{p.gegner ? `${mitGegen(p.art)} ${p.gegner}` : p.art === "gemeinsam" ? "Partner offen" : "Gegner offen"}</span>
+        <span className="text-xs text-ink2">
+          {ART_NAME[p.art ?? "jagd"]} · {p.revancheVon ? "Revanche · " : ""}als {rollenName(p.art, p.rolle)}
+        </span>
       </span>
       <span className="flex items-baseline justify-between gap-2 text-sm text-ink2">
         <span>
@@ -57,15 +59,21 @@ function Gruppe({ titel, list, onOpen, testId }: { titel: string; list: PartieEi
 }
 
 export function Bestenlisten() {
+  const [art, setArt] = useState<PartieArt>("jagd");
   const [rolle, setRolle] = useState<Rolle>("jaeger");
   const [list, setList] = useState<BestenEintrag[] | null>(null);
   useEffect(() => {
     setList(null);
-    partien.bestenliste(rolle).then((r) => setList(r.eintraege), () => setList([]));
-  }, [rolle]);
+    partien.bestenliste(art, art === "gemeinsam" ? null : rolle).then((r) => setList(r.eintraege), () => setList([]));
+  }, [art, rolle]);
   return (
     <Card title="Bestenlisten" testId="partien-bestenliste">
-      <Segmented<Rolle> label="Rolle" value={rolle} onChange={setRolle} options={[{ value: "jaeger", label: "Jäger" }, { value: "gejagter", label: "Gejagter" }]} />
+      <Segmented<PartieArt> label="Art" value={art} onChange={setArt} compact testId="bestenliste-art" options={(["jagd", "ujagd", "gemeinsam"] as const).map((a) => ({ value: a, label: ART_NAME[a] }))} />
+      {art !== "gemeinsam" && (
+        <div className="mt-2">
+          <Segmented<Rolle> label="Rolle" value={rolle} onChange={setRolle} options={[{ value: "jaeger", label: rollenName(art, "jaeger") }, { value: "gejagter", label: rollenName(art, "gejagter") }]} />
+        </div>
+      )}
       {list === null ? (
         <p className="mt-2 text-sm text-ink2">Lädt …</p>
       ) : list.length === 0 ? (
@@ -99,7 +107,7 @@ export function PartienListe(p: { list: PartieEintrag[] | null; laufend: number;
     <div className="grid content-start gap-3">
       <Card>
         <p className="text-sm">
-          <b>Jäger gegen Gejagten:</b> Einer fährt das Schiff, der andere führt die Küste. Beide geben ihre Befehle ab, wann sie Zeit haben; ausgewertet wird, sobald beide abgegeben haben.
+          <b>Briefwechsel:</b> Jäger gegen Gejagten, U-Boot gegen U-Jäger oder gemeinsam gegen die KI. Alle geben ihre Befehle ab, wann sie Zeit haben; ausgewertet wird, sobald alle abgegeben haben.
         </p>
         <div className="mt-2 grid gap-2 sm:grid-cols-[1fr_auto]">
           <Button onClick={p.onNeu} testId="partie-neu" disabled={p.laufend >= 10}>

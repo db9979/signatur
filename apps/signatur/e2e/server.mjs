@@ -4,7 +4,9 @@
 // Wiederholung (eigene Sicht und Gegnersicht). Ab 0.6.0 zusätzlich (e2e/abgleich.mjs): Spielstand-Abgleich zwischen
 // zwei Browser-Kontexten, Spieldaten-Hinweis und -Schalter, Admin-Seite „Statistik“. Ab 0.7.0 (e2e/partie.mjs): komplette
 // Partie „Jäger gegen Gejagten“ zwischen zwei Browser-Kontexten mit Fristablauf über die Test-Hilfe (TEST_HILFEN=1),
-// Mails „Du bist dran“, Nachbesprechung und Revanche. Bilder auf Handy (375×812) und Desktop (1440×900).
+// Mails „Du bist dran“, Nachbesprechung und Revanche. Ab 0.8.0 (e2e/partie-080.mjs): je eine komplette Partie „U-Boot
+// gegen U-Jäger“ und „Gemeinsam gegen die KI“ (Datenlink, Fla-Schirm, Funk, Melden, Admin). Bilder auf Handy (375×812)
+// und Desktop (1440×900).
 //
 // Aufruf:
 //   lokal (startet den Server selbst, nach npm run build):  node apps/signatur/e2e/server.mjs [Bildordner]
@@ -18,6 +20,7 @@ import { chromium } from "playwright";
 import { fail, shot, watch } from "./hilfen.mjs";
 import { abgleichDurchlauf } from "./abgleich.mjs";
 import { partieDurchlauf } from "./partie.mjs";
+import { gemeinsamDurchlauf, ujagdDurchlauf } from "./partie-080.mjs";
 import { RULES, applyEquipment, berlinDate, dailyConfig, defaultOrders, newGame, planPath, reachable, resolveTurn, validateOrders } from "../../../packages/signatur-core/src/index.ts";
 
 const out = process.argv[2] ?? new URL("../../../.screens/server-060/", import.meta.url).pathname;
@@ -256,6 +259,8 @@ await abgleichDurchlauf({ browser, base, out, pw: PW, email: `maat${suffix}@exam
 
 // 0.7.0: komplette Partie „Jäger gegen Gejagten“ zwischen zwei Browser-Kontexten (Server mit TEST_HILFEN=1)
 await partieDurchlauf({ browser, base, data, out, pw: PW, admin, register, ctxOpts, MOBILE, DESKTOP, suffix });
+await ujagdDurchlauf({ browser, base, data, out, admin, register, ctxOpts, MOBILE, DESKTOP, suffix });
+await gemeinsamDurchlauf({ browser, base, data, out, admin, register, ctxOpts, MOBILE, DESKTOP, suffix });
 
 for (const [who, list] of [["Spieler", errors], ["Admin", adminErr]]) {
   const real = list.filter((e) => !/401|403|Failed to load resource/.test(e));

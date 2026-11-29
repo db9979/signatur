@@ -22,6 +22,7 @@ import { CoverLabels, CoverLayer, EscortMarker, SonarPings, satellitePasses } fr
 import { glyphName } from "./karte/Symbole.tsx";
 import { HEX_W, S, along, center, hexAt, hexPoints, mapSize } from "./mapGeom.ts";
 import { ReplayLayer, TruthLayer } from "./TruthLayer.tsx";
+import { PartnerLayer, type PartnerKarte } from "./karte/Partner.tsx";
 
 /** Mindestgröße eines Felds zum Antippen (Bildpunkte). Kleiner: erster Tipp vergrößert, zweiter wählt. */
 export const MIN_TAP_PX = 44;
@@ -57,6 +58,7 @@ export interface HexMapProps {
   frameClass?: string; // Rahmen um die Karte (sitzt genau um die Kartenfläche)
   cursor?: Hex | null; // Tastatur-Zielwahl: Feld unter dem Cursor
   description?: string; // Text für Bildschirmleser (Lage auf der Karte)
+  partner?: PartnerKarte | null; // 0.8.0 Gemeinsam: Schiff des Partners, Fla-Schirm
 }
 
 /** Rechteck (SVG-Einheiten) um Felder und Punkte, mit Rand. */
@@ -261,6 +263,7 @@ export function HexMap(p: HexMapProps) {
         {p.replay && <ReplayLayer state={s} view={p.replay} still={still} tap={!!p.onUnit} />}
         {p.live?.pings && <SonarPings hexes={p.live.pings} runKey={attackKey} still={still} />}
         {!p.replay && <EscortMarker state={s} />}
+        {!p.replay && p.partner && <PartnerLayer p={p.partner} still={still} />}
         {!p.replay && <EigeneWaffenLayer state={s} live={!!p.live} still={still} runKey={attackKey} />}
         <ShipMarker
           pos={shipPt}

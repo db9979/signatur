@@ -140,6 +140,7 @@ export interface Orders {
   torpedoTarget?: string | null; // eigener Torpedo auf eine eigene Ortung (Mark-ID)
   repair?: boolean; // 0.6.0: technischen Ausfall beheben (2 KP, wirkt ab dem nächsten Zug)
   waffe?: WaffenBefehl | null; // 0.7: eine Waffe je Zug (REGELN 21)
+  datenlink?: boolean; // 0.8.0 Gemeinsam: Datenlink senden (Abstrahlung +1, REGELN 22)
 }
 
 /** 0.7 Waffen (REGELN 21): Luftabwehr, Seezielflugkörper, U-Jagd (Leichttorpedo), Minen legen (U-Boot). */

@@ -1,13 +1,11 @@
 // Partien in der Datenbank: Zeilen lesen, Partiestand (wahre Lage) speichern, Teilnehmer, abgegebene Befehle.
 import type { Ctx } from "../ctx.ts";
-import type { PartieStand, Rolle } from "../core.ts";
+import type { Rolle } from "../core.ts";
 import { HttpError } from "../http.ts";
+import { stepOf, zugOf, type MatchConfig, type Stand } from "./arten.ts";
 
-export interface MatchConfig {
-  stufe: "leicht" | "normal" | "schwer";
-  schauplatz: string;
-  mission: string;
-}
+export type { MatchConfig, Stand };
+export { stepOf };
 
 export interface MatchRow {
   id: number;
@@ -58,24 +56,17 @@ export function playersOf(ctx: Ctx, id: number): PlayerRow[] {
   return ctx.db.prepare("SELECT p.*, u.name FROM match_players p JOIN users u ON u.id = p.user_id WHERE p.match_id = ? ORDER BY p.joined_at").all(id) as unknown as PlayerRow[];
 }
 
-export function stateOf(m: MatchRow): PartieStand {
+export function stateOf(m: MatchRow): Stand {
   if (!m.state) throw new HttpError(409, "Die Partie hat noch nicht begonnen.");
-  return JSON.parse(m.state) as PartieStand;
+  return JSON.parse(m.state) as Stand;
 }
 
 export function configOf(m: MatchRow): MatchConfig {
   return JSON.parse(m.config) as MatchConfig;
 }
 
-/** Schritt einer Partie: Aufstellung −2, Schiffswahl −1, sonst die Zugnummer. Dient Fristen und Erinnerungen. */
-export function stepOf(p: PartieStand): number {
-  return p.phase === "aufstellung" ? -2 : p.phase === "ausruestung" ? -1 : p.spiel.turn;
-}
-
-export function saveState(ctx: Ctx, id: number, p: PartieStand, due: number | null): void {
-  ctx.db
-    .prepare("UPDATE matches SET state = ?, phase = ?, step = ?, turn = ?, turn_due = ?, updated_at = ? WHERE id = ?")
-    .run(JSON.stringify(p), p.phase, stepOf(p), p.phase === "laufend" || p.phase === "beendet" ? p.spiel.turn : 0, due, ctx.now(), id);
+export function saveState(ctx: Ctx, id: number, p: Stand, due: number | null): void {
+  ctx.db.prepare("UPDATE matches SET state = ?, phase = ?, step = ?, turn = ?, turn_due = ?, updated_at = ? WHERE id = ?").run(JSON.stringify(p), p.phase, stepOf(p), zugOf(p), due, ctx.now(), id);
 }
 
 /** Abgegebene Befehle des laufenden Zugs (geheim bis zur Auswertung). */

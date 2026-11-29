@@ -1,11 +1,11 @@
-// Partien „Jäger gegen Gejagten“ (Briefwechsel): Liste, Partie anlegen, Einladung annehmen und je nach Phase und Rolle
-// Aufstellung (Jäger), Lagebrief und Schiffswahl (Gejagter), Zug (Jäger-Ansicht bzw. bekannte Fahrtansicht) und
-// Nachbesprechung. Der Server rechnet und liefert nur die eigene Sicht; während man wartet, fragt die Seite alle
+// Partien (Briefwechsel: Jäger gegen Gejagten, U-Boot gegen U-Jäger, Gemeinsam gegen die KI): Liste, Partie anlegen,
+// Einladung annehmen und je nach Art, Phase und Rolle Aufstellung (Jäger), Lagebrief und Schiffswahl (Gejagter bzw.
+// beide Partner), Zug (Jäger-Ansicht, bekannte Fahrtansicht, Gemeinsam mit Partner und Funk) und Nachbesprechung. Der Server rechnet und liefert nur die eigene Sicht; während man wartet, fragt die Seite alle
 // 10 Sekunden (und beim Zurückkehren ins Fenster) nach, ob der Gegner gezogen hat.
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { JaegerBefehle, Orders } from "../core.ts";
+import type { GemeinsamBefehl, JaegerBefehle, Orders } from "../core.ts";
 import type { PartieAnsicht, PartieEintrag } from "../konto/partien.ts";
-import { ROLLEN_NAME, fristRest, partien } from "../konto/partien.ts";
+import { ART_NAME, fristRest, mitGegen, partien, rollenName } from "../konto/partien.ts";
 import { Note } from "../components/konto/Feld.tsx";
 import { Button, Card, Confirm } from "../components/ui.tsx";
 import { SeitenKopf } from "../components/seiten/Kopf.tsx";
@@ -17,6 +17,8 @@ import { SchiffWahl } from "../components/partie/SchiffWahl.tsx";
 import { JaegerZug } from "../components/partie/JaegerZug.tsx";
 import { GejagterZug } from "../components/partie/GejagterZug.tsx";
 import { PartieNachbesprechung } from "../components/partie/Nachbesprechung.tsx";
+import { GemeinsamNachbesprechungSeite } from "../components/partie/NachbesprechungGemeinsam.tsx";
+import { GemeinsamZug } from "../components/partie/Gemeinsam.tsx";
 import { shareOrCopy } from "../components/start/Bereiche.tsx";
 
 export type PartienZiel = { art: "liste" } | { art: "neu" } | { art: "einladung"; code: string } | { art: "partie"; id: number };
@@ -24,10 +26,10 @@ export type PartienZiel = { art: "liste" } | { art: "neu" } | { art: "einladung"
 function Warten(p: { a: PartieAnsicht; text: string; onBack: () => void }) {
   return (
     <div className="mx-auto grid max-w-xl gap-3 p-3" data-testid="partie-warten">
-      <SeitenKopf back={{ label: "Partien", onClick: p.onBack }} kicker={`Partie gegen ${p.a.gegner ?? "?"} · ${ROLLEN_NAME[p.a.rolle]}`} title="Warte auf den Gegner" />
+      <SeitenKopf back={{ label: "Partien", onClick: p.onBack }} kicker={`Partie ${mitGegen(p.a.art)} ${p.a.gegner ?? "?"} · ${rollenName(p.a.art, p.a.rolle)}`} title={p.a.art === "gemeinsam" ? "Warte auf den Partner" : "Warte auf den Gegner"} />
       <Card>
         <p>{p.text}</p>
-        <p className="mt-1 text-sm text-ink2">{p.a.fristEnde ? `Frist des Gegners: ${fristRest(p.a.fristEnde)}.` : ""} Du bekommst „Du bist dran“, sobald du wieder handeln musst.</p>
+        <p className="mt-1 text-sm text-ink2">{p.a.fristEnde ? `Frist: ${fristRest(p.a.fristEnde)}.` : ""} Du bekommst „Du bist dran“, sobald du wieder handeln musst.</p>
       </Card>
     </div>
   );
@@ -38,12 +40,12 @@ function OffeneEinladung(p: { a: PartieAnsicht; onBack: () => void; onWithdraw: 
   const e = p.a.einladung;
   return (
     <div className="mx-auto grid max-w-xl gap-3 p-3" data-testid="partie-offen">
-      <SeitenKopf back={{ label: "Partien", onClick: p.onBack }} kicker={`Einladung · du bist ${ROLLEN_NAME[p.a.rolle]}`} title="Wartet auf Annahme" />
+      <SeitenKopf back={{ label: "Partien", onClick: p.onBack }} kicker={`Einladung · ${ART_NAME[p.a.art]} · du bist ${rollenName(p.a.art, p.a.rolle)}`} title="Wartet auf Annahme" />
       <Card>
         <p className="text-center font-mono text-3xl font-bold tracking-[0.3em]">{e?.code}</p>
         <p className="mt-1 break-all text-center text-sm text-ink2">{e?.link}</p>
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
-          <Button kind="ghost" onClick={async () => setCopied(await shareOrCopy(`Signatur – Jäger gegen Gejagten: ${e?.link} (Code ${e?.code})`))}>
+          <Button kind="ghost" onClick={async () => setCopied(await shareOrCopy(`Signatur – ${ART_NAME[p.a.art]}: ${e?.link} (Code ${e?.code})`))}>
             {copied ? "Kopiert" : "Link teilen"}
           </Button>
           <Button kind="danger" onClick={p.onWithdraw} testId="einladung-zurueckziehen">
@@ -122,7 +124,7 @@ export function PartienScreen(p: { loggedIn: boolean; teaching: boolean; initial
       <div className="mx-auto grid max-w-xl gap-3 p-3" data-testid="partien">
         <SeitenKopf back={{ label: "Start", onClick: p.onBack }} title="Partien" />
         <Card>
-          <p className="text-sm">Partien „Jäger gegen Gejagten“ laufen über den Server und brauchen ein Konto. Solo bleibt ohne Konto spielbar.</p>
+          <p className="text-sm">Partien (Jäger gegen Gejagten, U-Boot gegen U-Jäger, Gemeinsam gegen die KI) laufen über den Server und brauchen ein Konto. Solo bleibt ohne Konto spielbar.</p>
           <Button className="mt-2 w-full" onClick={p.onLogin} testId="partien-anmelden">
             Anmelden oder registrieren
           </Button>
@@ -156,7 +158,7 @@ export function PartienScreen(p: { loggedIn: boolean; teaching: boolean; initial
     <Confirm
       open={giveUp}
       title="Partie aufgeben?"
-      text="Dein Gegner gewinnt; die Partie wird mit deiner Aufgabe gewertet."
+      text={a.art === "gemeinsam" ? "Die gemeinsame Fahrt endet für beide ohne Erfolg; du bekommst keine Punkte." : "Dein Gegner gewinnt; die Partie wird mit deiner Aufgabe gewertet."}
       yes="Aufgeben"
       no="Weiterspielen"
       danger
@@ -167,6 +169,21 @@ export function PartienScreen(p: { loggedIn: boolean; teaching: boolean; initial
       onNo={() => setGiveUp(false)}
     />
   );
+  if (a.status === "beendet" && a.ende && a.art === "gemeinsam")
+    return (
+      <GemeinsamNachbesprechungSeite
+        a={a}
+        busy={busy}
+        onBack={toList}
+        onRevanche={() => void act(() => partien.revanche(a.id))}
+        onAnnehmen={(code) =>
+          void act(async () => {
+            const r = await partien.annehmen(code);
+            open(r.id);
+          })
+        }
+      />
+    );
   if (a.status === "beendet" && a.ende)
     return (
       <PartieNachbesprechung
@@ -186,15 +203,44 @@ export function PartienScreen(p: { loggedIn: boolean; teaching: boolean; initial
   if (a.status !== "laufend") return <Warten a={a} text={`Diese Partie ist ${a.status}.`} onBack={toList} />;
   if (a.phase === "aufstellung")
     return a.rolle === "jaeger" && a.aufstellung ? (
-      <AufstellungSeite map={a.aufstellung.map} env={a.aufstellung.env} stufe={a.stufe} gegner={a.gegner} onBack={toList} onSend={(list) => act(() => partien.aufstellung(a.id, list))} />
+      <AufstellungSeite art={a.aufstellung.art} map={a.aufstellung.map} env={a.aufstellung.env} stufe={a.stufe} gegner={a.gegner} onBack={toList} onSend={(list) => act(() => partien.aufstellung(a.id, list))} />
     ) : (
       <Warten a={a} text="Der Jäger stellt seine Mittel auf. Danach bekommst du den Lagebrief und wählst Schiff und Ausrüstung." onBack={toList} />
     );
+  if (a.phase === "ausruestung" && a.art === "gemeinsam")
+    return a.amZug && a.lage ? (
+      <SchiffWahl lage={a.lage} schiffe={a.schiffe} kicker={`Gemeinsam · ${rollenName(a.art, a.rolle)}`} hinweis="Die Küste führt die KI; ihre Aufstellung kennt ihr nicht, der Lagebrief kann Fehler enthalten." onBack={toList} onSend={(cls, eq) => act(() => partien.schiff(a.id, cls, eq))} />
+    ) : (
+      <Warten a={a} text="Dein Schiff steht. Dein Partner liest den Lagebrief und wählt Schiff und Ausrüstung." onBack={toList} />
+    );
   if (a.phase === "ausruestung")
     return a.rolle === "gejagter" && a.lage ? (
-      <SchiffWahl lage={a.lage} onBack={toList} onSend={(cls, eq) => act(() => partien.schiff(a.id, cls, eq))} />
+      <SchiffWahl lage={a.lage} schiffe={a.schiffe} kicker={`Partie · ${rollenName(a.art, a.rolle)}`} onBack={toList} onSend={(cls, eq) => act(() => partien.schiff(a.id, cls, eq))} />
     ) : (
       <Warten a={a} text="Der Gegner liest den Lagebrief und wählt Schiff und Ausrüstung. Deine Aufstellung steht." onBack={toList} />
+    );
+  if (a.art === "gemeinsam" && a.gemeinsam)
+    return (
+      <>
+        <GemeinsamZug
+          key={`${a.id}-${a.zug}`}
+          id={a.id}
+          sicht={a.gemeinsam}
+          nachrichten={a.nachrichten ?? []}
+          teaching={p.teaching}
+          abgegeben={a.abgegeben}
+          eigene={a.eigeneBefehle as GemeinsamBefehl | null}
+          partnerName={a.gegner}
+          frist={frist}
+          onSend={async (b) => {
+            await partien.befehle(a.id, a.zug, b);
+            await load();
+          }}
+          onBack={toList}
+          onAufgeben={() => setGiveUp(true)}
+        />
+        {confirmGiveUp}
+      </>
     );
   if (a.rolle === "jaeger" && a.jaeger)
     return (

@@ -10,7 +10,7 @@ import { briefing } from "./brief.ts";
 import { missionText } from "./mission.ts";
 import { splitUnit, startAmmo } from "./units.ts";
 import type { GameMap, GameState, Threat } from "./types.ts";
-import { JAGD_MITTEL, KATALOG, PARTIE, katalog, type JagdMittel, type Platz } from "./partie-regeln.ts";
+import { PARTIE, katalog, katalogDer, type JagdMittel, type PartieArt, type Platz } from "./partie-regeln.ts";
 
 export interface AufstellungsEintrag {
   art: JagdMittel;
@@ -54,7 +54,7 @@ export function platzFelder(m: GameMap, art: JagdMittel): Hex[] {
 }
 
 export function aufstellungsPunkte(a: Aufstellung): number {
-  return a.reduce((sum, e) => sum + (KATALOG.find((k) => k.art === e.art)?.punkte ?? 0), 0);
+  return a.reduce((sum, e) => sum + (katalog(e.art)?.punkte ?? 0), 0);
 }
 
 /** Die Felder eines Eintrags (Minenfeld/Horchkette: alle, sonst das eine). */
@@ -87,22 +87,23 @@ function connected(fs: Hex[]): boolean {
 
 /** Aufstellung prüfen (3.1): Punkte, höchstens 2 gleiche, Plätze, Mindestabstand 3 zum Start, Minen sperren nie alle
  *  Wege. Leere Liste = gültig. */
-export function checkAufstellung(m: GameMap, stufe: keyof typeof PARTIE.punkte, a: Aufstellung): AufstellungsFehler[] {
+export function checkAufstellung(m: GameMap, stufe: keyof typeof PARTIE.punkte, a: Aufstellung, art: PartieArt = "jagd"): AufstellungsFehler[] {
+  const KAT = katalogDer(art);
   const out: AufstellungsFehler[] = [];
   if (!a.length) out.push({ index: null, text: "Stell mindestens ein Mittel auf." });
   if (a.length > PARTIE.hoechstMittel) out.push({ index: null, text: `Höchstens ${PARTIE.hoechstMittel} Mittel.` });
   const budget = PARTIE.punkte[stufe];
   const used = aufstellungsPunkte(a);
   if (used > budget) out.push({ index: null, text: `${used} Punkte verplant – erlaubt sind ${budget}.` });
-  for (const art of JAGD_MITTEL) {
-    const n = a.filter((e) => e.art === art).length;
-    if (n > PARTIE.hoechstGleiche) out.push({ index: null, text: `${katalog(art).name}: höchstens ${PARTIE.hoechstGleiche}.` });
+  for (const k of KAT) {
+    const n = a.filter((e) => e.art === k.art).length;
+    if (n > PARTIE.hoechstGleiche) out.push({ index: null, text: `${k.name}: höchstens ${PARTIE.hoechstGleiche}.` });
   }
   const taken = new Map<string, number>();
   a.forEach((e, i) => {
-    const k = KATALOG.find((x) => x.art === e.art);
+    const k = KAT.find((x) => x.art === e.art);
     if (!k) {
-      out.push({ index: i, text: "Unbekanntes Mittel." });
+      out.push({ index: i, text: "Dieses Mittel gibt es in dieser Partie nicht." });
       return;
     }
     const fs = eintragFelder(e);
@@ -132,7 +133,7 @@ export function checkAufstellung(m: GameMap, stufe: keyof typeof PARTIE.punkte, 
 }
 
 /** Einheiten des Kerns aus der Aufstellung (gleiche Seiten wie im Solo: Küste, je U-Boot eine eigene, Minen). */
-export function aufstellungsEinheiten(a: Aufstellung, R: Rules): Threat[] {
+export function aufstellungsEinheiten(a: Aufstellung, R: Rules, sub = false): Threat[] {
   let ub = 0;
   return a.map((e, i) => {
     const { type, variant } = splitUnit(e.art);
@@ -145,7 +146,7 @@ export function aufstellungsEinheiten(a: Aufstellung, R: Rules): Threat[] {
       side,
       pos: { c: e.pos.c, r: e.pos.r },
       alive: true,
-      ammo: startAmmo(e.art, false, R),
+      ammo: startAmmo(e.art, sub, R),
       active: type !== "aufklaerer",
       dir: e.pos.c === 0 ? 1 : -1,
       row: e.pos.r,
@@ -158,7 +159,7 @@ export function aufstellungsEinheiten(a: Aufstellung, R: Rules): Threat[] {
 export function setzeAufstellung(base: GameState, a: Aufstellung, R: Rules): GameState {
   const s = structuredClone(base);
   const rng = { state: s.rng };
-  s.threats = aufstellungsEinheiten(a, R);
+  s.threats = aufstellungsEinheiten(a, R, s.ship.cls === "uboot");
   s.sides = makeSides(s.threats);
   const place = { cls: s.ship.cls, difficulty: s.difficulty, theater: s.theater ?? "sund", mission: s.mission ?? "durchbruch", turns: s.turns ?? R.turns };
   const brief = briefing(rng, s.map, s.threats, s.difficulty, R, { place, missionLine: missionText(s, R), extra: ["Die Küste führt ein Gegner aus Fleisch und Blut: Er kennt die Karte und stellt seine Mittel selbst auf."] });
@@ -170,23 +171,24 @@ export function setzeAufstellung(base: GameState, a: Aufstellung, R: Rules): Gam
 }
 
 const AUTO_FOLGE: JagdMittel[] = ["kuestenradar", "batterie", "schnellboot", "peilstation", "kuestenradar", "fischer", "uboot", "aufklaerer", "schnellboot", "peilstation", "fischer"];
+const AUTO_UJAGD: JagdMittel[] = ["ujagdfregatte", "ujagdheli", "aufklaerer", "kuestenradar", "ujagdfregatte", "aufklaerer", "kuestenradar"];
 
 /** Aufstellung nach Dienstvorschrift (Frist der Aufstellung verstrichen): deterministisch aus dem Seed, Mittel nahe dem
  *  Fahrwasser in der Kartenmitte, bis die Punkte verbraucht sind. */
-export function autoAufstellung(m: GameMap, stufe: keyof typeof PARTIE.punkte, seed: string): Aufstellung {
+export function autoAufstellung(m: GameMap, stufe: keyof typeof PARTIE.punkte, seed: string, art: PartieArt = "jagd"): Aufstellung {
   const rng = makeRng(`${seed}#aufstellung`);
   const out: Aufstellung = [];
   const mid = { c: Math.floor(m.cols / 2), r: Math.floor(m.rows / 2) };
-  for (const art of AUTO_FOLGE) {
-    if (aufstellungsPunkte(out) + katalog(art).punkte > PARTIE.punkte[stufe]) continue;
-    const cands = platzFelder(m, art).sort((a, b) => dist(a, mid) - dist(b, mid) || a.r - b.r || a.c - b.c);
+  for (const mittel of art === "ujagd" ? AUTO_UJAGD : AUTO_FOLGE) {
+    if (aufstellungsPunkte(out) + katalog(mittel).punkte > PARTIE.punkte[stufe]) continue;
+    const cands = platzFelder(m, mittel).sort((a, b) => dist(a, mid) - dist(b, mid) || a.r - b.r || a.c - b.c);
     const top = cands.slice(0, 6);
     for (let i = 0; i < 6 && top.length; i++) {
       const h = pick(rng, top);
       top.splice(top.indexOf(h), 1);
-      const next = [...out, { art, pos: h }];
-      if (!checkAufstellung(m, stufe, next).length) {
-        out.push({ art, pos: h });
+      const next = [...out, { art: mittel, pos: h }];
+      if (!checkAufstellung(m, stufe, next, art).length) {
+        out.push({ art: mittel, pos: h });
         break;
       }
     }

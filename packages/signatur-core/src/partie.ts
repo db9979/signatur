@@ -1,7 +1,7 @@
-// Mehrspieler „Jäger gegen Gejagten“ (VORLAGE-MEHRSPIELER 3, 6): Partiestand, Befehle des Jägers (3 Befehlspunkte),
-// gleichzeitige Auswertung über die Gegner-Schnittstelle (EnemyController) und Fristablauf. Reine Funktionen,
-// deterministisch: aus Seed, Aufstellung, Schiff, Ausrüstung und allen Befehlen lässt sich jede Partie nachrechnen.
-// Möglichkeit 3 (U-Boot gegen U-Jäger) und 4 (Gemeinsam) folgen; `art` und `rollen` sind darauf vorbereitet.
+// Mehrspieler „Jäger gegen Gejagten“ (VORLAGE-MEHRSPIELER 3, 6) und „U-Boot gegen U-Jäger“ (4): Partiestand, Befehle
+// des Jägers (3 Befehlspunkte), gleichzeitige Auswertung über die Gegner-Schnittstelle (EnemyController) und
+// Fristablauf. Reine Funktionen, deterministisch: aus Seed, Aufstellung, Schiff, Ausrüstung und allen Befehlen lässt
+// sich jede Partie nachrechnen. „Gemeinsam gegen die KI“ (5) hat einen eigenen Stand (partie-gemeinsam.ts).
 import type { Hex } from "./hex.ts";
 import { dist, neighbors, same } from "./hex.ts";
 import type { Rng } from "./rng.ts";
@@ -19,15 +19,17 @@ import { canMove } from "./enemy.ts";
 import { enemyAI } from "./enemy-ai.ts";
 import { unitKey, unitSpeed } from "./units.ts";
 import type { Difficulty, EquipKey, GameState, Message, MissionKey, Orders, ShipClass, TheaterKey } from "./types.ts";
-import { PARTIE, RICHTUNGEN, SCHEIN_VORLAGEN, partieRegelVersion, scheinText, type Richtung, type ScheinVorlage } from "./partie-regeln.ts";
+import { PARTIE, RICHTUNGEN, SCHEIN_VORLAGEN, partieRegelVersion, scheinText, type PartieArt, type Richtung, type ScheinVorlage } from "./partie-regeln.ts";
 import { checkAufstellung, setzeAufstellung, type Aufstellung } from "./partie-aufstellung.ts";
+import { bojenPflege, checkUjagdBefehle, haltungHaltenUBoot, type UjagdBefehle } from "./partie-ujagd.ts";
 
-export type PartieArt = "jagd"; // 0.8.0: "ujagd" (U-Boot gegen U-Jäger), "gemeinsam"
-export type Rolle = "jaeger" | "gejagter"; // 0.8.0: "partner"
+export type { PartieArt };
+/** Rollen: Jäger/Gejagter (jagd, ujagd), Geleitschutz/Partner (gemeinsam). */
+export type Rolle = "jaeger" | "gejagter" | "geleitschutz" | "partner";
 export type PartiePhase = "aufstellung" | "ausruestung" | "laufend" | "beendet";
 
-export interface JaegerBefehle {
-  bewegen: Record<string, Hex>; // Schnellboot/U-Boot: Zielfeld (1 BP je Einheit)
+export interface JaegerBefehle extends UjagdBefehle {
+  bewegen: Record<string, Hex>; // Schnellboot/U-Boot bzw. U-Jagd-Fregatte/Hubschrauber (Tauchpunkt): Zielfeld (1 BP je Einheit)
   kurs: Record<string, Hex>; // Seefernaufklärer: Kurs auf ein Feld, gilt bis zum nächsten Kurs (1 BP)
   schweigen: string[]; // Einheiten mit abgeschalteten Sensoren in diesem Zug (0 BP)
   feuer: string[]; // Seiten mit Feuerbefehl (nur bei Kette ≥ 4, 1 BP je Seite)
@@ -53,11 +55,12 @@ export interface PartieOptionen {
   stufe: Difficulty;
   schauplatz: TheaterKey;
   mission?: MissionKey;
+  art?: "jagd" | "ujagd"; // fehlt: jagd (0.7)
 }
 
 export interface PartieStand {
   v: 1;
-  art: PartieArt;
+  art: "jagd" | "ujagd";
   regel: number; // Regelversion (RULES.version · 1000 + PARTIE.version)
   optionen: PartieOptionen;
   phase: PartiePhase;
@@ -70,24 +73,35 @@ export interface PartieStand {
   ende: PartieEnde | null;
 }
 
+/** Erlaubte Schauplätze, Missionen und Schiffe je Partie-Art. */
+export function partieAuswahl(art: "jagd" | "ujagd", schauplatz?: TheaterKey): { schauplaetze: TheaterKey[]; missionen: MissionKey[]; schiffe: ShipClass[] } {
+  if (art === "ujagd") {
+    const U = PARTIE.ujagd;
+    return { schauplaetze: [...U.schauplaetze], missionen: [...(schauplatz === "offen" ? U.missionenOffen : U.missionen)], schiffe: [...U.schiffe] };
+  }
+  return { schauplaetze: [...PARTIE.schauplaetze], missionen: [...PARTIE.missionen], schiffe: [...PARTIE.schiffe] };
+}
+
 /** Neue Partie: Karte, Wetter und Ziel aus dem Seed; die Mittel stellt der Jäger auf. */
 export function neuePartie(o: PartieOptionen, R: Rules = RULES): PartieStand {
-  if (!PARTIE.schauplaetze.includes(o.schauplatz)) throw new Error("Schauplatz ist für Partien nicht vorgesehen.");
-  const mission = o.mission ?? "durchbruch";
-  if (!PARTIE.missionen.includes(mission)) throw new Error("Mission ist für Partien nicht vorgesehen.");
-  const s = newScenario({ seed: o.seed, difficulty: o.stufe, shipClass: "korvette", theater: o.schauplatz, mission }, R);
+  const art = o.art ?? "jagd";
+  const wahl = partieAuswahl(art, o.schauplatz);
+  if (!wahl.schauplaetze.includes(o.schauplatz)) throw new Error("Schauplatz ist für Partien nicht vorgesehen.");
+  const mission = o.mission ?? (wahl.missionen[0] as MissionKey);
+  if (!wahl.missionen.includes(mission)) throw new Error("Mission ist für Partien nicht vorgesehen.");
+  const s = newScenario({ seed: o.seed, difficulty: o.stufe, shipClass: art === "ujagd" ? "uboot" : "korvette", theater: o.schauplatz, mission }, R);
   s.threats = [];
   s.sides = [];
   s.brief = [];
   s.briefErrors = [];
   s.marks = s.marks.filter((m) => m.source === "ziel");
-  return { v: 1, art: "jagd", regel: partieRegelVersion(R.version), optionen: { ...o, mission }, phase: "aufstellung", aufstellung: null, schiff: null, spiel: s, kurse: {}, zuege: [], schein: [], ende: null };
+  return { v: 1, art, regel: partieRegelVersion(R.version), optionen: { ...o, mission }, phase: "aufstellung", aufstellung: null, schiff: null, spiel: s, kurse: {}, zuege: [], schein: [], ende: null };
 }
 
 /** Aufstellung übernehmen (Jäger). Wirft bei Fehlern. */
 export function stelleAuf(p: PartieStand, a: Aufstellung, R: Rules = RULES): PartieStand {
   if (p.phase !== "aufstellung") throw new Error("Die Aufstellung ist schon abgeschlossen.");
-  const err = checkAufstellung(p.spiel.map, p.optionen.stufe, a);
+  const err = checkAufstellung(p.spiel.map, p.optionen.stufe, a, p.art);
   if (err.length) throw new Error((err[0] as { text: string }).text);
   return { ...structuredClone(p), phase: "ausruestung", aufstellung: structuredClone(a), spiel: setzeAufstellung(p.spiel, a, R) };
 }
@@ -95,11 +109,11 @@ export function stelleAuf(p: PartieStand, a: Aufstellung, R: Rules = RULES): Par
 /** Schiff und Ausrüstung wählen (Gejagter, nach dem Lagebrief). Danach läuft die Partie. */
 export function waehleSchiff(p: PartieStand, cls: ShipClass, ausruestung: EquipKey[], R: Rules = RULES): PartieStand {
   if (p.phase !== "ausruestung") throw new Error("Schiffswahl ist gerade nicht möglich.");
-  if (!PARTIE.schiffe.includes(cls)) throw new Error("Dieses Schiff ist für Partien nicht vorgesehen.");
+  if (!partieAuswahl(p.art).schiffe.includes(cls)) throw new Error("Dieses Schiff ist für diese Partie nicht vorgesehen.");
   const s = structuredClone(p.spiel);
   s.ship = newShip(cls, s.map.start, R);
   const spiel = applyEquipment(s, ausruestung, R);
-  spiel.messages = [...spiel.messages, { turn: 0, level: "info", text: "Partie: Die Küste führt ein menschlicher Jäger. Seine Befehle und deine werden gleichzeitig ausgewertet." }];
+  spiel.messages = [...spiel.messages, { turn: 0, level: "info", text: p.art === "ujagd" ? "Partie: Die U-Jagd führt ein menschlicher Jäger. Seine Befehle und deine werden gleichzeitig ausgewertet." : "Partie: Die Küste führt ein menschlicher Jäger. Seine Befehle und deine werden gleichzeitig ausgewertet." }];
   return { ...structuredClone(p), phase: "laufend", schiff: { cls, ausruestung: [...spiel.ship.equipment] }, spiel };
 }
 
@@ -107,10 +121,15 @@ export function leereBefehle(): JaegerBefehle {
   return { bewegen: {}, kurs: {}, schweigen: [], feuer: [], schein: null };
 }
 
+/** Bewegliche Mittel je Partie-Art (1 BP je Befehl). */
+function bewegbar(art: "jagd" | "ujagd"): string[] {
+  return art === "ujagd" ? [...PARTIE.ujagd.bewegbar] : ["schnellboot", "uboot"];
+}
+
 /** Befehlspunkte einer Befehlsliste. */
 export function befehlsPunkte(b: JaegerBefehle): number {
   const K = PARTIE.kosten;
-  return Object.keys(b.bewegen).length * K.bewegen + Object.keys(b.kurs).length * K.kurs + b.feuer.length * K.feuer + (b.schein ? K.schein : 0) + b.schweigen.length * K.sensor;
+  return Object.keys(b.bewegen).length * K.bewegen + Object.keys(b.kurs).length * K.kurs + b.feuer.length * K.feuer + (b.schein ? K.schein : 0) + b.schweigen.length * K.sensor + Object.keys(b.bojen ?? {}).length * K.bojen;
 }
 
 /** Befehle des Jägers prüfen (Server prüft jeden Befehl). null = gültig. */
@@ -123,10 +142,15 @@ export function checkJaegerBefehle(p: PartieStand, b: JaegerBefehle, R: Rules = 
     const t = s.threats.find((x) => x.id === id);
     if (!t || !t.alive) return "Diese Einheit gibt es nicht (mehr).";
     const k = unitKey(t);
-    if (k !== "schnellboot" && k !== "uboot") return "Bewegen lassen sich nur Schnellboote und U-Boote.";
+    if (!bewegbar(p.art).includes(k)) return p.art === "ujagd" ? "Bewegen lassen sich nur U-Jagd-Fregatte und Hubschrauber." : "Bewegen lassen sich nur Schnellboote und U-Boote.";
+    if (k === "ujagdheli" && !t.active && s.turn < R.units.ujagdheli.fromTurn) return `Der Hubschrauber startet erst ab Zug ${R.units.ujagdheli.fromTurn}.`;
     if (same(t.pos, to)) return "Die Einheit steht schon dort.";
-    if (!canMove(t, to, s.map, unitSpeed(t, open, R))) return `${k === "uboot" ? "Das U-Boot" : "Das Schnellboot"} kommt nicht bis ${to.c},${to.r}.`;
+    if (!canMove(t, to, s.map, unitSpeed(t, open, R))) return `${k === "uboot" ? "Das U-Boot" : k === "ujagdheli" ? "Der Hubschrauber" : k === "ujagdfregatte" ? "Die Fregatte" : "Das Schnellboot"} kommt nicht bis ${to.c},${to.r}.`;
   }
+  if (p.art !== "ujagd" && ((b.aktiv ?? []).length || Object.keys(b.bojen ?? {}).length)) return "Aktives Sonar und Bojen gibt es nur gegen das U-Boot.";
+  const ue = checkUjagdBefehle(s, b);
+  if (ue) return ue;
+  for (const id of Object.keys(b.bojen ?? {})) if (b.kurs[id]) return "Ein Aufklärer wirft Bojen oder fliegt Kurs – nicht beides.";
   for (const [id, to] of Object.entries(b.kurs)) {
     const t = s.threats.find((x) => x.id === id);
     if (!t || !t.alive || unitKey(t) !== "aufklaerer") return "Einen Kurs bekommen nur Seefernaufklärer.";
@@ -166,11 +190,12 @@ function streife(u: { pos: Hex; dir: number; row: number; speed: number }, cols:
  *  Kurs fliegen Streife. Der Kern prüft alles noch einmal (applyEnemyOrders). */
 export function jaegerSteuerung(b: JaegerBefehle, kurse: Record<string, Hex>): EnemyController {
   return (v, rng: Rng, R: Rules): EnemyOrders => {
-    const out: EnemyOrders = { moves: {}, activeSonar: [], holdFire: [], sensorsOff: [...b.schweigen], notes: {} };
+    const out: EnemyOrders = { moves: {}, activeSonar: [...(b.aktiv ?? [])], holdFire: [], sensorsOff: [...b.schweigen], notes: {} };
     for (const u of v.units) {
       if (!u.alive || !u.active || u.speed <= 0) continue;
       const k = u.variant ?? u.type;
-      if ((k === "schnellboot" || k === "uboot") && b.bewegen[u.id]) out.moves[u.id] = b.bewegen[u.id] as Hex;
+      if ((k === "schnellboot" || k === "uboot" || k === "ujagdfregatte" || k === "ujagdheli") && b.bewegen[u.id]) out.moves[u.id] = b.bewegen[u.id] as Hex;
+      else if (k === "aufklaerer" && b.bojen?.[u.id]) out.moves[u.id] = b.bojen[u.id] as Hex;
       else if (k === "aufklaerer") {
         const goal = kurse[u.id];
         if (goal) {
@@ -192,9 +217,10 @@ export function jaegerSteuerung(b: JaegerBefehle, kurse: Record<string, Hex>): E
 
 /** Frist abgelaufen (Gejagter): gleiche Haltung, keine Bewegung, keine einmaligen Maßnahmen. */
 export function haltungHalten(s: GameState, R: Rules = RULES): Orders {
+  if (s.ship.cls === "uboot") return haltungHaltenUBoot(s, R);
   const last = s.log[s.log.length - 1]?.orders;
   const base: Orders = last
-    ? { ...last, path: [], fightFire: false, gunTarget: null, heli: false, torpedoTarget: null, snorkel: false, repair: false }
+    ? { ...last, path: [], fightFire: false, gunTarget: null, heli: false, torpedoTarget: null, snorkel: false, repair: false, waffe: null }
     : { ...defaultOrders(), path: [] };
   const o = fitOrders(s, base);
   if (!validateOrders(s, o, R)) return o;
@@ -228,6 +254,7 @@ export function zugAuswerten(p: PartieStand, gejagt: Orders | null, jaeger: Jaeg
   }
   const kurse = { ...p.kurse, ...(jaeger?.kurs ?? {}) };
   const input = structuredClone(s0);
+  if (p.art === "ujagd") bojenPflege(input, jaeger, s0.turn);
   if (jaeger) for (const side of input.sides) if (!jaeger.feuer.includes(side.id)) side.noLaunch = true;
   const next = resolveTurn(input, orders, R, jaeger ? jaegerSteuerung(jaeger, kurse) : enemyAI);
   for (const side of next.sides) delete side.noLaunch;
@@ -252,6 +279,7 @@ export function zugAuswerten(p: PartieStand, gejagt: Orders | null, jaeger: Jaeg
 
 /** Aufgabe (3 verpasste Züge oder freiwillig): der andere gewinnt. */
 export function aufgeben(p: PartieStand, rolle: Rolle): PartieStand {
+  if (rolle !== "jaeger" && rolle !== "gejagter") throw new Error("Rolle gehört nicht zu dieser Partie.");
   if (p.phase === "beendet") return p;
   return { ...p, phase: "beendet", ende: { sieger: rolle === "jaeger" ? "gejagter" : "jaeger", grund: "aufgabe", aufgegeben: rolle } };
 }
