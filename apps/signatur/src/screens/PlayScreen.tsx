@@ -3,8 +3,8 @@
 // und FahrtPC.tsx (PC dreispaltig, Tablet zweispaltig). Nie Seiten-Scrollen während der Fahrt; Tastatur: Ziel mit
 // Pfeiltasten und Leertaste, Kürzel (siehe Kuerzel.tsx). Klangkulisse folgt der Haltung (audio/klang.ts).
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import type { GameState, Hex, Orders } from "../core.ts";
-import { RULES, allowedSpeeds, aspectFor, batteryAfter, bearing, envOf, fitOrders, fmtBearing, key, knownEvents, movePaths, resolveTurn, threshold, validateOrders } from "../core.ts";
+import type { GameState, Hex, Orders, WaffenArt } from "../core.ts";
+import { RULES, WAFFEN_NAMEN, waffenZiele, allowedSpeeds, aspectFor, batteryAfter, bearing, envOf, fitOrders, fmtBearing, key, knownEvents, movePaths, resolveTurn, threshold, validateOrders } from "../core.ts";
 import { cue, radioChatter, setScene } from "../audio/klang.ts";
 import { lastAttacks } from "../lage/angriff.ts";
 import type { Help, Highlight, Warning } from "../lage/hilfe.ts";
@@ -18,6 +18,7 @@ import { MarkLegend, visibleMarks } from "../components/karte/Marken.tsx";
 import { HEX_W, along, center } from "../components/mapGeom.ts";
 import { MessageLog } from "../components/MessageLog.tsx";
 import { Measures, RefBearing, SpeedEmission } from "../components/PostureControls.tsx";
+import { waffenPatch } from "../components/fahrt/Waffen.tsx";
 import { depthOk, normalizeSub } from "../components/fahrt/UBoot.tsx";
 import { SignatureBar } from "../components/SignatureBar.tsx";
 import { RiskPill, RiskPreview } from "../components/fahrt/Risiko.tsx";
@@ -81,6 +82,7 @@ export function PlayScreen(props: {
   const [cursor, setCursor] = useState<Hex | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [selMark, setSelMark] = useState<string | null>(null);
+  const [zielwahl, setZielwahl] = useState<WaffenArt | null>(null); // Waffe wartet auf eine angetippte Marke
   const [hl, setHl] = useState<Highlight | null>(null);
   const [sheetLocal, setSheetLocal] = useState(false);
   const [tab, setTab] = useState<SheetTab>("massnahmen");
@@ -191,6 +193,14 @@ export function PlayScreen(props: {
   const onMark = (id: string) => {
     const m = marks.find((x) => x.id === id);
     if (!m) return;
+    // Zielwahl einer Waffe: gültige Marke antippen setzt das Ziel (und öffnet am Handy wieder die Maßnahmen)
+    if (zielwahl && waffenZiele(s, zielwahl, RULES).some((x) => x.id === id)) {
+      set(waffenPatch(zielwahl, id));
+      setZielwahl(null);
+      setSelMark(id);
+      if (!desktop) openSheet("massnahmen");
+      return;
+    }
     if (selMark === id && paths.has(key(m.pos))) return onHex(m.pos);
     setSelMark(id);
     set({ refBearing: bearing(s.ship.pos, m.pos) });
@@ -225,14 +235,17 @@ export function PlayScreen(props: {
     setSelMark(null);
     setSheet(false);
     setPop(null);
-    props.onOrders({ ...orders, path: [], fightFire: false, gunTarget: null, heli: false, jam: false, torpedoTarget: null, snorkel: false, repair: false });
+    setZielwahl(null);
+    props.onOrders({ ...orders, path: [], fightFire: false, gunTarget: null, heli: false, jam: false, torpedoTarget: null, snorkel: false, repair: false, waffe: null });
     props.onResolved(next);
   };
   const goLabel = path.length ? `Zug ${s.turn} ausführen` : `Liegen bleiben · Zug ${s.turn}`;
   const howTo = finger
     ? "Ziel antippen (umrandet markiert). Zwei Finger zoomen, Doppeltippen zeigt alles. Marke antippen = Bezugspeilung."
     : "Ziel anklicken (umrandete Felder) oder mit Pfeiltasten wählen und Leertaste. Mausrad zoomt. Marke anklicken = Bezugspeilung. Ohne Ziel bleibt das Schiff liegen.";
-  const hintText = waitEscort
+  const hintText = zielwahl
+    ? `Ziel für ${WAFFEN_NAMEN[zielwahl]} antippen: eine eigene Ortung in Reichweite (Esc bricht ab).`
+    : waitEscort
     ? "Am Ziel: Du wartest auf den Versorger. Haltung einstellen, dann Zug ausführen."
     : hintsOn
       ? path.length
@@ -289,6 +302,7 @@ export function PlayScreen(props: {
       },
       go,
       escape: () => {
+        setZielwahl(null);
         setDest(null);
         setCursor(null);
         setSelMark(null);
@@ -340,7 +354,18 @@ export function PlayScreen(props: {
     </div>
   );
   const bearingBlock = !sub || (orders.depth ?? s.ship.depth) === "aufgetaucht" ? <RefBearing orders={orders} aspect={aspect} set={set} /> : null;
-  const measures = <Measures state={s} orders={orders} set={set} />;
+  const measures = (
+    <Measures
+      state={s}
+      orders={orders}
+      set={set}
+      zielwahl={zielwahl}
+      onZielwahl={(art) => {
+        setZielwahl(art);
+        if (art && !desktop) setSheet(false);
+      }}
+    />
+  );
   const evRunning = knownEvents(s).filter((e) => e.stand === "laeuft");
   const eventBadge = evRunning.length ? (evRunning[0]?.art === "notruf" ? "Notruf" : evRunning[0]?.art === "nebenziel" ? "Nebenziel" : evRunning[0]?.art === "ausfall" ? "Ausfall" : "Befehl") : null;
 

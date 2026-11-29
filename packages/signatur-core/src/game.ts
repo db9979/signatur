@@ -34,6 +34,8 @@ import { threatName } from "./units.ts";
 import { planEvents } from "./events-plan.ts";
 import { announceAtStart, eventsAfterMove, eventsEndOfTurn } from "./events.ts";
 import { orderMessage } from "./order.ts";
+import { fireWaffe, validateWaffe } from "./waffen.ts";
+import { eigeneMinen, ersatzStarten, positionen } from "./waffen-gegner.ts";
 import type { AttackRecord, ContactRecord, Depth, Difficulty, GameMode, GameState, Message, MissionKey, Orders, ShipClass, TheaterKey, TurnRecord } from "./types.ts";
 
 export interface NewGameOptions {
@@ -184,7 +186,7 @@ export function validateOrders(s: GameState, o: Orders, R: Rules = RULES): strin
   if (o.jam && !hasEquip(s.ship, "stoer")) return "Stören braucht den Störsender.";
   if (o.heli && (!hasEquip(s.ship, "heli") || s.ship.heliUsed)) return "Kein Bordhubschrauber mehr verfügbar.";
   if (o.gunTarget && !gunTargets(s, R).some((m) => m.id === o.gunTarget)) return "Kein Ziel für das Bordgeschütz in Reichweite.";
-  return null;
+  return validateWaffe(s, o, R);
 }
 
 function contactEvent(c: ContactRecord): string {
@@ -272,6 +274,13 @@ export function resolveTurn(input: GameState, orders: Orders, R: Rules = RULES, 
     }
     revealTo(s, from, turn, R, { sub, depth });
   }
+  const wf = o.waffe ? fireWaffe(rng, s, o, R, { sub, depth }) : null;
+  if (wf) {
+    record.attacks.push(wf.attack);
+    record.waffen = [wf.record];
+    events.push(...wf.attack.lines);
+    messages.push(...wf.messages);
+  }
   const heliMarks = o.heli ? launchHeli(s, R) : null;
   if (heliMarks) {
     events.push(...heliMarks.messages.map((m) => m.text));
@@ -327,9 +336,18 @@ export function resolveTurn(input: GameState, orders: Orders, R: Rules = RULES, 
 
   // Gegenseite entscheidet (nur mit gegnerischem Wissen), Deckung zieht, Versorger folgt.
   if (s.cover) s.cover = moveCover(s.cover, s.map);
+  ersatzStarten(s, R);
   prepareEnemies(s, R);
+  const before = positionen(s);
   const eo = enemy(enemyView(s, R), rng, R);
   applyEnemyOrders(s, eo, R);
+  const em0 = eigeneMinen(rng, s, before, R, { sub, depth });
+  if (em0.records.length) {
+    record.waffen = [...(record.waffen ?? []), ...em0.records];
+    record.attacks.push(...em0.attacks);
+    events.push(...em0.attacks.flatMap((a) => a.lines));
+    messages.push(...em0.messages);
+  }
   record.enemy = { activeSonar: [...eo.activeSonar], holdFire: [...eo.holdFire], sensorsOff: [...eo.sensorsOff] };
   for (const id of eo.activeSonar) {
     const t = s.threats.find((x) => x.id === id);

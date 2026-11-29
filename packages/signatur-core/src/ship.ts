@@ -4,6 +4,7 @@ import { angleDiff, bearing } from "./hex.ts";
 import type { Rules } from "./rules.ts";
 import type { Aspect, Env, Orders, ShipClass, ShipState, SigKey, Sigs, Speed } from "./types.ts";
 import { subSignatureParts } from "./sub.ts";
+import { applyWaffenSig, waffenRegel } from "./waffen-sig.ts";
 
 export const SIG_KEYS: SigKey[] = ["radar", "ir", "akustik", "magnetik", "sicht", "abstrahlung"];
 
@@ -54,6 +55,12 @@ export function clampSig(v: number, R: Rules): number {
 
 /** Signaturen ohne Lage (die hängt vom Sensor ab): Klasse, Ausrüstung, Haltung, Feuer, Umwelt. */
 export function signatureParts(ship: ShipState, o: Orders, env: Env, R: Rules): Record<SigKey, SigPart> {
+  const parts = shipParts(ship, o, env, R);
+  applyWaffenSig(parts, o, R); // 0.7: Abschuss verrät (REGELN 21)
+  return parts;
+}
+
+function shipParts(ship: ShipState, o: Orders, env: Env, R: Rules): Record<SigKey, SigPart> {
   if (ship.cls === "uboot") return subSignatureParts(ship, o, env, R);
   const c = R.classes[ship.cls];
   const sm = R.speedMods[o.speed];
@@ -175,7 +182,8 @@ export function kpCost(o: Orders, R: Rules): number {
     (o.gunTarget ? R.gun.kp : 0) +
     (o.snorkel ? R.sub.snorkel.kp : 0) +
     (o.torpedoTarget ? R.sub.torpedo.kp : 0) +
-    (o.repair ? R.ereignisse.ausfall.repairKp : 0)
+    (o.repair ? R.ereignisse.ausfall.repairKp : 0) +
+    (o.waffe ? waffenRegel(o.waffe.art, R).kp : 0)
   );
 }
 

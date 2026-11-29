@@ -63,7 +63,11 @@ export type EquipKey =
   | "ubGtk"
   | "ubTorpedo"
   | "ubSchnorchel"
-  | "ubAntenne";
+  | "ubAntenne"
+  // 0.7 Waffen (REGELN 21)
+  | "seeziel" // Seezielflugkörper (Korvette, Fregatte)
+  | "ujagd" // Leichttorpedos zur U-Jagd (Korvette: ermöglicht sie, Fregatte: mehr Vorrat)
+  | "ubMinen"; // Minen zum Legen (U-Boot)
 /** „durchbruch“ = Auftrag erfüllt (jede Mission); „verloren“ = Versorger gesunken (Geleit). */
 export type Status = "laufend" | "durchbruch" | "versenkt" | "zeit" | "verloren";
 export type Aspect = "bug" | "schraeg" | "breit";
@@ -135,6 +139,39 @@ export interface Orders {
   snorkel?: boolean; // Schnorcheln (Sehrohrtiefe, 1 KP)
   torpedoTarget?: string | null; // eigener Torpedo auf eine eigene Ortung (Mark-ID)
   repair?: boolean; // 0.6.0: technischen Ausfall beheben (2 KP, wirkt ab dem nächsten Zug)
+  waffe?: WaffenBefehl | null; // 0.7: eine Waffe je Zug (REGELN 21)
+}
+
+/** 0.7 Waffen (REGELN 21): Luftabwehr, Seezielflugkörper, U-Jagd (Leichttorpedo), Minen legen (U-Boot). */
+export type WaffenArt = "fla" | "seeziel" | "ujagd" | "mine";
+
+/** Waffenbefehl: `ziel` ist die Mark-ID einer eigenen Ortung (Minen: kein Ziel, gelegt wird auf dem eigenen Feld). */
+export interface WaffenBefehl {
+  art: WaffenArt;
+  ziel?: string | null;
+}
+
+/** Ein Waffeneinsatz im Fahrtprotokoll (wahre Lage; Nachbesprechung). `detonation`: eigene Mine zündete unter einem Gegner. */
+export interface WaffenRecord {
+  art: WaffenArt;
+  zug: number;
+  at: Hex; // eigener Ort beim Einsatz bzw. Ort der Mine
+  ziel?: string; // Bedrohungs-ID
+  zielName?: string;
+  treffer: boolean;
+  chance: number; // Trefferchance (0–1); Minen legen: 1
+  sig: { sig: SigKey; delta: number }[]; // Aufschlag in diesem Zug
+  kette: { side: string; vorher: number; nachher: number }; // Verrat (vor den Entdeckungswürfen)
+  bruch?: "melden" | "zuweisen" | "uboot"; // gebrochenes Kettenglied
+  detonation?: boolean;
+}
+
+/** Eigene Mine (U-Boot): dem Spieler bekannt. */
+export interface EigeneMine {
+  id: string;
+  pos: Hex;
+  zug: number;
+  scharf: boolean;
 }
 
 /** Umwelt eines Zugs (Vorlage Abschnitt 4). */
@@ -176,6 +213,10 @@ export interface ShipState {
   batteryMax?: number;
   torpedoes?: number;
   noiseDecoys?: number; // Geräuschtäuschkörper
+  // 0.7 Waffen (fehlt: Vorrat aus Klasse und Ausrüstung, siehe waffenVorrat)
+  seeziel?: number;
+  ujagd?: number;
+  minen?: number;
   ausfall?: Ausfall; // 0.6.0: technischer Ausfall (Ereignis)
 }
 
@@ -262,7 +303,7 @@ export interface SideView {
 export interface AttackRecord {
   turn: number;
   by: string;
-  kind: "flugkoerper" | "torpedo" | "mine" | "geschuetz";
+  kind: "flugkoerper" | "torpedo" | "mine" | "geschuetz" | "fla" | "seeziel" | "ujagd" | "minenlegen" | "eigene_mine"; // 0.7: eigene Waffen (by „spieler“)
   target?: "schiff" | "versorger" | string; // Stufe 3: Ziel (Versorger oder beim eigenen Torpedo die Bedrohungs-ID)
   detail?: AttackDetail; // Stufe 3: strukturiert zusätzlich zu lines
   count: number;
@@ -303,6 +344,7 @@ export interface TurnRecord {
   battery?: number; // U-Boot: Batterie nach dem Zug
   escort?: { pos: Hex; hull: number } | null; // Geleit
   enemy?: EnemyOrdersRecord; // was die Gegenseite befohlen hat
+  waffen?: WaffenRecord[]; // 0.7: eigene Waffeneinsätze und Detonationen eigener Minen
 }
 
 /** Kurzfassung der Gegnerbefehle für die Nachbesprechung. */
@@ -341,6 +383,9 @@ export type PlayerEventKind =
   | "ereignis" // 0.6.0: Verstärkung (Warnpeilung), Notruf, technischer Ausfall, Reparatur, Wetterwarnung
   | "kettensprung" // 0.6.0: eine Kette sprang um 2 oder mehr (kette = neuer Stand, quelle = Sensoren); kein Deckel wie „kette“
   | "tastet" // 0.6.0: ESM hört einen Sender, der dich in diesem Zug nicht erfasst hat (Hinweis, keine Gefahr)
+  | "verrat" // 0.7: eigener Waffeneinsatz verrät den Ort (kette = neuer Stand der Küste, quelle = Waffe)
+  | "mine_gelegt" // 0.7: eigene Mine gelegt (hex)
+  | "mine_detoniert" // 0.7: eigene Mine zündete unter einem Gegner (hex = Ort der Mine)
   | "nebenziel"; // 0.6.0: Nebenziel angekündigt, erfüllt (ok true) oder verfehlt (ok false); auch Notruf-Bergung
 
 export interface PlayerEvent {
@@ -354,11 +399,12 @@ export interface PlayerEvent {
   ok?: boolean; // Ausgang (Abwehr gelungen, Treffer …)
   ereignis?: EreignisArt; // 0.6.0: zu welchem Ereignis die Meldung gehört
   ereignisId?: string; // 0.6.0: Ereignis-ID (GameState.ereignisse)
+  waffe?: WaffenArt; // 0.7: zu welcher eigenen Waffe die Meldung gehört
 }
 
 /** 0.6.0: Ereignisse einer Fahrt (REGELN 16). */
 export type EreignisArt = "neuer_befehl" | "nebenziel" | "verstaerkung" | "notruf" | "ausfall" | "wetter";
-export type NebenzielArt = "aufklaeren" | "fischer" | "funkstille";
+export type NebenzielArt = "aufklaeren" | "fischer" | "funkstille" | "sperren"; // 0.7: „sperren“ = Engpass mit Mine sperren
 
 /** Ein Ereignis. Bis zur Ankündigung (`bekannt`) ist es wahre Lage und darf nicht gezeigt werden (knownEvents). */
 export interface Ereignis {
@@ -438,4 +484,8 @@ export interface GameState {
   feldzug?: string; // Etappe eines Feldzugs (dessen Seed)
   intro?: boolean; // Einführung: zählt als erste Fahrt der Laufbahn, nicht für Auszeichnungen und Statistik
   ereignisse?: Ereignis[]; // Ereignisse der Fahrt (nur mit Option „ereignisse“); Spielersicht: knownEvents()
+  // 0.7 Waffen (optional):
+  eigeneMinen?: EigeneMine[]; // eigene Minen (Spielerwissen)
+  ersatz?: { id: string; unit: UnitKey; zug: number; side: string; home?: string; row: number }[]; // wahre Lage: Ersatz für abgeschossene Aufklärer
+  verluste?: { id: string; unit: UnitKey; zug: number; pos: Hex; durch: WaffenArt }[]; // durch eigene Waffen verlorene Einheiten (Gegnerwissen)
 }

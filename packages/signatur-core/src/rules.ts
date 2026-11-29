@@ -4,6 +4,7 @@
 
 import { STUFE3 } from "./rules3.ts";
 import { STUFE6 } from "./rules6.ts";
+import { WAFFEN } from "./rules-waffen.ts";
 
 export const RULES = {
   version: 3, // Stufe 3: Missionen, Schauplätze, U-Boot (alte Spielstände werden verworfen)
@@ -75,6 +76,10 @@ export const RULES = {
       ubTorpedo: { name: "Zusätzliche Torpedos", cost: 1, text: "+3 Torpedos" },
       ubSchnorchel: { name: "Radararmer Schnorchel", cost: 2, text: "Schnorcheln ohne Radar- und IR-Aufschlag" },
       ubAntenne: { name: "Schleppantenne", cost: 2, text: "eigenes Sonar +2 Hex" },
+      // 0.7 Waffen (REGELN 21)
+      seeziel: { name: "Seezielflugkörper", cost: 3, text: "2 Seezielflugkörper gegen Schiffe bis 6 Hex (2 KP, sehr laut)" },
+      ujagd: { name: "Leichttorpedos (U-Jagd)", cost: 2, text: "+2 Leichttorpedos gegen geortete U-Boote bis 3 Hex (Korvette: erst damit)" },
+      ubMinen: { name: "Minen", cost: 2, text: "3 Minen zum Legen in Flachwasser und Engstellen (1 KP)" },
     },
     ram: { radar: -1 },
     abgas: { ir: -1 },
@@ -89,6 +94,7 @@ export const RULES = {
   sig: { min: 1, max: 6 },
   ...STUFE3,
   ...STUFE6,
+  ...WAFFEN,
   ownSight: 2,
   // fixFrom: ab diesem Signaturwert liefert ein Peilsensor auch einen Ort; distFactor: Gewicht der Entfernung im Wurf.
   sensors: {

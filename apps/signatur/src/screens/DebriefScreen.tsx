@@ -18,6 +18,7 @@ import { RESTHOEHE, useGroesse, useKopfHoehe } from "../components/layout/Gerues
 import { LehrenKarte } from "../components/nachbesprechung/Lehren.tsx";
 import { ErfahrungZeile, Nebenziele, RangOderAusgang, VersenktDurch } from "../components/nachbesprechung/Ausgang.tsx";
 import { Verraeter, WahreLage } from "../components/nachbesprechung/WahreLage.tsx";
+import { Waffeneinsatz } from "../components/nachbesprechung/Waffeneinsatz.tsx";
 
 export function DebriefScreen(props: {
   state: GameState;
@@ -181,6 +182,7 @@ export function DebriefScreen(props: {
           <ChainChart series={d.chains} turns={turnsOf(s, RULES)} />
         </Card>
         <Verraeter s={s} d={d} />
+        <Waffeneinsatz d={d} onJump={show} />
         <WahreLage s={s} d={d} />
         <details className="rounded-xl border border-rule bg-card p-3">
           <summary className="cursor-pointer font-serif text-lg font-semibold">Alle Kontakte je Zug</summary>

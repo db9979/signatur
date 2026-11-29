@@ -9,6 +9,7 @@ import type { AttackAnim } from "../lage/angriff.ts";
 import { useReducedMotion } from "../util/bewegung.ts";
 import { knownActivity } from "../lage/aktivitaet.ts";
 import { AttackLayer } from "./karte/Angriff.tsx";
+import { EigeneWaffenLayer } from "./karte/EigeneWaffen.tsx";
 import { TerrainLayer } from "./karte/Gelaende.tsx";
 import type { Rect } from "./karte/kamera.ts";
 import { useCamera } from "./karte/kamera.ts";
@@ -260,6 +261,7 @@ export function HexMap(p: HexMapProps) {
         {p.replay && <ReplayLayer state={s} view={p.replay} still={still} tap={!!p.onUnit} />}
         {p.live?.pings && <SonarPings hexes={p.live.pings} runKey={attackKey} still={still} />}
         {!p.replay && <EscortMarker state={s} />}
+        {!p.replay && <EigeneWaffenLayer state={s} live={!!p.live} still={still} runKey={attackKey} />}
         <ShipMarker
           pos={shipPt}
           heading={glide.heading}

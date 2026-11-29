@@ -2,7 +2,7 @@
 // Beschriftung; beim U-Boot Tiefe, Batterie, Torpedos und Geräuschtäuschkörper. Am Handy höchstens zwei Zeilen: oben
 // Zug, Rumpf und Umwelt, unten der Vorrat (nur Zeichen und Zahl; Erklärung im Blatt). Ab 640 px eine Zeile.
 import type { GameState } from "../../core.ts";
-import { DEPTH_NAMES, RULES, WEATHER_NAMES, turnsOf } from "../../core.ts";
+import { DEPTH_NAMES, RULES, WEATHER_NAMES, turnsOf, waffenAn, waffenVorrat } from "../../core.ts";
 
 function Icon({ d, title }: { d: string; title: string }) {
   return (
@@ -88,6 +88,7 @@ export function PlayHeader({ game }: { game: GameState }) {
               <span className="hidden text-xs sm:inline">GTK</span>
               <span className="font-mono text-head-ink">{ship.noiseDecoys ?? 0}</span>
             </span>
+            <WaffenVorrat ship={ship} />
           </span>
         </span>
       ) : (
@@ -102,8 +103,26 @@ export function PlayHeader({ game }: { game: GameState }) {
             <span className="font-mono text-head-ink">{ship.decoys}</span>
             <span className="hidden text-xs sm:inline">Täusch.</span>
           </span>
+          <WaffenVorrat ship={ship} />
         </span>
       )}
     </div>
+  );
+}
+
+/** 0.7: Vorrat der Waffen aus der Ausrüstung (Seezielflugkörper, Leichttorpedos, Minen) – Fla-FK stehen schon oben. */
+function WaffenVorrat({ ship }: { ship: GameState["ship"] }) {
+  const list = waffenAn(ship, RULES).filter((a) => a !== "fla");
+  if (!list.length) return null;
+  const KURZ = { seeziel: ["SZFK", "Seezielflugkörper"], ujagd: ["LT", "Leichttorpedos"], mine: ["Minen", "Minen"], fla: ["Fla", "Fla-FK"] } as const;
+  return (
+    <>
+      {list.map((a) => (
+        <span key={a} className="flex items-center gap-0.5" aria-label={`${KURZ[a][1]}: ${waffenVorrat(ship, a, RULES)}`} title={KURZ[a][1]} data-testid={`vorrat-${a}`}>
+          <span className="font-mono text-head-ink">{waffenVorrat(ship, a, RULES)}</span>
+          <span className="text-xs">{KURZ[a][0]}</span>
+        </span>
+      ))}
+    </>
   );
 }

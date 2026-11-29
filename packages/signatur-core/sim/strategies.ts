@@ -27,6 +27,7 @@ import {
 } from "../src/index.ts";
 import { goalDist, goalsOf, klugDist, klugGoals, klugPathOk, missionOverride, turnsLeft as turnsLeftOf } from "./common.ts";
 import { klugOffen, openRisk } from "./strategies-offen.ts";
+import { waffenKlug } from "./waffen-spielweisen.ts";
 
 export type Strategy = (s: GameState, R: Rules) => Orders;
 
@@ -219,7 +220,8 @@ export const kluger: Strategy = (s, R) => {
   return rennfahrer(s, R);
 };
 
-export const STRATEGIES: Record<string, Strategy> = { Rennfahrer: rennfahrer, Vorsichtiger: vorsichtiger, Kluger: kluger };
+/** 0.7: Der Kluge setzt Waffen nach Lage ein (waffen-spielweisen.ts); ohne Waffen ist er unverändert `kluger`. */
+export const STRATEGIES: Record<string, Strategy> = { Rennfahrer: rennfahrer, Vorsichtiger: vorsichtiger, Kluger: (s, R) => waffenKlug(s, kluger(s, R), R) };
 
 /** Standardausrüstung je Spielweise (10 Punkte): Rennfahrer setzt auf Abwehr, der Kluge auf kleine Signaturen. */
 export const LOADOUTS: Record<string, EquipKey[]> = {

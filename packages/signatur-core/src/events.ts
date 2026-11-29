@@ -48,6 +48,8 @@ export function sideGoalResults(s: GameState, R: Rules = RULES): SideGoalResult[
           break;
         }
       }
+    } else if (e.nebenziel === "sperren" && e.ziel) {
+      okTurn = log.find((t) => (t.waffen ?? []).some((w) => w.art === "mine" && !w.detonation && dist(w.at, e.ziel as Hex) <= 1))?.turn ?? null;
     } else if (e.nebenziel === "aufklaeren" && e.threatId) {
       okTurn = log.find((t) => (t.sightings ?? []).includes(e.threatId as string))?.turn ?? null;
     } else if (e.nebenziel === "fischer" && e.threatId) {

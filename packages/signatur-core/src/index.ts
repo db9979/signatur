@@ -44,3 +44,9 @@ export * from "./partie-aufstellung.ts";
 export * from "./partie.ts";
 export * from "./partie-sicht.ts";
 export * from "./partie-wertung.ts";
+// 0.7: Waffen (REGELN 21)
+export * from "./waffen.ts";
+export { applyWaffenSig, waffenRegel } from "./waffen-sig.ts";
+export * from "./waffen-gegner.ts";
+export * from "./waffen-nebenziel.ts";
+export * from "./lessons-waffen.ts";

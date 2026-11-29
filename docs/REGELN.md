@@ -803,6 +803,62 @@ Mit den Vorlageschwellen (1 500 / 4 000 / 8 000 / 14 000 / 22 000 / 35 000) lag 
 Kapitän zur See bei 25–32 – deshalb die neuen Schwellen 2 500 / 8 000 / 15 000 / 25 000 / 38 000 / 55 000 (Abschnitt 17):
 ein durchschnittlich guter Spieler wird nach etwa **10 Fahrten Kapitänleutnant** und nach etwa **50 Kapitän zur See**.
 
+### 11.6 Ergebnis der Simulation (Waffen, Abschnitt 21, 29.11.2026)
+
+Aufruf: `node sim/waffen.ts --seeds 500 --diff normal` (Schwer, Leicht: 300 Seeds) und `node sim/simulate060.ts --seeds
+1000 --diff alle --art ereignisse`, gleiche Seeds `sim-0 …`, mit Ereignissen. Ergebnisdatei: `sim/ergebnis-waffen.txt`.
+Alle Spielweisen fahren wie der Kluge; nur Waffen und Ausrüstung unterscheiden sich:
+
+- **K0** Kluger ohne Waffen (Stand 0.6), **K** Kluger mit Waffen nach Lage (Standardausrüstung; `sim/waffen-spielweisen.ts`:
+  Leichttorpedo auf jedes georteten U-Boot in Reichweite, Seezielflugkörper nur bei Feuerleitung oder Alarm auf einen
+  Schützen in dessen Waffenreichweite mit ≥ 55 % Treffer, Luftabwehr nur bei Alarm mit Reserve von 2 Fla-FK und nie auf
+  offener See (Funkpeilung), Mine am Engpass des Nebenziels oder an einer Engstelle mit Verfolger),
+- **KW** wie K mit Waffenausrüstung (Schiffe: Beschichtung, Entkopplung, Seezielflugkörper, Täuschkörper; U-Boot:
+  Beschichtung, Zusatzbatterie, Geräuschtäuschkörper, Minen),
+- **D** Draufgänger: Seezielflugkörper, Fla-FK+, Leichttorpedos, Schleppsonar, Täuschkörper; schießt auf **alles** in
+  Reichweite (U-Boot: Minen wo immer möglich, Torpedo auf jedes Ziel),
+- **RW** Rennfahrer, der mit seiner Ausrüstung auf alles schießt.
+
+**Mittel über alle Schauplätze und Missionen** (Erfolg % · versenkt % · Ø Punkte · Waffeneinsätze je Fahrt (mit Bordgeschütz/Torpedo) · Gegner ausgeschaltet je Fahrt):
+
+| Schiff, Stufe | K0 | K | KW | D | RW |
+|---|---|---|---|---|---|
+| Korvette Normal | 81 · 13 · 774 | 81 · 13 · 775 · 0,68 · 0,05 | 80 · 13 · 768 · 0,69 · 0,07 | **70** · 23 · 659 · 1,13 · 0,82 | 13 · 75 · 150 |
+| Fregatte Normal | 78 · 14 · 796 | 78 · 14 · 799 · 0,72 · 0,06 | 78 · 14 · 796 · 0,75 · 0,10 | **67** · 22 · 684 · 1,21 · 0,87 | 17 · 70 · 192 |
+| U-Boot Normal | 76 · 18 · 754 | 76 · 18 · 754 | 75 · 19 · 788 · 1,10 · 0,10 | **58** · 34 · 608 · 3,60 · 0,07 | 12 · 83 · 137 |
+| Korvette / Fregatte / U-Boot Schwer (Erfolg) | 52 / 52 / 55 | 53 / 53 / 55 | 51 / 52 / 55 | **41 / 40 / 40** | 8 / 11 / 7 |
+| Korvette / Fregatte / U-Boot Leicht (Erfolg) | 92 / 91 / 90 | 92 / 91 / 90 | 92 / 91 / 88 | **88 / 88 / 77** | 29 / 33 / 37 |
+
+**Korvette, Normal** (Erfolg in %: K0/K/KW/D/RW)
+
+| Mission | Sund | Fjord | Inselkette | Küste | Offene See |
+|---|---|---|---|---|---|
+| durchbruch | 80/80/80/67/14 | 90/90/90/88/19 | 82/83/83/79/26 | 84/84/84/71/16 | – |
+| lauschposten | 77/75/76/58/0 | 86/85/86/74/0 | 80/79/80/60/0 | 84/84/84/72/0 | – |
+| geleit | 83/85/85/72/19 | 85/86/87/76/8 | 74/76/77/68/23 | 76/77/77/70/18 | 70/70/70/70/15 |
+| minenluecke | 84/84/83/73/18 | 90/90/91/85/13 | 80/81/73/68/23 | 86/86/85/73/14 | – |
+| sperrlinie | – | – | – | – | 79/79/71/50/38 |
+| treffpunkt | – | – | – | – | 74/74/73/60/1 |
+| abschuetteln | – | – | – | – | 75/75/75/62/6 |
+
+Fregatte und U-Boot je Feld in der Ergebnisdatei.
+
+**Befund:**
+- **„Alles abschießen“ ist keine Dominanzstrategie.** Der Draufgänger liegt in jeder Stufe deutlich unter dem Klugen
+  (Normal −11 / −11 / −18 Punkte, Schwer −12 bis −15, Leicht −3 bis −13), wird fast doppelt so oft versenkt und holt
+  rund 115 Punkte weniger – obwohl er je Fahrt 0,8–0,9 Gegner ausschaltet. Nur im Geleit über die offene See liegt er gleichauf (Fregatte 76 zu 75 %, innerhalb der Streuung von 500 Seeds).
+- **Mit Verstand eingesetzt sind Waffen ein Werkzeug, keine Abkürzung:** K und KW liegen ±1 Punkt bei K0 (Ø Punkte
+  gleich oder knapp darüber). Minen bringen dem U-Boot über das Nebenziel „Engpass sperren“ Punkte (+34 je Fahrt), aber
+  keinen Erfolg; die Waffenausrüstung kostet Stealth-Punkte (KW in der Minenlücke ohne Entmagnetisierung −5 bis −8).
+- **Zielquoten aus Abschnitt 11 halten:** Rennfahrer und Vorsichtiger unverändert (bitgleich, sie schießen nicht); der
+  Kluge mit Waffen (simulate060) weicht höchstens ±4 Punkte von 11.5 ab (Korvette Normal 80–91 auf Küstengewässern,
+  Offene See 74–75). Ohne Waffenbefehl ist jeder Zug bitgleich zu 0.6 (geprüft: Normal, 300 Seeds, alle Felder).
+- **Erste Fassung des Klugen** (Luftabwehr auch auf offener See, Seezielflugkörper auch auf den Zerstörer) verlor in der
+  Sperrlinie 4–5 Punkte (freie Abstrahlung → Funkpeilung, 45 % gegen den Zerstörer). Das ist die gewünschte Lehre und
+  wurde in der Spielweise korrigiert, nicht in den Regeln – die Startwerte aus Abschnitt 21 bleiben **Endwerte**.
+- **Offen:** Der Rennfahrer, der schießt (RW), gewinnt mit der Luftabwehr auf offener See (Sperrlinie 38–51 % statt
+  29–37 %) – er strahlt ohnehin frei, der Verrat kostet ihn wenig. Er bleibt eine Spielweise außerhalb der Zielquoten.
+
 ## 12. Technik
 
 - `packages/signatur-core`: Regeln als reine Funktionen, Zufall aus Seed (deterministisch), Tests mit `node --test`,
@@ -1235,3 +1291,42 @@ spuernase, eilig (≥ 3 Züge Rest), unversehrt, nebenziel; sonst „durchgehalt
 - **Eigenes Radar** bei Abstrahlung still: keine Radarsichtung mehr (vorher bei Entfernung 0, z. B. Flugzeug über dem
   Schiff, Bordhubschrauber).
 - **Kette**: Sprung um ≥ 2 erklärt; ESM ohne Kontakt als „tastet“.
+
+## 21. Waffen: Eingriffe mit Preis
+
+Vier neue Spielzüge (vom Nutzer gewählt). Grundsatz: **Jede Waffe kann ein Kettenglied brechen, aber Feuern ist laut.**
+Jeder Einsatz kostet Kommandopunkte und Vorrat, hebt im selben Zug Signaturen (Aufschlag wie beim Bordgeschütz) und
+**verrät den Ort**: die Küste erhält eine Ortung am eigenen Feld, ihre Kette steigt um den angegebenen Wert – höchstens
+bis **Melden (3)**, wenn ein Schütze bereit ist (dann mit Meldung am eigenen Ort), sonst bis **Verfolgen (2)**. Danach
+läuft der Zug normal weiter (Entdeckungswürfe können die Kette noch im selben Zug auf Zuweisen treiben). Höchstens
+**eine Waffe je Zug** (Bordgeschütz und eigener Torpedo zählen mit). Alle Zahlen sind Startwerte; die Simulation prüft
+sie (Abschnitt 11.6: keine Änderung nötig, die Startwerte sind Endwerte; Zahlen in `rules-waffen.ts`).
+
+| Waffe | Wer | Ziel (eigene Ortung, höchstens 1 Zug alt) | Kosten | Wirkung | Verrät dich |
+|---|---|---|---|---|---|
+| **Luftabwehr** | Korvette, Fregatte | Seefernaufklärer oder U-Jagd-Hubschrauber, ≤ 4 Hex; Abstrahlung muss in diesem Zug **frei** sein | 1 KP, **2 Fla-FK** (fehlen danach bei der Abwehr) | je Fla-FK 55 % (zusammen ≈ 80 %): Einheit aus dem Spiel; hatte sie dich im letzten Zug, ist die **Meldung gebrochen** (Kette höchstens Verfolgen) | IR +1, Sicht +1 (Startflamme); Kette Küste +2, nach Treffer nur +1 (bis Verfolgen) |
+| **Seezielflugkörper** | Korvette, Fregatte mit Ausrüstung | Schnellboot, Zerstörer, U-Jagd-Fregatte, Geleitzug, ≤ 6 Hex | 2 KP, 1 Flugkörper (Ausrüstung: 2) | Treffer = Ziel aus dem Spiel; der Gegner wehrt ab: Schnellboot 25 %, Geleitzug 30 %, U-Jagd-Fregatte 45 %, Zerstörer 55 %. War das Ziel der **zugewiesene Schütze**, fällt die Kette auf Melden (Zuweisen gebrochen) | Abstrahlung +2, IR +2, Sicht +2; Kette Küste +2 |
+| **U-Jagd** | Fregatte (2 Leichttorpedos, Bordhubschrauber/Werfer), Korvette nur mit Ausrüstung | geortetes U-Boot (Schleppsonar oder Bordhubschrauber), ≤ 3 Hex | 2 KP, 1 Leichttorpedo | 60 % (Ortung durch den Bordhubschrauber +15 %): U-Boot versenkt, seine Kette erlischt | Akustik +1, Sicht +1; Kette Küste +1 (bis Verfolgen) |
+| **Minen legen** | U-Boot mit Ausrüstung | eigenes Feld, nur **Flachwasser oder Engstelle** | 1 KP, 1 Mine (Ausrüstung: 3) | befährt eine gegnerische Überwassereinheit (oder ein U-Boot) das Feld, trifft die Mine mit 60 % (je Einheit und Zug ein Wurf; gezündet ist sie verbraucht) | Akustik +1 beim Legen; bei jeder Detonation Kette Küste +1 mit Ortung **am Minenfeld** (Verdacht, kein aktueller Ort) |
+
+**Ausrüstung** (Schiffe 10 Punkte, U-Boot 10 Punkte):
+
+| Ausrüstung | Wirkung | Punkte |
+|---|---|---|
+| Seezielflugkörper | 2 Seezielflugkörper (Korvette, Fregatte) | 3 |
+| Leichttorpedos (U-Jagd) | +2 Leichttorpedos; die Korvette kann erst damit U-Boote angreifen | 2 |
+| Minen (U-Boot) | 3 Minen zum Legen | 2 |
+
+**Gegner reagiert:** Ein abgeschossener **Aufklärer wird nach 3 Zügen ersetzt** (neuer Aufklärer am Kartenrand, der zur
+letzten Ortung fliegt; Hubschrauber nur, solange sein Schiff schwimmt). Die Ortung aus dem Verrat führt Schnellboote und
+Kriegsschiffe zum eigenen Ort (wie jede Ortung, 15.4). `EnemyView.losses` nennt verlorene Einheiten (Zug, Ort).
+
+**Nebenziel „Engpass sperren“** (nur U-Boot mit Minen und Ereignissen): wer Minen an Bord nimmt und noch kein
+Nebenziel hat, bekommt eine Ergänzung zum Einsatzbefehl – eine Engstelle bzw. ein flaches Feld nahe dem erwarteten Weg
+ist markiert; erfüllt, wenn dort (≤ 1 Hex) eine Mine liegt (+150). Aus eigenem Unterseed, alte Fahrten bleiben gleich.
+
+**Anzeige:** Vor dem Zug nennt die Oberfläche Kosten und Folgen („verrät dich: IR +2, Sicht +2, Abstrahlung +2 ·
+Kette Küste +2“) und die Trefferchance. Nach dem Zug: Meldungen `event.art` **eigener_schuss** (mit `waffe`), **verrat**
+(Kette vorher → nachher), **mine_gelegt**, **mine_detoniert**. Nachbesprechung und Gegnersicht zeigen jeden Einsatz mit
+Folgen (`Debrief.waffen`), die Lehren nennen teure Schüsse („Dein Seezielflugkörper in Zug 6 brachte die Küste auf
+Zuweisen“) und loben gebrochene Glieder.
