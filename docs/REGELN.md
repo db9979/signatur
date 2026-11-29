@@ -454,6 +454,193 @@ Fregatte 18 / 51 / 76; Leicht Korvette 40 / 84 / 96, Schwer Kluger 51 (Korvette)
   Inselkette unter 45 %.
 - Leicht: Rennfahrer bleibt überall ≤ 70 % außer Offene See Geleit (83 %) und U-Boot-Sperrlinie (65 %, im Ziel).
 
+### 11.4 Ergebnis der Simulation (Stufe 3, Nachstimmung, 29.11.2026)
+
+Aufruf wie 11.3; die Tabellen sind parallel je Feld gerechnet (gleiche Seeds `sim-0 …` wie `simulate3.ts`), **vorher mit
+500, nachher mit 1000 Seeds je Feld** (Feldzug 500 bzw. 1000 Feldzüge). Ergebnisdatei: `sim/ergebnis-stufe3.txt`.
+Werte: **Erfolg in % Rennfahrer / Vorsichtiger / Kluger**; Ziele wie 11.3, Feldzug: Kluger übersteht 30–45 %,
+Vorsichtiger 15–25 %. „Vorher“ ist der Stand von 11.3, vollständig neu gerechnet (auch das U-Boot auf offener See).
+
+**Spielweise „Kluger“ verbessert** (er nutzte die Regeln nicht wirklich; nur Spielerwissen):
+- *Offene See* (`sim/strategies-offen.ts`): Abstrahlung **begrenzt** statt still (dort hört nur die Funkpeilung ab 5, und
+  die Warnzeit bleibt „normal“ statt „kurz“), keine IR-Unterdrückung. Jeder mögliche Zug wird nach den erwarteten Ortungen
+  am Zielfeld bewertet: Deckung **nach dem Ziehen** (Regenschauer, Frachterschatten, Schallbereiche), Satelliten-Überflugplan
+  aus dem Lagebrief, jüngste Sichtungen (Zerstörer, U-Boot, Handel, Horchkette), Flugzeuge als Flächensuche. Treffpunkt und
+  Abschütteln ganz nach dieser Bewertung (vorher prüfte die Vorschau Varianten-Gegner gar nicht), Sperrlinie und Geleit
+  wie bisher mit Weg-Kosten plus dieser Bewertung.
+- *Minenlücke*: fährt zum Lückenfeld des Lagebriefs („Lücke?“), quert die Lückenreihe nur dort, nie über eine geortete Mine;
+  Korvette und U-Boot rüsten für diese Mission um (Korvette Minenmeidesonar statt Täuschkörper, erst neben die Lücke und
+  horchen; U-Boot Entmagnetisierung statt Schnorchel, Lücke schleichend und entmagnetisiert anlaufen). Die Fregatte
+  (Rumpf 8) behält ihre Täuschkörper.
+- *U-Boot*: **Geleitzug abfangen** pünktlich zum erwarteten Zug am Treffpunkt, dort getaucht horchen (nie Äußerste in
+  Hörweite – taub), Rückweg zum Rand in die Zeitrechnung; **Schuss und sofort absetzen** (2 Hex, möglichst tief).
+  **Abschütteln**: tief und schleichend weg vom Aufklärer und von der Horchkette.
+- *Feldzug*: die Werft gibt übrige Punkte ganz aus (vorher verfielen sie oberhalb von 2 + 2).
+
+**Geänderte Zahlen und Regeln** (Code mit „Sim:“, Endwerte in Abschnitt 15):
+- **Fjord** (Schiffe, ab Normal): eines der Küstenradare wird zur zweiten Peilstation; **Peilstation** im Fjord und an der
+  **Küste** am Ufer mit dem freiesten Blick über das Fahrwasser (`placement.ts`). Trifft vor allem das freie Radar des
+  Rennfahrers; die Schwelle allein konnte das nicht (Fjord +1 hob alle zugleich: Vorsichtiger 64, Kluger 92).
+- **Minenlücke**: die Lücke ist immer von Süd nach Nord direkt befahrbar (`mission.ts`; vorher lag in manchen Karten das
+  einzige Lückenfeld so, dass der Weg über ein vermintes Nachbarfeld führte).
+- **Geleitzug abfangen**, Inselkette: Route zwischen dem ersten und zweiten Riegel (Tiefwasser) statt dicht an den Inseln
+  – Kluger 6 → 72 % (zusammen mit der besseren Spielweise); gesperrt werden musste die Mission nicht.
+- **Einzelaufschläge** auf die Schwelle (`thresholdMod.special`): Schiffe Inselkette/Lauschposten +1; U-Boot Offene
+  See/Abschütteln +1, Sund/Abfangen −1, Fjord/Abfangen −1, Offene See/Treffpunkt −1.
+- **Offene See gegen Schiffe, Leicht**: Zerstörer in jeder zweiten Lage (Zusatz-Liste nur „Zerstörer“, vorher jede vierte):
+  ohne Zerstörer gab es keinen Schützen (Rennfahrer Geleit/Sperrlinie 82–86 %).
+- **Offene See gegen das U-Boot**: Funkpeilung in jeder Schwierigkeit (hört nur das aufgetauchte Boot mit freiem Radar);
+  Sperrlinie ab Normal mit zweitem Zerstörer (samt Hubschrauber). Rennfahrer Sperrlinie 52 → 29 %, Treffpunkt 34 → 19 %.
+- **Feldzug 4–6 Fahrten** (vorher 5–8). Überstehen ist ein Produkt über alle Fahrten; Werftpunkte waren nie der Engpass
+  (3 → 5 Grundpunkte änderte nichts – wer getroffen wird, sinkt meist sofort). Mit 5–8 Fahrten lag der Vorsichtige bei
+  10–12 %, mit 4–6 im Ziel.
+- Geprüft und verworfen: Fjord-Engstellen häufiger (0,3 → 0,7, kaum Wirkung), U-Boot Offene See −1/−3 (trennt die
+  Spielweisen nicht), U-Boot Sund +1 (Vorsichtiger 52 → 80).
+- Stufe 2 (Sund/Durchbruch, Korvette und Fregatte) ist von keiner Änderung berührt (gleiche Karten, Gegner und Spielweise):
+  13/51/79 und 17/52/76 bei 1000 Seeds.
+
+
+**Korvette, Normal** (vorher → nachher)
+
+| Mission | Sund | Fjord | Inselkette | Küste | Offene See |
+|---|---|---|---|---|---|
+| durchbruch | 12/51/78 → **13/51/79** | 28/47/86 → **19/53/89** | 22/54/83 → **21/52/82** | 24/65/84 → **15/57/81** | – |
+| lauschposten | 0/60/76 → **0/60/78** | 0/64/79 → **0/73/84** | 0/35/57 → **0/62/78** | 0/65/84 → **0/56/83** | – |
+| geleit | 18/50/84 → **18/50/81** | 15/49/68 → **8/61/83** | 21/52/74 → **20/51/75** | 28/60/78 → **17/57/76** | 20/51/57 → **20/50/70** |
+| minenluecke | 8/45/70 → **13/51/85** | 10/34/63 → **10/54/90** | 10/40/62 → **16/49/80** | 16/55/74 → **9/50/86** | – |
+| sperrlinie | – | – | – | – | 29/48/73 → **30/51/76** |
+| treffpunkt | – | – | – | – | 3/72/72 → **2/74/76** |
+| abschuetteln | – | – | – | – | 12/65/60 → **14/65/74** |
+
+**Fregatte, Normal** (vorher → nachher)
+
+| Mission | Sund | Fjord | Inselkette | Küste | Offene See |
+|---|---|---|---|---|---|
+| durchbruch | 16/52/75 → **17/52/76** | 31/47/83 → **23/54/88** | 25/58/80 → **24/55/80** | 32/63/81 → **25/55/81** | – |
+| lauschposten | 0/50/69 → **0/50/70** | 0/59/72 → **0/69/80** | 0/33/48 → **0/53/67** | 0/56/75 → **0/49/74** | – |
+| geleit | 21/62/79 → **22/62/79** | 22/57/64 → **12/68/80** | 30/62/74 → **31/61/74** | 35/74/81 → **22/69/75** | 27/60/52 → **29/61/75** |
+| minenluecke | 18/58/83 → **22/61/85** | 21/52/84 → **16/66/92** | 20/62/84 → **25/65/80** | 28/72/87 → **18/70/87** | – |
+| sperrlinie | – | – | – | – | 40/52/78 → **38/54/79** |
+| treffpunkt | – | – | – | – | 4/66/60 → **3/67/71** |
+| abschuetteln | – | – | – | – | 7/57/45 → **9/57/70** |
+
+**U-Boot, Normal** (vorher → nachher)
+
+| Mission | Sund | Fjord | Inselkette | Küste | Offene See |
+|---|---|---|---|---|---|
+| durchbruch | 7/52/65 → **6/53/66** | 17/70/84 → **13/69/85** | 19/81/76 → **18/80/76** | 27/73/84 → **18/68/86** | – |
+| lauschposten | 0/73/76 → **0/75/75** | 0/83/84 → **0/84/81** | 0/66/67 → **0/66/66** | 0/67/92 → **0/64/91** | – |
+| minenluecke | 3/51/48 → **5/56/70** | 4/52/38 → **6/68/76** | 9/74/63 → **11/77/75** | 12/68/55 → **7/66/71** | – |
+| abfangen | 22/71/43 → **17/59/73** | 21/70/77 → **10/59/86** | 15/51/6 → **20/59/72** | 35/54/28 → **31/56/74** | – |
+| sperrlinie | – | – | – | – | 52/80/84 → **29/76/84** |
+| treffpunkt | – | – | – | – | 34/81/87 → **19/72/85** |
+| abschuetteln | – | – | – | – | 11/49/37 → **5/70/68** |
+
+**Leicht und Schwer, nachher** (in Klammern vorher):
+
+**Korvette, Leicht**
+
+| Mission | Sund | Fjord | Inselkette | Küste | Offene See |
+|---|---|---|---|---|---|
+| durchbruch | 41/84/96 (39/83/96) | 43/81/98 (63/85/99) | 46/82/97 (46/82/97) | 33/87/98 (57/92/99) | – |
+| lauschposten | 0/90/97 (0/91/96) | 0/92/96 (0/93/97) | 0/89/97 (0/74/89) | 0/87/96 (0/93/97) | – |
+| geleit | 54/88/98 (54/88/97) | 33/87/97 (54/88/98) | 46/82/96 (50/82/95) | 38/87/97 (61/90/98) | 66/86/94 (83/94/94) |
+| minenluecke | 39/77/97 (34/70/82) | 30/73/97 (31/62/76) | 39/76/94 (33/74/81) | 29/76/96 (42/77/87) | – |
+| sperrlinie | – | – | – | – | 67/84/93 (82/89/94) |
+| treffpunkt | – | – | – | – | 23/91/94 (32/96/96) |
+| abschuetteln | – | – | – | – | 60/95/95 (68/96/95) |
+
+**Fregatte, Leicht**
+
+| Mission | Sund | Fjord | Inselkette | Küste | Offene See |
+|---|---|---|---|---|---|
+| durchbruch | 46/84/97 (45/83/97) | 49/81/98 (66/84/98) | 51/85/98 (52/85/98) | 45/87/98 (65/92/98) | – |
+| lauschposten | 0/85/95 (0/86/95) | 0/88/95 (0/92/97) | 0/86/95 (0/71/85) | 0/82/95 (0/83/96) | – |
+| geleit | 59/91/97 (59/91/98) | 39/89/96 (57/91/96) | 54/87/96 (55/88/95) | 46/91/97 (64/94/98) | 71/89/94 (86/94/93) |
+| minenluecke | 53/86/99 (50/86/96) | 48/86/98 (56/82/93) | 56/92/96 (56/92/98) | 48/94/97 (65/96/96) | – |
+| sperrlinie | – | – | – | – | 72/85/94 (84/90/96) |
+| treffpunkt | – | – | – | – | 22/85/89 (30/91/92) |
+| abschuetteln | – | – | – | – | 55/93/96 (64/95/94) |
+
+**U-Boot, Leicht**
+
+| Mission | Sund | Fjord | Inselkette | Küste | Offene See |
+|---|---|---|---|---|---|
+| durchbruch | 24/91/93 (24/89/93) | 32/93/98 (38/95/97) | 41/96/95 (42/96/96) | 26/89/98 (40/90/99) | – |
+| lauschposten | 0/96/95 (0/96/96) | 0/97/96 (0/97/98) | 0/94/92 (0/94/93) | 0/90/99 (0/90/99) | – |
+| minenluecke | 21/71/86 (16/63/55) | 24/83/87 (19/70/42) | 33/92/85 (28/92/71) | 14/85/81 (21/85/65) | – |
+| abfangen | 31/76/89 (41/80/46) | 27/74/91 (45/78/81) | 40/68/79 (36/56/7) | 43/63/80 (47/64/27) | – |
+| sperrlinie | – | – | – | – | 36/85/87 (59/87/87) |
+| treffpunkt | – | – | – | – | 24/82/92 (47/83/96) |
+| abschuetteln | – | – | – | – | 18/92/91 (30/76/63) |
+
+**Korvette, Schwer**
+
+| Mission | Sund | Fjord | Inselkette | Küste | Offene See |
+|---|---|---|---|---|---|
+| durchbruch | 6/22/50 (6/21/51) | 12/19/67 (16/16/57) | 10/27/62 (10/29/60) | 8/24/48 (10/30/57) | – |
+| lauschposten | 0/26/44 (0/26/43) | 0/37/57 (0/31/49) | 0/23/46 (0/10/27) | 0/22/50 (0/25/51) | – |
+| geleit | 7/21/48 (7/21/47) | 3/22/43 (3/16/33) | 11/24/41 (11/25/41) | 6/26/40 (12/33/43) | 16/34/48 (16/37/37) |
+| minenluecke | 5/24/58 (4/20/47) | 6/20/68 (3/12/39) | 7/26/52 (5/21/39) | 4/27/54 (6/30/50) | – |
+| sperrlinie | – | – | – | – | 31/39/64 (33/38/66) |
+| treffpunkt | – | – | – | – | 1/49/61 (1/47/58) |
+| abschuetteln | – | – | – | – | 3/32/42 (3/34/25) |
+
+**Fregatte, Schwer**
+
+| Mission | Sund | Fjord | Inselkette | Küste | Offene See |
+|---|---|---|---|---|---|
+| durchbruch | 9/25/46 (9/25/48) | 14/22/70 (21/20/64) | 13/32/62 (14/34/63) | 16/28/52 (21/34/59) | – |
+| lauschposten | 0/23/37 (0/23/36) | 0/37/53 (0/31/41) | 0/20/35 (0/11/19) | 0/21/44 (0/24/46) | – |
+| geleit | 11/33/47 (12/33/48) | 5/31/43 (8/26/33) | 18/34/47 (20/33/46) | 10/36/41 (16/38/47) | 23/43/56 (24/47/37) |
+| minenluecke | 8/33/59 (8/30/61) | 10/28/72 (9/20/62) | 11/35/54 (10/32/57) | 9/37/60 (12/43/62) | – |
+| sperrlinie | – | – | – | – | 38/45/71 (40/45/69) |
+| treffpunkt | – | – | – | – | 1/46/60 (2/43/50) |
+| abschuetteln | – | – | – | – | 2/24/39 (1/26/16) |
+
+**U-Boot, Schwer**
+
+| Mission | Sund | Fjord | Inselkette | Küste | Offene See |
+|---|---|---|---|---|---|
+| durchbruch | 2/21/40 (2/21/38) | 9/40/66 (4/39/62) | 11/49/50 (12/51/53) | 13/47/69 (20/49/68) | – |
+| lauschposten | 0/40/41 (0/40/41) | 0/52/54 (0/54/56) | 0/25/28 (0/24/28) | 0/31/78 (0/35/79) | – |
+| minenluecke | 2/25/40 (1/22/28) | 3/39/51 (2/31/32) | 6/48/50 (3/45/41) | 4/41/55 (7/45/43) | – |
+| abfangen | 10/36/50 (12/50/36) | 3/37/77 (7/56/69) | 10/41/57 (8/36/4) | 22/43/64 (26/44/24) | – |
+| sperrlinie | – | – | – | – | 30/76/82 (45/77/78) |
+| treffpunkt | – | – | – | – | 18/67/75 (26/71/79) |
+| abschuetteln | – | – | – | – | 0/35/34 (1/16/10) |
+
+**Feldzug** (Anteil, der den Feldzug übersteht; vorher 500 Feldzüge bei 5–8 Fahrten, nachher 1000 bei 4–6):
+
+| Schiff | Rennfahrer | Vorsichtiger | Kluger | Ø Fahrten (V / K) |
+|---|---|---|---|---|
+| Korvette | 0 → 0 % | 10 → **16 %** | 34 → **47 %** | 3,5 / 4,5 |
+| Fregatte | 0 → 1 % | 13 → **17 %** | 35 → **48 %** | 3,6 / 4,4 |
+| U-Boot | 0 → 0 % | 18 → **19 %** | 33 → **39 %** | 3,6 / 4,2 |
+
+**Abweichungen (offen, begründet):**
+- **Feldzug**: Kluger der Schiffe 47–48 % knapp über 45. Weniger Fahrten heben den Klugen mit; 5–7 Fahrten ließen den
+  Vorsichtigen bei 12–14 %. Den Vorsichtigen zu treffen war wichtiger.
+- **Rennfahrer über 20 %** (Normal): Sperrlinie 30/38 (U-Boot 29), vor allem die Fregatte (Inselkette 24–31, Küste 22–25,
+  Fjord-Durchbruch 23, Sund Geleit/Minenlücke 22, Offene See Geleit 29), Korvette Inselkette 20–21, U-Boot Abfangen Küste
+  31. Der Rennfahrer lebt davon, dass gegnerische Schüsse auf einen veralteten Ort gehen (Weg von 3 Hex, Fehlziel ab 2 Hex
+  Abstand – etwa die Hälfte der Angriffe auf das aufgetauchte U-Boot an der Sperrlinie ging daneben). Das zu ändern träfe alle Spielweisen; nur Gegnerzusammenstellung und Platzierung wurden genutzt.
+- **Fjord**: Kluger 88–89 % (Schwer 67–70) über dem Ziel – der Vorsichtige liegt nur knapp im Ziel (51–54), jede
+  Erleichterung für ihn hebt den Klugen mit. Fjord/Minenlücke Kluger 90–92 aus demselben Grund.
+- **Offene See, Schiffe**: Treffpunkt Vorsichtiger 67–74 über, Kluger 71–76 knapp unter dem Ziel; der Treffpunkt zwingt
+  beide zum Stillliegen am selben Feld, die Wahl des Zugs bringt nur wenig. Sperrlinie Vorsichtiger 51–54, Kluger 76–79 im
+  Ziel; Abschütteln Kluger 70–74.
+- **U-Boot**: Sund/Durchbruch Kluger 66 (Flachwasser, kaum „Tief“; Sund +1 sprang den Vorsichtigen auf 80). Inselkette:
+  Vorsichtiger ≥ Kluger (Durchbruch 80/76, Lauschposten 66/66) – Tiefenwechsel kosten dort mehr, als „Tief“ bringt.
+  Minenlücke Kluger 70–76. **Abschütteln** 70/68: Frachter-Fehlkontakte halten die Kette am Leben, gerade wenn das Boot
+  tief und unsichtbar ist (die Sensoren würfeln dann gegen Frachter) – das liegt nicht in der Hand des Spielers.
+  Sperrlinie Vorsichtiger 76 und Treffpunkt 72 über 65.
+- **Lauschposten Fregatte** (Sund, Inselkette, Küste) Kluger 67–74: die große Fregatte (Radar 4) fällt beim Stillliegen auf.
+- **Schwer**: Lauschposten (Sund, Inselkette) und Geleit Kluger 35–48 unter 45; Fjord, Küste/Lauschposten (U-Boot 78)
+  und offene See (Sperrlinie 64–82, Treffpunkt U-Boot 75) darüber. Schwer folgt den Normal-Abweichungen.
+- **Leicht**: Rennfahrer überall ≤ 72 (Fregatte Sperrlinie 72); Kluger unter 90 bei Fregatte Treffpunkt 89, U-Boot
+  Minenlücke 81–87, Abfangen Inselkette/Küste 79–80, Sperrlinie 87.
+
 ## 12. Technik
 
 - `packages/signatur-core`: Regeln als reine Funktionen, Zufall aus Seed (deterministisch), Tests mit `node --test`,
@@ -483,7 +670,7 @@ Fregatte 18 / 51 / 76; Leicht Korvette 40 / 84 / 96, Schwer Kluger 51 (Korvette)
 ## 15. Stufe 3: Neue Inhalte
 
 Startwerte aus dem Entwurf; was die Simulation geändert hat, steht hier bereits mit dem Endwert und in `rules3.ts`
-mit „Sim:“ (Herleitung in 11.3). Der Spielstand bleibt reines JSON; alle neuen Felder sind optional. Eine Fahrt
+mit „Sim:“ (Herleitung in 11.3 und 11.4). Der Spielstand bleibt reines JSON; alle neuen Felder sind optional. Eine Fahrt
 **Sund/Durchbruch mit Korvette oder Fregatte entsteht wie in Stufe 2** (gleicher Seed = gleiche Karte und Lage).
 
 ### 15.1 Tagesfahrt
@@ -521,15 +708,18 @@ mit „Sim:“ (Herleitung in 11.3). Der Spielstand bleibt reines JSON; alle neu
   normal** (Sim), wenn er höchstens 2 Hex entfernt ist. Täuschkörper schützen nur das Schiff, kein Ausweichen gegen
   Torpedos. Minen würfeln auch gegen ihn. Steht das Schiff am Ziel, wartet es dort (keine Bewegung mehr).
 - **Minenlücke**: Eine Reihe im mittleren Drittel wird zur flachen Durchfahrt aus 2–4 Feldern (die übrigen Felder der Reihe
-  Land); **alle bis auf eines** sind vermint. Der Lagebrief nennt die Lücke mit 60 % richtig, sonst ein Nachbarfeld (Marke
-  „Lücke?“). Hilfen: Entmagnetisierung, Schleichfahrt und **Minenmeidesonar** (2 Punkte, Schiffe): bei Schleich- oder
+  Land); **alle bis auf eines** sind vermint. Die Lücke ist von Süd nach Nord **direkt befahrbar** (Wasser vor und hinter
+  ihr; Sim 11.4: sonst führte der einzige Weg über ein vermintes Nachbarfeld). Der Lagebrief nennt die Lücke mit 60 %
+  richtig, sonst ein Nachbarfeld (Marke „Lücke?“). Hilfen: Entmagnetisierung, Schleichfahrt und **Minenmeidesonar** (2 Punkte, Schiffe): bei Schleich- oder
   Marschfahrt Minen in Nachbarfeldern als Marke „Minen!“.
 - **Geleitzug abfangen**: Geleitzug (2 Hex je Zug, Akustik 5) quert von West nach Ost oder umgekehrt (im Fjord die Rinne
-  hinab); der Lagebrief nennt Feld und Zug, an dem er erwartet wird. Begleitschutz: die U-Jagd-Fregatte der Schwierigkeit.
+  hinab; in der Inselkette zwischen dem ersten und zweiten Riegel – Sim 11.4); der Lagebrief nennt Feld und Zug, an dem er
+  erwartet wird. Begleitschutz: die U-Jagd-Fregatte der Schwierigkeit.
 - **Abschütteln**: Der Fühlungshalter muss nach **3 Zügen abdrehen** (Treibstoff), die Ablösung erscheint 3 Züge später am
   Rand (Sim; Entwurf: Kette 2 Züge auf 0 halten – unspielbar schwer).
 - **Schwellenaufschlag je Mission** (Sim, + = schwerer zu finden): Lauschposten +1, Geleit +2, Minenlücke +1, Abfangen
-  +2, Treffpunkt +1, Abschütteln +3, sonst 0.
+  +2, Treffpunkt +1, Abschütteln +3, sonst 0. **Einzelaufschläge** (Sim 11.4, `thresholdMod.special`): Schiffe
+  Inselkette/Lauschposten +1; U-Boot Offene See/Abschütteln +1, Sund/Abfangen −1, Fjord/Abfangen −1, Offene See/Treffpunkt −1.
 
 ### 15.3 Schauplätze und Kartengröße
 
@@ -543,6 +733,9 @@ Alle erfunden, Start am Südrand, Ziel Reihe 0, aus dem Seed erzeugt. Die Größ
 | **Küste** (Brennvik) | Küste an einer Seite, offene See an der anderen, im Norden Mole mit 2 Hex breiter Einfahrt | 11 × 15 | 14–19 | 0 |
 | **Offene See** (Grauwasser) | kaum Land (Sperrlinie: zwei lange Inseln mit 3 Hex breiter Enge) | 13 × 17 | 16–22 | 0 |
 
+- **Peilstation** im Fjord und an der Küste am Ufer mit dem freiesten Blick über das Fahrwasser (gewichtet nach
+  Sichtfeldern in 9 Hex), sonst wie Stufe 2 irgendwo an Land. **Fjord** (Schiffe, ab Normal): statt eines der Küstenradare
+  eine zweite Peilstation (Sim 11.4: die Felswände nahmen dem Radar die Sicht, das Tempo zahlte sich aus).
 - **Größe nach Mission und Schiff**: Geleit mindestens 11 × 15; U-Boot 13 × 17 (im Sund 11 × 15). Der Wegbereich wächst
   mit der Reihenzahl.
 - **Gültigkeitsprüfung** (`validateScenario`): Startfeld Wasser; Weg zum Ziel vorhanden; Zielfeld erreichbar (Lauschposten,
@@ -574,8 +767,8 @@ ihrem Zug, Satelliten nur beim Überflug, Abdrehen des Fühlungshalters. Die ein
 
 ### 15.5 Feldzug
 
-- **5–8 Fahrten** (aus dem Seed oder gewählt), Schauplatz reihum ab einem Startwert, Mission je Fahrt aus den erlaubten,
-  möglichst ohne Wiederholung; Schwierigkeit: erstes Drittel leicht, die letzte(n) Fahrt(en) schwer (ein Viertel, mind.
+- **4–6 Fahrten** (Sim 11.4: vorher 5–8; aus dem Seed oder gewählt), Schauplatz reihum ab einem Startwert, Mission je
+  Fahrt aus den erlaubten, möglichst ohne Wiederholung; Schwierigkeit: erstes Drittel leicht, die letzte(n) Fahrt(en) schwer (ein Viertel, mind.
   eine), dazwischen normal.
 - **Bleibt erhalten**: Rumpf, Fla-FK, Täuschkörper (U-Boot: Torpedos, Geräuschtäuschkörper), Ausrüstung. Feuer wird
   gelöscht, die Batterie geladen.
@@ -676,11 +869,13 @@ Skalenboden, und Fahrt, Tiefe und Schicht machen keinen Unterschied. Fahrt wirkt
 
 | Schwierigkeit | gegen Schiffe | gegen das U-Boot |
 |---|---|---|
-| Leicht | Satellit, Aufklärer, Funkpeilung, Handel (+ Zerstörer oder Handel) | Satellit, Aufklärer, Zerstörer (+ Handel oder U-Boot) |
+| Leicht | Satellit, Aufklärer, Funkpeilung, Handel (+ in jeder zweiten Lage Zerstörer – Sim) | Satellit, Aufklärer, Zerstörer, Funkpeilung (+ Handel oder U-Boot) |
 | Normal | dazu Zerstörer (+ U-Boot, Aufklärer oder Handel) | dazu U-Boot (+ Aufklärer, Handel oder Horchkette) |
 | Schwer | 2 Satelliten, Zerstörer, U-Boot (+ Aufklärer, Zerstörer oder U-Boot) | 2 Aufklärer, 2 U-Boote (+ Zerstörer oder Horchkette) |
 
-  Sperrlinie fügt Horchkette und ein (Normal/Schwer zwei) U-Boot(e) hinzu.
+  Sperrlinie fügt Horchkette und ein (Normal/Schwer zwei) U-Boot(e) hinzu, gegen das U-Boot ab Normal dazu einen zweiten
+  Zerstörer samt Hubschrauber (Sim 11.4). Funkpeilung gegen das U-Boot (Sim 11.4) hört nur freie Abstrahlung, also nur
+  das aufgetauchte Boot mit eigenem Radar.
 
 ### 15.9 Spielersicht für die Oberfläche
 
