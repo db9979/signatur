@@ -4,7 +4,8 @@ import type { Rules } from "./rules.ts";
 import { RULES } from "./rules.ts";
 import type { Hex } from "./hex.ts";
 import { missionName, missionOf, turnsOf } from "./mission.ts";
-import type { AttackRecord, BriefError, ContactRecord, Env, EnvPhase, GameState, MineRecord, SideView, SigKey, Status, Threat } from "./types.ts";
+import { sideGoalResults, type SideGoalResult } from "./events.ts";
+import type { AttackRecord, BriefError, Ereignis, ContactRecord, Env, EnvPhase, GameState, MineRecord, SideView, SigKey, Status, Threat } from "./types.ts";
 
 export type Rank = "Schatten" | "Lotse" | "Kommandant" | "Entdeckt" | "Versenkt";
 
@@ -35,6 +36,8 @@ export interface Debrief {
   phantoms: BriefError[];
   envPlan: EnvPhase[];
   mines: MineRecord[];
+  sideGoals?: SideGoalResult[]; // 0.6.0: Nebenziele und Notrufe (ok = Bonus erhalten)
+  events?: Ereignis[]; // 0.6.0: alle Ereignisse der Fahrt (Nachbesprechung darf alles zeigen)
 }
 
 /** Ein Zug aus Gegnersicht: was die Sensoren gewürfelt haben, was gemeldet wurde und was jede Seite zu wissen glaubte. */
@@ -90,6 +93,10 @@ export function buildDebrief(s: GameState, R: Rules = RULES): Debrief {
   if (s.status !== "versenkt") score.push({ label: `Rumpf ${s.ship.hull}`, points: s.ship.hull * R.score.perHull });
   score.push({ label: `${quiet} Züge mit Kette 0`, points: quiet * R.score.perQuietTurn });
   if (s.ship.defenseUsed) score.push({ label: `${s.ship.defenseUsed} Abwehrmittel`, points: -s.ship.defenseUsed * R.score.perDefense });
+  // 0.6.0: Nebenziele und Notruf (zählen nicht zum Erfolg, nur zu den Punkten; nicht, wenn gesunken)
+  const side = sideGoalResults(s, R);
+  if (s.status !== "versenkt")
+    for (const g of side.filter((x) => x.ok)) score.push({ label: g.art === "notruf" ? `Seemannschaft: ${g.titel}` : `Nebenziel: ${g.titel}`, points: g.bonus });
   const total = score.reduce((a, b) => a + b.points, 0);
 
   const chains: ChainSeries[] = s.sides.map((side) => {
@@ -149,6 +156,7 @@ export function buildDebrief(s: GameState, R: Rules = RULES): Debrief {
     phantoms: s.briefErrors.filter((e) => e.kind === "zuviel"),
     envPlan: s.envPlan,
     mines: s.log.flatMap((t) => t.mines),
+    ...(s.ereignisse ? { sideGoals: side, events: s.ereignisse } : {}),
   };
 }
 

@@ -4,7 +4,7 @@ import type { Rules } from "./rules.ts";
 import { RULES } from "./rules.ts";
 import { buildDebrief } from "./debrief.ts";
 import { missionOf, turnsOf } from "./mission.ts";
-import type { Difficulty, GameState, MissionKey, ShipClass, Status, TheaterKey } from "./types.ts";
+import type { Difficulty, EreignisArt, GameMode, GameState, MissionKey, ShipClass, Status, TheaterKey } from "./types.ts";
 
 /** Kurzfassung einer beendeten Fahrt (JSON, für Bestenliste und Feldzug). */
 export interface FahrtErgebnis {
@@ -32,6 +32,13 @@ export interface FahrtErgebnis {
   neverSurfaced: boolean | null; // U-Boot: nie aufgetaucht
   briefMissing: number; // im Lagebrief fehlende Bedrohungen
   briefMissingFound: number; // davon selbst aufgeklärt
+  // 0.6.0 (optional; fehlen bei alten Ergebnissen):
+  mode?: GameMode; // „schnell“ = Schnellfahrt
+  feldzug?: string; // Etappe eines Feldzugs (dessen Seed)
+  ereignisse?: boolean; // mit Ereignissen gespielt (zum Nachspielen: newGame-Option „ereignisse“)
+  events?: EreignisArt[]; // Arten der Ereignisse dieser Fahrt
+  sideGoals?: { art: "nebenziel" | "notruf"; titel: string; ok: boolean; bonus: number }[]; // Nebenziele und Notrufe
+  bonus?: number; // Bonuspunkte darin (in score enthalten)
 }
 
 export function summarizeResult(s: GameState, R: Rules = RULES): FahrtErgebnis {
@@ -63,6 +70,16 @@ export function summarizeResult(s: GameState, R: Rules = RULES): FahrtErgebnis {
     neverSurfaced: s.ship.cls === "uboot" ? s.log.every((t) => t.depth !== "aufgetaucht") : null,
     briefMissing: missing.length,
     briefMissingFound: missing.filter((id) => seen.has(id)).length,
+    ...(s.mode ? { mode: s.mode } : {}),
+    ...(s.feldzug ? { feldzug: s.feldzug } : {}),
+    ...(s.ereignisse
+      ? {
+          ereignisse: true,
+          events: s.ereignisse.map((e) => e.art),
+          sideGoals: (d.sideGoals ?? []).map((g) => ({ art: g.art, titel: g.titel, ok: g.ok, bonus: g.bonus })),
+          bonus: s.status === "versenkt" ? 0 : (d.sideGoals ?? []).reduce((a, g) => a + (g.ok ? g.bonus : 0), 0),
+        }
+      : {}),
   };
 }
 

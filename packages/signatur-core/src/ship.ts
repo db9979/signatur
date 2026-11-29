@@ -160,7 +160,7 @@ export function crippled(ship: ShipState, R: Rules): boolean {
 /** Erlaubte Fahrstufen: schwer beschädigt nur Schleich, bei hohem Seegang höchstens Marsch. */
 export function allowedSpeeds(ship: ShipState, R: Rules, env?: Env): Speed[] {
   if (crippled(ship, R)) return ["schleich"];
-  const all: Speed[] = ["schleich", "marsch", "aeusserste"];
+  const all: Speed[] = ship.ausfall?.art === "fahrt" ? ["schleich", "marsch"] : ["schleich", "marsch", "aeusserste"];
   if (env?.weather === "seegang") return all.filter((x) => R.speeds[x] <= R.speeds[R.weather.seegang.maxSpeed as Speed]);
   return all;
 }
@@ -174,7 +174,8 @@ export function kpCost(o: Orders, R: Rules): number {
     (o.heli ? R.equipment.heli.kp : 0) +
     (o.gunTarget ? R.gun.kp : 0) +
     (o.snorkel ? R.sub.snorkel.kp : 0) +
-    (o.torpedoTarget ? R.sub.torpedo.kp : 0)
+    (o.torpedoTarget ? R.sub.torpedo.kp : 0) +
+    (o.repair ? R.ereignisse.ausfall.repairKp : 0)
   );
 }
 

@@ -78,7 +78,7 @@ export function gatherIntel(
   }
   // Eigene Sensoren: Radar (nach Abstrahlung, Überreichweite) und Ausguck sehen Flugzeug, Schnellboot und Fischer.
   const lastOrders = s.log[s.log.length - 1]?.orders;
-  const ownRadarBase = lastOrders ? R.emission[lastOrders.emission].ownRadar : 0;
+  const ownRadarBase = lastOrders && s.ship.ausfall?.art !== "radar" ? R.emission[lastOrders.emission].ownRadar : 0;
   const surfaced = !sub || depth === "aufgetaucht";
   const ownRadar = ownRadarBase > 0 && surfaced ? ownRadarBase + radarRangeBonus(env, R) : 0;
   const rain = s.cover?.fronts.some((f) => dist(f.center, pos) <= f.radius) ? R.open.rain.ownSight : 0;

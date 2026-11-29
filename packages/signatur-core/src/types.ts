@@ -133,6 +133,7 @@ export interface Orders {
   depth?: Depth; // Zieltiefe dieses Zugs (fehlt: bleibt)
   snorkel?: boolean; // Schnorcheln (Sehrohrtiefe, 1 KP)
   torpedoTarget?: string | null; // eigener Torpedo auf eine eigene Ortung (Mark-ID)
+  repair?: boolean; // 0.6.0: technischen Ausfall beheben (2 KP, wirkt ab dem nächsten Zug)
 }
 
 /** Umwelt eines Zugs (Vorlage Abschnitt 4). */
@@ -174,6 +175,14 @@ export interface ShipState {
   batteryMax?: number;
   torpedoes?: number;
   noiseDecoys?: number; // Geräuschtäuschkörper
+  ausfall?: Ausfall; // 0.6.0: technischer Ausfall (Ereignis)
+}
+
+/** Technischer Ausfall (0.6.0): Radar aus (Abstrahlung höchstens begrenzt, kein eigenes Radar) oder Höchstfahrt Marsch;
+ *  `rest` = noch betroffene Züge einschließlich des nächsten. */
+export interface Ausfall {
+  art: "radar" | "fahrt";
+  rest: number;
 }
 
 /** Stufe 3, Mission Geleit: der Versorger. */
@@ -202,6 +211,7 @@ export interface Objective {
   met: boolean; // Treffpunkt: Versorgung ohne Entdeckung gelungen
   zeroTurns: number; // Abschütteln: Züge in Folge mit Kette 0 überall
   shipArrived: boolean; // Geleit: Schiff schon am Ziel
+  exitCols?: [number, number]; // 0.6.0, neuer Befehl: Ausfahrt am Nordrand nur zwischen diesen Spalten (einschließlich)
 }
 
 export type Sigs = Record<SigKey, number>;
@@ -325,7 +335,10 @@ export type PlayerEventKind =
   | "aktivsonar" // gegnerisches Aktivsonar gehört
   | "eigener_schuss" // Bordgeschütz oder eigener Torpedo
   | "auftrag" // Missionsfortschritt
-  | "kette"; // eigene Eingriffe gegen die Kette (Haken, Störsender)
+  | "kette" // eigene Eingriffe gegen die Kette (Haken, Störsender)
+  | "befehl" // 0.6.0: Einsatzbefehl (Zug 0) und neuer Befehl
+  | "ereignis" // 0.6.0: Verstärkung (Warnpeilung), Notruf, technischer Ausfall, Reparatur, Wetterwarnung
+  | "nebenziel"; // 0.6.0: Nebenziel angekündigt, erfüllt (ok true) oder verfehlt (ok false); auch Notruf-Bergung
 
 export interface PlayerEvent {
   art: PlayerEventKind;
@@ -336,7 +349,36 @@ export interface PlayerEvent {
   entfernung?: number;
   kette?: number; // gemeldeter Kettenstand (Störsender, Haken)
   ok?: boolean; // Ausgang (Abwehr gelungen, Treffer …)
+  ereignis?: EreignisArt; // 0.6.0: zu welchem Ereignis die Meldung gehört
+  ereignisId?: string; // 0.6.0: Ereignis-ID (GameState.ereignisse)
 }
+
+/** 0.6.0: Ereignisse einer Fahrt (REGELN 16). */
+export type EreignisArt = "neuer_befehl" | "nebenziel" | "verstaerkung" | "notruf" | "ausfall" | "wetter";
+export type NebenzielArt = "aufklaeren" | "fischer" | "funkstille";
+
+/** Ein Ereignis. Bis zur Ankündigung (`bekannt`) ist es wahre Lage und darf nicht gezeigt werden (knownEvents). */
+export interface Ereignis {
+  id: string;
+  art: EreignisArt;
+  zug: number; // Ankündigung am Ende dieses Zugs (0 = mit dem Einsatzbefehl)
+  wirksam: number; // erster Zug, in dem es wirkt
+  bekannt: boolean; // angekündigt
+  stand: "geplant" | "laeuft" | "erfuellt" | "verfehlt" | "entfallen" | "vorbei";
+  titel: string; // Kurztext für die Anzeige (erst ab Ankündigung zeigen)
+  ziel?: Hex; // neuer Befehl: neues Zielfeld; Nebenziel: Ort der Marke; Notruf: Ort; Verstärkung: Ankunftsfeld
+  spalten?: [number, number]; // neuer Befehl bei Randzielen: Ausfahrtkorridor
+  nebenziel?: NebenzielArt;
+  threatId?: string; // Nebenziel aufklären/Fischer: betroffene Einheit; Verstärkung: neue Einheit
+  einheit?: UnitKey; // Verstärkung
+  bis?: number; // spätester Zug (Funkstille, Notruf)
+  bonus?: number; // Punkte bei Erfolg (Nebenziel 150, Notruf 200)
+  ausfall?: Ausfall["art"];
+  wetter?: Weather;
+}
+
+/** 0.6.0: Spielart; fehlt = normale Fahrt. */
+export type GameMode = "schnell";
 
 export interface Mark {
   id: string;
@@ -387,4 +429,8 @@ export interface GameState {
   layer?: boolean; // Sprungschicht vorhanden (U-Boot)
   daily?: string; // Tagesfahrt: Datum JJJJ-MM-TT
   cover?: Cover | null; // Offene See
+  // 0.6.0 (optional):
+  mode?: GameMode; // „schnell“ = Schnellfahrt (7 × 11, 8–10 Züge)
+  feldzug?: string; // Etappe eines Feldzugs (dessen Seed)
+  ereignisse?: Ereignis[]; // Ereignisse der Fahrt (nur mit Option „ereignisse“); Spielersicht: knownEvents()
 }

@@ -3,6 +3,7 @@
 // Alle Funktionen bekommen die Regeln als Argument, damit die Simulation Varianten durchprobieren kann.
 
 import { STUFE3 } from "./rules3.ts";
+import { STUFE6 } from "./rules6.ts";
 
 export const RULES = {
   version: 3, // Stufe 3: Missionen, Schauplätze, U-Boot (alte Spielstände werden verworfen)
@@ -87,6 +88,7 @@ export const RULES = {
   },
   sig: { min: 1, max: 6 },
   ...STUFE3,
+  ...STUFE6,
   ownSight: 2,
   // fixFrom: ab diesem Signaturwert liefert ein Peilsensor auch einen Ort; distFactor: Gewicht der Entfernung im Wurf.
   sensors: {

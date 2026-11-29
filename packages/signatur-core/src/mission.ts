@@ -117,10 +117,16 @@ export function computeTurns(m: GameMap, theater: TheaterKey, o: Objective, R: R
   }
 }
 
+/** Liegt das Feld in der erlaubten Ausfahrt am Nordrand (Reihe 0; neuer Befehl: nur zwischen exitCols)? */
+export function inExit(s: Pick<GameState, "objective">, h: Hex): boolean {
+  const c = s.objective?.exitCols;
+  return h.r === 0 && (!c || (h.c >= c[0] && h.c <= c[1]));
+}
+
 /** Wohin der Spieler jetzt soll (Anzeige, Simulation): Zielfelder der aktuellen Phase. */
 export function objectiveHexes(s: GameState): Hex[] {
   const o = s.objective;
-  const row = (r: number) => allHexes(s.map).filter((h) => h.r === r && isWater(s.map, h));
+  const row = (r: number) => allHexes(s.map).filter((h) => h.r === r && isWater(s.map, h) && (r !== 0 || inExit(s, h)));
   if (!o) return row(0);
   switch (o.mission) {
     case "lauschposten":
@@ -145,7 +151,7 @@ export function finishIndex(s: GameState, path: Hex[]): number {
   if (mission === "lauschposten") return o?.phase === "zurueck" ? path.findIndex((h) => h.r === s.map.rows - 1) : -1;
   if (mission === "abfangen") return o?.convoyHit ? path.findIndex((h) => h.r === 0 || h.r === s.map.rows - 1) : -1;
   if (mission === "treffpunkt" || mission === "abschuetteln") return -1;
-  return path.findIndex((h) => h.r === 0);
+  return path.findIndex((h) => inExit(s, h));
 }
 
 /** Lauschposten: stiller Zug im Zielfeld? (kein Weg, Abstrahlung still, U-Boot nicht aufgetaucht) */
@@ -182,7 +188,7 @@ export function missionText(s: GameState, R: Rules): string {
 /** Missionsziel für die Anzeige: Beschriftung und Felder der aktuellen Phase (z. B. „Ausgang Nord“). */
 export function objectiveTargets(s: GameState): { label: string; hexes: Hex[] }[] {
   const o = s.objective;
-  const row = (r: number) => allHexes(s.map).filter((h) => h.r === r && isWater(s.map, h));
+  const row = (r: number) => allHexes(s.map).filter((h) => h.r === r && isWater(s.map, h) && (r !== 0 || inExit(s, h)));
   const mission = missionOf(s);
   if (!o || mission === "durchbruch" || mission === "minenluecke" || mission === "sperrlinie") return [{ label: "Ausgang Nord", hexes: row(0) }];
   switch (mission) {

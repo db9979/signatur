@@ -31,7 +31,10 @@ import { finishIndex, turnsOf } from "./mission.ts";
 import { moveCover } from "./cover.ts";
 import { applyCarry, newScenario, type Carry } from "./scenario.ts";
 import { threatName } from "./units.ts";
-import type { AttackRecord, ContactRecord, Depth, Difficulty, GameState, Message, MissionKey, Orders, ShipClass, TheaterKey, TurnRecord } from "./types.ts";
+import { planEvents } from "./events-plan.ts";
+import { announceAtStart, eventsAfterMove, eventsEndOfTurn } from "./events.ts";
+import { orderMessage } from "./order.ts";
+import type { AttackRecord, ContactRecord, Depth, Difficulty, GameMode, GameState, Message, MissionKey, Orders, ShipClass, TheaterKey, TurnRecord } from "./types.ts";
 
 export interface NewGameOptions {
   seed: string;
@@ -41,15 +44,25 @@ export interface NewGameOptions {
   theater?: TheaterKey; // Stufe 3, fehlt: Sund
   carry?: Carry; // Feldzug: Schaden, Vorräte, Ausrüstung
   daily?: string; // Tagesfahrt: Datum
+  mode?: GameMode; // 0.6.0: „schnell“ = Schnellfahrt (7 × 11, 8–10 Züge, 3–4 Bedrohungen)
+  ereignisse?: boolean; // 0.6.0: Ereignisse und Einsatzbefehl-Meldung (Standard aus: alte Fahrten bleiben nachspielbar)
 }
 
 /** Neue Fahrt. Sund/Durchbruch mit Korvette oder Fregatte entsteht wie in Stufe 2 (gleicher Seed = gleiche Karte). */
 export function newGame(opts: NewGameOptions, R: Rules = RULES): GameState {
-  const legacy = (opts.theater ?? "sund") === "sund" && (opts.mission ?? "durchbruch") === "durchbruch" && opts.shipClass !== "uboot";
-  if (!legacy) return newScenario(opts, R);
-  const s = legacyGame(opts, R);
-  applyCarry(s, opts.carry, R);
-  if (opts.daily) s.daily = opts.daily;
+  const legacy = !opts.mode && (opts.theater ?? "sund") === "sund" && (opts.mission ?? "durchbruch") === "durchbruch" && opts.shipClass !== "uboot";
+  let s: GameState;
+  if (!legacy) s = newScenario(opts, R);
+  else {
+    s = legacyGame(opts, R);
+    applyCarry(s, opts.carry, R);
+    if (opts.daily) s.daily = opts.daily;
+  }
+  if (opts.ereignisse) {
+    planEvents(s, R);
+    s.messages.push(orderMessage(s, R));
+    announceAtStart(s, R);
+  }
   return s;
 }
 
@@ -98,6 +111,7 @@ export function threshold(s: GameState, R: Rules = RULES): number {
   const theater = s.theater ?? "sund";
   const sub = s.ship.cls === "uboot";
   let t = R.threshold[s.difficulty] + M.mission[mission] + M.theater[theater] + (sub ? M.uboot + M.ubootTheater[theater] : 0);
+  if (s.mode === "schnell") t += R.schnell.thresholdMod + R.schnell.missionMod[mission] + R.schnell.theaterMod[theater];
   for (const x of M.special) if ((!x.cls || x.cls === (sub ? "uboot" : "schiff")) && (!x.theater || x.theater === theater) && (!x.mission || x.mission === mission)) t += x.mod;
   return t;
 }
@@ -146,7 +160,7 @@ export function planPath(s: GameState, goal: Hex, speed: Orders["speed"], R: Rul
 export function validateOrders(s: GameState, o: Orders, R: Rules = RULES): string | null {
   if (s.status !== "laufend") return "Die Fahrt ist beendet.";
   if (!allowedSpeeds(s.ship, R, envOf(s)).includes(o.speed))
-    return s.weather === "seegang" ? "Hoher Seegang: höchstens Marschfahrt." : "Schwer beschädigt: nur Schleichfahrt möglich.";
+    return s.ship.ausfall?.art === "fahrt" && o.speed === "aeusserste" ? "Maschinenschaden: höchstens Marschfahrt." : s.weather === "seegang" ? "Hoher Seegang: höchstens Marschfahrt." : "Schwer beschädigt: nur Schleichfahrt möglich.";
   if (o.path.length > R.speeds[o.speed]) return "Weg zu lang für diese Fahrstufe.";
   if (s.escort && s.objective?.shipArrived && o.path.length) return "Am Ziel: warte auf den Versorger.";
   if (o.path.length > pathLimit(s, o.path, o.speed, R)) return "Äußerste Fahrt nur im Tiefwasser.";
@@ -162,6 +176,8 @@ export function validateOrders(s: GameState, o: Orders, R: Rules = RULES): strin
     if (e) return e;
   } else if (o.depth || o.snorkel || o.torpedoTarget) return "Tiefe, Schnorcheln und Torpedo gibt es nur auf dem U-Boot.";
   if (o.fightFire && !s.ship.fire) return "Kein Feuer an Bord.";
+  if (o.repair && !s.ship.ausfall) return "Nichts zu reparieren.";
+  if (s.ship.ausfall?.art === "radar" && o.emission === "frei") return "Radar ausgefallen: Abstrahlung höchstens begrenzt.";
   if (o.degauss && !hasEquip(s.ship, "entmag")) return "Entmagnetisierung braucht die Entmagnetisierungsanlage.";
   if (o.jam && !hasEquip(s.ship, "stoer")) return "Stören braucht den Störsender.";
   if (o.heli && (!hasEquip(s.ship, "heli") || s.ship.heliUsed)) return "Kein Bordhubschrauber mehr verfügbar.";
@@ -286,6 +302,8 @@ export function resolveTurn(input: GameState, orders: Orders, R: Rules = RULES, 
     } else return end(s, "durchbruch", SUCCESS[mission] ?? "Auftrag erfüllt.", record, messages, rng);
   }
 
+  eventsAfterMove(s, to, path.length, parts, sigs, R);
+
   // Eingriffe des Spielers gegen bestehende Ketten
   for (const side of s.sides) {
     for (const e of playerBreaks(side, path.length, change, o.emission === "still", R)) {
@@ -385,6 +403,7 @@ export function resolveTurn(input: GameState, orders: Orders, R: Rules = RULES, 
   }
   if (!messages.length) messages.push({ turn, level: "info", text: "Ruhige Lage. Keine Meldungen." });
   finish(s, record, messages, rng);
+  eventsEndOfTurn(s, o, R);
   if (s.status === "laufend" && turn >= turnsOf(s, R)) {
     s.status = "zeit";
     s.messages.push({ turn, level: "gefahr", text: (s.mission ?? "durchbruch") === "durchbruch" ? "Zeit abgelaufen – der Durchbruch ist gescheitert." : "Zeit abgelaufen – der Auftrag ist gescheitert." });
