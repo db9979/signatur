@@ -146,7 +146,7 @@ export function EnemyReplay({ state: s, debrief: d, height }: { state: GameState
   );
   if (wide)
     return (
-      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(300px,400px)] gap-3" style={{ height }} data-testid="gegnersicht">
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(260px,320px)] gap-3 xl:grid-cols-[minmax(0,1fr)_minmax(300px,400px)]" style={{ height }} data-testid="gegnersicht">
         <div className="min-h-0">{map}</div>
         <div className="grid min-h-0 content-start gap-2 overflow-y-auto overscroll-contain pr-1">{controls}</div>
       </div>

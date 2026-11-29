@@ -1,11 +1,13 @@
 // Bestenliste: Tagesfahrt heute (nur erster Versuch), Woche (Summe der Tagesfahrten), ewige Liste je Mission/Schiff/
-// Stufe/Schauplatz; alle oder nur Freunde. Jede Fahrt lässt sich als Wiederholung ansehen.
+// Stufe/Schauplatz; alle oder nur Freunde. Jede Fahrt lässt sich als Wiederholung ansehen. Am PC Filter links, die
+// Liste rechts (scrollt in sich); am Handy Filter oben, Liste darunter.
 import { useEffect, useState } from "react";
 import type { MissionKey, ShipClass } from "../core.ts";
 import { RULES, berlinDate, dailyConfig, missionName } from "../core.ts";
 import { get, type Entry } from "../konto/api.ts";
 import { Note } from "../components/konto/Feld.tsx";
 import { Button, Card, Segmented } from "../components/ui.tsx";
+import { Fuss, RESTHOEHE, useGroesse, useKopfHoehe } from "../components/layout/Geruest.tsx";
 
 type Art = "heute" | "woche" | "ewig";
 type Kreis = "alle" | "freunde";
@@ -34,6 +36,8 @@ export function BestenlisteScreen(props: { loggedIn: boolean; offline: boolean; 
   const [entries, setEntries] = useState<Entry[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const today = dailyConfig(berlinDate(), RULES);
+  const pc = useGroesse() === "pc";
+  useKopfHoehe();
   useEffect(() => {
     if (!props.loggedIn) return;
     const q = new URLSearchParams({ art });
@@ -64,49 +68,51 @@ export function BestenlisteScreen(props: { loggedIn: boolean; offline: boolean; 
       </div>
     );
 
-  return (
-    <div className="mx-auto grid max-w-3xl gap-3 p-3" data-testid="bestenliste">
-      <h1 className="px-1 pt-2 font-serif text-2xl font-semibold">Bestenliste</h1>
-      <Card>
-        <div className="grid gap-2 sm:grid-cols-[2fr_1fr]">
-          <Segmented<Art>
-            label="Liste"
-            value={art}
-            onChange={setArt}
-            testId="liste-wahl"
-            options={[
-              { value: "heute", label: "Heute", hint: "Tagesfahrt" },
-              { value: "woche", label: "Woche", hint: "Tagesfahrten" },
-              { value: "ewig", label: "Ewig", hint: "Bestwerte" },
-            ]}
-          />
-          <Segmented<Kreis>
-            label="Kreis"
-            value={kreis}
-            onChange={setKreis}
-            testId="kreis-wahl"
-            options={[
-              { value: "alle", label: "Alle" },
-              { value: "freunde", label: "Freunde" },
-            ]}
-          />
+  const filters = (
+    <Card>
+      <div className={`grid gap-3 ${pc ? "" : "sm:grid-cols-[2fr_1fr] sm:gap-2"}`}>
+        <Segmented<Art>
+          label="Liste"
+          value={art}
+          onChange={setArt}
+          testId="liste-wahl"
+          options={[
+            { value: "heute", label: "Heute", hint: "Tagesfahrt" },
+            { value: "woche", label: "Woche", hint: "Tagesfahrten" },
+            { value: "ewig", label: "Ewig", hint: "Bestwerte" },
+          ]}
+        />
+        <Segmented<Kreis>
+          label="Kreis"
+          value={kreis}
+          onChange={setKreis}
+          testId="kreis-wahl"
+          options={[
+            { value: "alle", label: "Alle" },
+            { value: "freunde", label: "Freunde" },
+          ]}
+        />
+      </div>
+      {art === "heute" && (
+        <p className="mt-2 text-xs text-ink2">
+          {RULES.classes[today.shipClass].name} · {RULES.theaters[today.theater].name} · {missionName(today.mission, RULES)} · {today.difficulty}. Es zählt nur der erste eingereichte Versuch.
+        </p>
+      )}
+      {art === "woche" && <p className="mt-2 text-xs text-ink2">Summe der ersten Versuche aller Tagesfahrten dieser Woche (Montag bis Sonntag).</p>}
+      {art === "ewig" && (
+        <div className={`mt-3 grid gap-2 ${pc ? "grid-cols-1" : "grid-cols-2 sm:grid-cols-4"}`}>
+          <Select label="Mission" value={f.mission} options={OPT(RULES.missions)} onChange={(mission) => setF({ ...f, mission })} testId="filter-mission" />
+          <Select label="Schiff" value={f.schiff} options={OPT(RULES.classes)} onChange={(schiff) => setF({ ...f, schiff })} testId="filter-schiff" />
+          <Select label="Stufe" value={f.stufe} options={[["", "alle"], ["leicht", "leicht"], ["normal", "normal"], ["schwer", "schwer"]]} onChange={(stufe) => setF({ ...f, stufe })} />
+          <Select label="Schauplatz" value={f.schauplatz} options={OPT(RULES.theaters)} onChange={(schauplatz) => setF({ ...f, schauplatz })} />
         </div>
-        {art === "heute" && (
-          <p className="mt-2 text-xs text-ink2">
-            {RULES.classes[today.shipClass].name} · {RULES.theaters[today.theater].name} · {missionName(today.mission, RULES)} · {today.difficulty}. Es zählt nur der erste eingereichte Versuch.
-          </p>
-        )}
-        {art === "woche" && <p className="mt-2 text-xs text-ink2">Summe der ersten Versuche aller Tagesfahrten dieser Woche (Montag bis Sonntag).</p>}
-        {art === "ewig" && (
-          <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
-            <Select label="Mission" value={f.mission} options={OPT(RULES.missions)} onChange={(mission) => setF({ ...f, mission })} testId="filter-mission" />
-            <Select label="Schiff" value={f.schiff} options={OPT(RULES.classes)} onChange={(schiff) => setF({ ...f, schiff })} testId="filter-schiff" />
-            <Select label="Stufe" value={f.stufe} options={[["", "alle"], ["leicht", "leicht"], ["normal", "normal"], ["schwer", "schwer"]]} onChange={(stufe) => setF({ ...f, stufe })} />
-            <Select label="Schauplatz" value={f.schauplatz} options={OPT(RULES.theaters)} onChange={(schauplatz) => setF({ ...f, schauplatz })} />
-          </div>
-        )}
-      </Card>
+      )}
+    </Card>
+  );
+  const list = (
+    <>
       {err && <Note kind="fehler">{err}</Note>}
+      {!entries && !err && <p className="px-1 text-sm text-ink2">Lade …</p>}
       {entries && entries.length === 0 && <p className="px-1 text-sm text-ink2">Noch keine Einträge.</p>}
       {entries && entries.length > 0 && (
         <ol className="grid gap-1.5" data-testid="bestenliste-eintraege">
@@ -134,6 +140,32 @@ export function BestenlisteScreen(props: { loggedIn: boolean; offline: boolean; 
           ))}
         </ol>
       )}
+    </>
+  );
+  if (pc)
+    return (
+      <div className="mx-auto grid max-w-6xl grid-cols-[minmax(300px,360px)_minmax(0,1fr)] gap-4 p-3" style={{ height: RESTHOEHE }} data-testid="bestenliste">
+        <aside className="flex min-h-0 flex-col gap-3">
+          <div className="grid min-h-0 flex-1 content-start gap-3 overflow-y-auto overscroll-contain pr-1">
+            <h1 className="px-1 pt-1 font-serif text-2xl font-semibold">Bestenliste</h1>
+            {filters}
+          </div>
+          <Fuss column>
+            <Button kind="ghost" className="w-full" onClick={props.onBack}>
+              Zurück
+            </Button>
+          </Fuss>
+        </aside>
+        <section className="grid min-h-0 content-start gap-1.5 overflow-y-auto overscroll-contain pr-1" aria-label="Einträge">
+          {list}
+        </section>
+      </div>
+    );
+  return (
+    <div className="mx-auto grid max-w-3xl gap-3 p-3" data-testid="bestenliste">
+      <h1 className="px-1 pt-1 font-serif text-2xl font-semibold">Bestenliste</h1>
+      {filters}
+      {list}
       <Button kind="ghost" onClick={props.onBack}>
         Zurück
       </Button>

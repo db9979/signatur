@@ -228,9 +228,9 @@ export function App() {
           onYard={() => setScreen("werft")}
           onHome={() => setScreen("start")}
           extra={
-            intro === null && submittable(game, legOf(game)) ? (
-              <SubmitCard key={`${game.seed}-${game.log.length}`} game={game} loggedIn={!!konto.user} onLogin={() => setScreen("konto")} onBoard={() => setScreen("bestenliste")} />
-            ) : null
+            intro === null && submittable(game, legOf(game))
+              ? (bar) => <SubmitCard key={`${game.seed}-${game.log.length}`} bar={bar} game={game} loggedIn={!!konto.user} onLogin={() => setScreen("konto")} onBoard={() => setScreen("bestenliste")} />
+              : undefined
           }
         />
       )}
@@ -263,7 +263,7 @@ export function App() {
       {screen === "bestenliste" && (
         <BestenlisteScreen loggedIn={!!konto.user} offline={konto.offline} onLogin={() => setScreen("konto")} onBack={() => setScreen("start")} onView={(id) => (setViewRun({ id, back: "bestenliste" }), setScreen("fahrt-ansicht"))} />
       )}
-      {screen === "fahrt-ansicht" && viewRun && <FahrtAnsicht runId={viewRun.id} onBack={() => setScreen(viewRun.back)} />}
+      {screen === "fahrt-ansicht" && viewRun && <FahrtAnsicht runId={viewRun.id} backLabel={viewRun.back === "admin" ? "Admin-Bereich" : "Bestenliste"} onBack={() => setScreen(viewRun.back)} />}
       {screen === "admin" && konto.user?.role === "admin" && <AdminScreen onBack={() => setScreen("konto")} onView={(id) => (setViewRun({ id, back: "admin" }), setScreen("fahrt-ansicht"))} />}
 
       <SettingsSheet
