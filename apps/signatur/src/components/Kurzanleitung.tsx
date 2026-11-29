@@ -7,8 +7,8 @@ export function Guide() {
       <ul className="mt-2 grid list-disc gap-1 pl-5">
         <li>Ziel: den Auftrag in der angegebenen Zugzahl erfüllen (meist den Ausgang im Norden erreichen).</li>
         <li>Jeder Sensor würfelt: 2W6 + deine Signatur − Entfernung. Erreicht er die Schwelle, hat er dich.</li>
-        <li>Der Gegner führt eine Kette: Erfassen → Verfolgen → Melden → Zuweisen → Wirkung. Jede Stufe lässt sich brechen.</li>
-        <li>Die Kettenanzeige zeigt nur, was du wissen kannst: Peilungen, abgefangene Meldungen, Feuerleitradar, Anflüge.</li>
+        <li>Der Gegner (die Küste) führt eine Kette: Erfassen → Verfolgen → Melden → Zuweisen → Wirkung. Jede Stufe lässt sich brechen.</li>
+        <li>Die Kettenanzeige zeigt nur, was du wissen kannst: Peilungen deines ESM (eigener Empfänger), abgefangene Meldungen, Feuerleitradar, Anflüge.</li>
         <li>Schnell ist laut, Radar an ist sichtbar, Radar aus macht die Warnzeit kurz.</li>
         <li>Land zwischen dir und einem Sensor schirmt ab. Bug oder Heck zum Radar macht dich kleiner – Marke antippen setzt die Bezugspeilung.</li>
         <li>Haken schlagen: nach einer Meldung mindestens 2 Hex mit ≥ 120° Kursänderung – die Meldung ist wertlos.</li>

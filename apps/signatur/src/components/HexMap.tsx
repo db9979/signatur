@@ -3,7 +3,7 @@
 // Neue Überlagerungen (Wetterzellen, Schifffahrtsweg, Satellitenstreifen) als weitere Ebene zwischen Umwelt und Marken.
 import { useEffect, useId, useMemo, useRef, useState, type MouseEvent } from "react";
 import type { Env, GameState, Hex, Speed, TurnView, UnitKey } from "../core.ts";
-import { allHexes, bearing, envOf, exitDistances, key, terrain } from "../core.ts";
+import { PEIL_QUELLE, allHexes, bearing, envOf, exitDistances, key, terrain } from "../core.ts";
 import type { Cue } from "../audio/klang.ts";
 import type { AttackAnim } from "../lage/angriff.ts";
 import { useReducedMotion } from "../util/bewegung.ts";
@@ -220,7 +220,7 @@ export function HexMap(p: HexMapProps) {
             const from = center(b.from);
             const age = fresh - b.turn;
             const end = along(from, b.bearing, Math.max(w, h) * 1.2);
-            const fire = b.label === "Feuerleitung";
+            const fire = b.label === PEIL_QUELLE.feuerleitung;
             const tap = !!p.onBearing && age <= 0;
             return (
               <g key={`b${i}`} data-peil={tap ? String(b.bearing) : undefined} style={{ cursor: tap ? "pointer" : undefined }}>

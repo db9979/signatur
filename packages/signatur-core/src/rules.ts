@@ -63,7 +63,7 @@ export const RULES = {
       abgas: { name: "Abgaskühlung", cost: 3, text: "IR −1 dauerhaft" },
       entkopplung: { name: "Schwingungsentkoppelte Maschinen", cost: 3, text: "Akustik −1 dauerhaft" },
       entmag: { name: "Entmagnetisierungsanlage", cost: 2, text: "ermöglicht Entmagnetisierung (Magnetik −2, 1 KP)" },
-      flaPlus: { name: "Zusätzliche Flugabwehr-FK", cost: 2, text: "+4 Flugabwehr-FK" },
+      flaPlus: { name: "Zusätzliche Fla-FK", cost: 2, text: "+4 Fla-FK" },
       tkPlus: { name: "Zusätzliche Täuschkörper", cost: 1, text: "+3 Salven Täuschkörper" },
       stoer: { name: "Störsender", cost: 2, text: "Stören: Kette −1 gegen Radarsensoren, Abstrahlung 6 (1 KP)" },
       schleppsonar: { name: "Schleppsonar", cost: 2, text: "ortet U-Boote bis 3 Hex bei Schleichfahrt" },

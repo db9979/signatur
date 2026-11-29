@@ -8,9 +8,9 @@ const SUB_USERS: Record<SigKey, string> = {
   radar: "Küstenradar, Aufklärer, Satellit (nur Mast oder aufgetaucht)",
   ir: "Infrarot (nur aufgetaucht oder Schnorchel)",
   akustik: "Sonar, Horchkette, Sonarbojen, Tauchsonar, Minen",
-  magnetik: "MAD des Aufklärers, Minen",
+  magnetik: "MAD des Seefernaufklärers, Minen",
   sicht: "Ausguck, Aufklärer, Satellit",
-  abstrahlung: "Peilstation, Funkpeilung (aufgetaucht mit Radar)",
+  abstrahlung: "Peilstation, Funkpeilstelle (aufgetaucht mit Radar)",
 };
 
 const USERS: Record<SigKey, string> = {

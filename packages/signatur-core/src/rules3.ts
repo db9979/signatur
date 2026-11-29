@@ -107,8 +107,8 @@ export const STUFE3 = {
   },
   /** Sensorkanäle gegen das U-Boot (und für neue Gegner gegen Schiffe). surfaceSonar: Sprungschicht wirkt. */
   subSensors: {
-    kuestenradar: ch([{ sig: "radar", range: 5, los: true, label: "Radar" }, { sig: "abstrahlung", range: 5, los: true, label: "Empfänger" }]),
-    peilstation: ch([{ sig: "abstrahlung", range: 9, los: true, label: "Peilung", distFactor: 0.5 }]),
+    kuestenradar: ch([{ sig: "radar", range: 5, los: true, label: "Radar" }, { sig: "abstrahlung", range: 5, los: true, label: "Peilempfänger" }]),
+    peilstation: ch([{ sig: "abstrahlung", range: 9, los: true, label: "Peilempfänger", distFactor: 0.5 }]),
     aufklaerer: ch([
       { sig: "radar", range: 4, los: false, label: "Radar" },
       { sig: "sicht", range: 4, los: false, label: "Sicht" },
@@ -136,7 +136,7 @@ export const STUFE3 = {
       { sig: "radar", range: 5, los: true, label: "Radar" },
       { sig: "sicht", range: 4, los: true, label: "Sicht" },
     ]),
-    funkpeil: ch([{ sig: "abstrahlung", range: 20, los: false, label: "Funkpeilung", distFactor: 0.25, minValue: 5 }]),
+    funkpeil: ch([{ sig: "abstrahlung", range: 20, los: false, label: "Peilempfänger", distFactor: 0.25, minValue: 5 }]),
     handel: ch([{ sig: "sicht", range: 3, los: true, label: "Sicht" }]),
   },
   /** Gegen Überwasserschiffe: neue Gegner wie verwandte alte (Hubschrauber wie Aufklärer, Fregatte wie Schnellboot). */
@@ -151,7 +151,7 @@ export const STUFE3 = {
     geleitzug: ch([{ sig: "sicht", range: 2, los: true, label: "Sicht" }]),
     satellit: ch([{ sig: "radar", range: 1, los: false, label: "Satellitenradar" }, { sig: "sicht", range: 1, los: false, label: "Satellitenoptik" }]),
     zerstoerer: ch([{ sig: "radar", range: 6, los: true, label: "Radar" }, { sig: "sicht", range: 4, los: true, label: "Sicht" }]),
-    funkpeil: ch([{ sig: "abstrahlung", range: 20, los: false, label: "Funkpeilung", distFactor: 0.25, minValue: 5 }]),
+    funkpeil: ch([{ sig: "abstrahlung", range: 20, los: false, label: "Peilempfänger", distFactor: 0.25, minValue: 5 }]),
     handel: ch([{ sig: "sicht", range: 3, los: true, label: "Sicht" }]),
   },
   /** Gegner auf offener See je Schwierigkeit und Schiff; Missionen fügen hinzu (Sperrlinie: Horchkette, U-Boote). */

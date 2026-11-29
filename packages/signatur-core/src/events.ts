@@ -104,7 +104,7 @@ export function announceText(s: GameState, e: Ereignis, R: Rules): string {
     case "wetter":
       return `WETTERWARNUNG: Ab Zug ${e.wirksam} ${e.titel.split(": ")[1] ?? ""} (${e.wetter ? WEATHER_EFFECTS[e.wetter] : ""}).`;
     case "verstaerkung":
-      return `FUNKPEILUNG: Ein feindlicher Verband nähert sich aus Peilung ${e.ziel ? fmtBearing(bearing(s.ship.pos, e.ziel)) : "Nord"} – Verstärkung (${threatName(splitUnit(e.einheit ?? "schnellboot"))}) ab Zug ${e.wirksam} erwartet.`;
+      return `FUNKPEILUNG: Ein gegnerischer Verband nähert sich aus Peilung ${e.ziel ? fmtBearing(bearing(s.ship.pos, e.ziel)) : "Nord"} – Verstärkung (${threatName(splitUnit(e.einheit ?? "schnellboot"))}) ab Zug ${e.wirksam} erwartet.`;
     case "neuer_befehl":
       return `NEUER BEFEHL: ${e.spalten ? "Ausfahrt nur noch im markierten Abschnitt des Nordrands" : `Zielfeld verlegt – neue Marke${e.ziel ? `, Peilung ${fmtBearing(bearing(s.ship.pos, e.ziel))}, ${dist(s.ship.pos, e.ziel)} Hex` : ""}`}; dafür ${R.ereignisse.neuerBefehl.extraTurns} Zug mehr. ${missionText(s, R)}`;
   }

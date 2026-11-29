@@ -23,7 +23,7 @@ export const NEU: NeuEintrag[] = [
     version: "0.8.0",
     titel: "Neue Mehrspieler-Arten",
     punkte: [
-      "U-Boot gegen U-Jäger: einer taucht, der andere jagt mit Fregatte, Hubschrauber, Aufklärer und Horchkette.",
+      "U-Boot gegen U-Jäger: einer taucht, der andere jagt mit Fregatte, Hubschrauber, Seefernaufklärer und Horchkette.",
       "Gemeinsam gegen die KI: Geleit oder Durchbruch zu zweit, mit Datenlink, Fla-Schirm und Funk.",
       "Eigene Bestenlisten für jede Partie-Art.",
     ],
@@ -31,7 +31,7 @@ export const NEU: NeuEintrag[] = [
   {
     version: "0.7.2",
     titel: "Werft lädt nach",
-    punkte: ["Im Feldzug füllt die Werft Seezielflugkörper, Leichttorpedos und Minen wieder auf.", "Auf offener See bricht ein Abschuss die Meldung nicht mehr, wenn die Funkpeilung dich hört."],
+    punkte: ["Im Feldzug füllt die Werft Seezielflugkörper, Leichttorpedos und Minen wieder auf.", "Auf offener See bricht ein Abschuss die Meldung nicht mehr, wenn die Funkpeilstelle dich hört."],
   },
   {
     version: "0.7.1",
@@ -41,7 +41,7 @@ export const NEU: NeuEintrag[] = [
   {
     version: "0.7.0",
     titel: "Mehrspieler: Jäger gegen Gejagten",
-    punkte: ["Spiel gegen einen anderen Kapitän im Briefwechsel: einer stellt die Küste auf, der andere fährt durch.", "„Du bist dran“ per Mitteilung und Mail, Revanche mit getauschten Rollen."],
+    punkte: ["Partie gegen einen anderen Kapitän im Briefwechsel: einer stellt die Küste auf, der andere fährt durch.", "„Du bist dran“ per Mitteilung und Mail, Revanche mit getauschten Rollen."],
   },
 ];
 

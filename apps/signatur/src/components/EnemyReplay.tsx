@@ -33,7 +33,7 @@ function TurnDetail({ s, v }: { s: GameState; v: TurnView }) {
               <li key={i} className={c.hit ? "text-siegel" : "text-ink2"}>
                 <span className="font-semibold">{threatName(c)}</span>
                 {c.channel ? ` ${c.channel}` : ""}
-                {c.target === "versorger" ? " → Versorger" : c.target === "frachter" ? " → Frachter" : ""} ({SIG_NAMES[c.sig]} {c.value}, {c.dist} Hex): {pct(c.prob)} · Wurf {c.roll}/{c.need}
+                {c.target === "versorger" ? " → Versorger" : c.target === "frachter" ? " → Handelsschiff" : ""} ({SIG_NAMES[c.sig]} {c.value}, {c.dist} Hex): {pct(c.prob)} · Wurf {c.roll}/{c.need}
                 {c.hit ? " – Kontakt" : " – nichts"}
                 <span className="block text-xs text-ink2">{c.causes.join(", ")}</span>
               </li>

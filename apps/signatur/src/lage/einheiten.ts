@@ -37,13 +37,13 @@ function shipSensors(k: UnitKey): SensorLine[] {
 const U = RULES.units;
 const W = RULES.waffen;
 // 0.7 Waffen (REGELN 21): was die eigenen Waffen gegen die Einheit ausrichten – und was sie kosten
-const FLA = `Luftabwehr (Fla-FK, Abstrahlung Frei, ${W.fla.range} Hex, ${W.fla.kp} KP): abschießen bricht seine Meldung – verrät dich aber (Kette Küste +${W.fla.kette}); Ersatz nach ${W.fla.ersatz} Zügen. Hört eine Funkpeilung dein Feuerleitradar (auf offener See immer), bleibt die Meldung bestehen, die Kette steigt um ${W.fla.funk.kette} und Ersatz kommt nach ${W.fla.funk.ersatz} Zügen.`;
+const FLA = `Luftabwehr (Fla-FK, Abstrahlung Frei, ${W.fla.range} Hex, ${W.fla.kp} KP): abschießen bricht seine Meldung – verrät dich aber (Kette Küste +${W.fla.kette}); Ersatz nach ${W.fla.ersatz} Zügen. Hört eine Funkpeilstelle dein Feuerleitradar (auf offener See immer), bleibt die Meldung bestehen, die Kette steigt um ${W.fla.funk.kette} und Ersatz kommt nach ${W.fla.funk.ersatz} Zügen.`;
 const SSM = `Seezielflugkörper (Ausrüstung, ${W.seeziel.range} Hex, ${W.seeziel.kp} KP) – sehr laut: Abstrahlung, IR und Sicht +2, Kette Küste +${W.seeziel.kette}.`;
 
 const ART: Record<UnitKey, string> = {
-  kuestenradar: "Landstation – Radar mit eigenem Empfänger",
+  kuestenradar: "Landstation – Radar mit Peilempfänger",
   peilstation: "Landstation – hört Sender, sendet selbst nicht",
-  aufklaerer: "Flugzeug – fliegt über Land und See",
+  aufklaerer: "Seefernaufklärer – fliegt über Land und See",
   batterie: "Landstation – Flugkörperwerfer",
   uboot: "Unterwasser – hört, bleibt selbst still",
   schnellboot: "Überwasser – schnell, kurze Flugkörper",
@@ -56,7 +56,7 @@ const ART: Record<UnitKey, string> = {
   zerstoerer: "Überwasser – Kriegsschiff mit weitem Radar",
   funkpeil: "Landstation – peilt Funk auf große Entfernung",
   handel: "Überwasser – ziviler, unzuverlässiger Melder",
-  geleitzug: "Überwasser – Frachter in Formation",
+  geleitzug: "Überwasser – Handelsschiffe in Formation",
 };
 
 const WEAPON: Record<UnitKey, string> = {
@@ -81,8 +81,8 @@ const WEAPON: Record<UnitKey, string> = {
 const HELP: Record<UnitKey, string[]> = {
   kuestenradar: ["Land zwischen dich und das Radar bringen.", "Bug oder Heck zum Radar zeigen (Marke antippen = Bezugspeilung).", "Radar aus, Abstrahlung still; Beschichtung senkt Radar.", "Nach einer Meldung einen Haken schlagen; Störsender bricht die Spur."],
   peilstation: ["Abstrahlung „Still“ – sie hört nur, was du sendest.", "Land schirmt ab."],
-  aufklaerer: ["Land schirmt nicht ab – klein bleiben: still, Bug zum Flugzeug.", "Nachts abdunkeln, Dunst und Regenschauer nutzen.", FLA, "Als U-Boot: tief tauchen."],
-  batterie: ["Die Kette vor dem Zuweisen brechen.", "Feuerleitradar geortet: Still und Kurs ändern.", "Abwehr: Flugabwehr-FK und Täuschkörper.", "Außerhalb der Reichweite bleiben."],
+  aufklaerer: ["Land schirmt nicht ab – klein bleiben: still, Bug zum Seefernaufklärer.", "Nachts abdunkeln, Dunst und Regenschauer nutzen.", FLA, "Als U-Boot: tief tauchen."],
+  batterie: ["Die Kette vor dem Zuweisen brechen.", "Feuerleitradar geortet: Still und Kurs ändern.", "Abwehr: Fla-FK und Täuschkörper.", "Außerhalb der Reichweite bleiben."],
   uboot: ["Leise: Schleichfahrt, entkoppelte Maschinen.", "Schleppsonar hört es bei Schleichfahrt.", "Mehr als Torpedoreichweite Abstand halten; Schlepptäuschkörper.", `Fregatte (Korvette mit Ausrüstung): Leichttorpedo auf ein geortetes U-Boot, ${W.ujagd.range} Hex, ${Math.round(W.ujagd.hit * 100)} % – leiser als ein Flugkörper (Kette Küste +${W.ujagd.kette}).`],
   schnellboot: ["Bordgeschütz auf nahe Boote – das Mündungsfeuer verrät dich.", SSM, "Als U-Boot: Mine in seinen Weg (Flachwasser, Engstelle).", "Nachts abdunkeln, Radar aus.", "Abstand halten; Abwehr gegen Flugkörper bereit."],
   fischer: ["Abstand halten – er sieht nur nah.", "Bordgeschütz schaltet ihn aus, verrät dich aber.", "Seine Meldungen sind oft ungenau."],

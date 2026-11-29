@@ -18,7 +18,7 @@ function offeneSee(): { s: GameState; mark: Mark; t: Threat } {
   return { s, mark, t };
 }
 
-test("Luftabwehr unter Funkpeilung: Treffer bricht die Meldung nicht, Kette steigt, Ersatz schneller", () => {
+test("Luftabwehr unter Funkpeilstelle: Treffer bricht die Meldung nicht, Kette steigt, Ersatz schneller", () => {
   const R = structuredClone(RULES) as typeof RULES;
   R.waffen.fla.hit = 1;
   const { s, mark, t } = offeneSee();
@@ -26,12 +26,12 @@ test("Luftabwehr unter Funkpeilung: Treffer bricht die Meldung nicht, Kette stei
   side.chain = 3;
   side.report = { pos: s.ship.pos, turn: 0 };
   s.log.push({ ...(structuredClone(resolveTurn(s, o({}), R, passiveEnemy).log[0]) as GameState["log"][number]), turn: 0, contacts: [{ turn: 0, threatId: t.id, type: "aufklaerer", side: "kueste", sig: "radar", value: 3, dist: 2, need: 6, prob: 0.7, roll: 9, hit: true, aspect: null, causes: [] }] });
-  assert.match(waffenVorschau(s, "fla", mark.id, R).text, /Funkpeilung hört dich/);
+  assert.match(waffenVorschau(s, "fla", mark.id, R).text, /Funkpeilstelle hört dich/);
   const n = resolveTurn(s, o({ waffe: { art: "fla", ziel: mark.id }, emission: "frei" }), R, passiveEnemy);
   assert.equal(n.threats.find((x) => x.id === t.id)?.alive, false);
   const rec = n.log[n.log.length - 1]?.waffen?.[0];
   assert.equal(rec?.bruch, undefined);
-  assert.ok((rec?.kette.nachher ?? 0) >= 3); // Meldung bleibt (ohne Funkpeilung: höchstens Verfolgen)
+  assert.ok((rec?.kette.nachher ?? 0) >= 3); // Meldung bleibt (ohne Funkpeilstelle: höchstens Verfolgen)
   assert.equal(n.ersatz?.[0]?.zug, s.turn + R.waffen.fla.funk.ersatz);
-  assert.ok(n.messages.some((m) => /Funkpeilung hört dein Feuerleitradar/.test(m.text)));
+  assert.ok(n.messages.some((m) => /Die Funkpeilstelle hört dein Feuerleitradar/.test(m.text)));
 });

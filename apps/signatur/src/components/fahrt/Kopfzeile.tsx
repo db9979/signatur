@@ -93,15 +93,15 @@ export function PlayHeader({ game }: { game: GameState }) {
         </span>
       ) : (
         <span className="flex items-center gap-2 text-head-muted" data-testid="vorrat">
-          <span className="flex items-center gap-0.5" aria-label={`Flugabwehr-Flugkörper: ${ship.flaFk}`} title="Flugabwehr-Flugkörper">
-            <Icon d={FLA} title="Flugabwehr-Flugkörper" />
+          <span className="flex items-center gap-0.5" aria-label={`Fla-FK: ${ship.flaFk}`} title="Fla-FK">
+            <Icon d={FLA} title="Fla-FK" />
             <span className="font-mono text-head-ink">{ship.flaFk}</span>
-            <span className="hidden text-xs sm:inline">Fla</span>
+            <span className="hidden text-xs sm:inline">Fla-FK</span>
           </span>
           <span className="flex items-center gap-0.5" aria-label={`Täuschkörper-Salven: ${ship.decoys}`} title="Täuschkörper-Salven">
             <Icon d={TK} title="Täuschkörper" />
             <span className="font-mono text-head-ink">{ship.decoys}</span>
-            <span className="hidden text-xs sm:inline">Täusch.</span>
+            <span className="hidden text-xs sm:inline">Täuschk.</span>
           </span>
           <WaffenVorrat ship={ship} />
         </span>
@@ -114,7 +114,7 @@ export function PlayHeader({ game }: { game: GameState }) {
 function WaffenVorrat({ ship }: { ship: GameState["ship"] }) {
   const list = waffenAn(ship, RULES).filter((a) => a !== "fla");
   if (!list.length) return null;
-  const KURZ = { seeziel: ["SZFK", "Seezielflugkörper"], ujagd: ["LT", "Leichttorpedos"], mine: ["Minen", "Minen"], fla: ["Fla", "Fla-FK"] } as const;
+  const KURZ = { seeziel: ["SZFK", "Seezielflugkörper"], ujagd: ["LT", "Leichttorpedos"], mine: ["Minen", "Minen"], fla: ["Fla-FK", "Fla-FK"] } as const;
   return (
     <>
       {list.map((a) => (

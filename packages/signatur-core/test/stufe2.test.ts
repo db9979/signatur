@@ -163,7 +163,7 @@ test("Bordgeschütz: nur auf eigene Sichtung in Reichweite, verrät den Ort (Sic
   // Schnellboot direkt neben das Schiff legen und als eigene Sichtung melden
   const near = { c: s.ship.pos.c, r: s.ship.pos.r - 2 };
   s.threats = s.threats.map((t) => (t.id === boat.id ? { ...t, pos: near } : t));
-  s.marks.push({ id: "sicht-test", kind: "schnellboot", label: "S-Boot", pos: near, source: "sicht", turn: 0, threatId: boat.id });
+  s.marks.push({ id: "sicht-test", kind: "schnellboot", label: "Schnellboot", pos: near, source: "sicht", turn: 0, threatId: boat.id });
   assert.equal(gunTargets(s, RULES).length, 1);
   const o: Orders = { ...defaultOrders(), gunTarget: "sicht-test" };
   assert.equal(signatures(s.ship, o, TAG, RULES).sicht, Math.min(6, RULES.classes.korvette.sicht + RULES.gun.sicht));

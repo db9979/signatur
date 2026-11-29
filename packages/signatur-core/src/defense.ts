@@ -70,7 +70,7 @@ export function defendSalvo(
       if (down) killed++;
     }
     ship.defenseUsed += fired;
-    lines.push(`Flugabwehr-FK: ${fired} abgefeuert, ${killed} Flugkörper zerstört.`);
+    lines.push(`Fla-FK: ${fired} abgefeuert, ${killed} Flugkörper zerstört.`);
   }
   if (flying().length > 0 && warning !== "kurz" && ship.decoys > 0) {
     ship.decoys--;

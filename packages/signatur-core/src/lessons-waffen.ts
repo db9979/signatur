@@ -54,7 +54,7 @@ export function waffenLehre(s: GameState): Lehre | null {
   const w = worst.w;
   const hilfe =
     w.art === "fla"
-      ? "Luftabwehr braucht freie Abstrahlung und zeigt dich jedem Peiler. Nur schießen, wenn der Aufklärer deine Spur trägt – und danach Haken schlagen."
+      ? "Luftabwehr braucht freie Abstrahlung und zeigt dich jeder Peilstation. Nur schießen, wenn der Aufklärer deine Spur trägt – und danach Haken schlagen."
       : w.art === "seeziel"
         ? "Ein Flugkörperstart leuchtet weit. Schießen lohnt, wenn das Ziel der Schütze mit Feuerlösung ist; danach still werden und Haken schlagen."
         : w.art === "ujagd"

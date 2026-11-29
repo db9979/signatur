@@ -86,7 +86,7 @@ test("Einsatzbefehl: Lage aus dem Lagebrief (mit Fehlern), Namen aus dem Seed, Z
   assert.match(o.zeitgruppe, /^\d{6}Z [A-ZÄ]{3}$/);
   assert.match(o.namen.schiff, /^Fregatte ».+«$/);
   assert.equal(o.namen.ort, "Skarvfjord");
-  assert.match(o.lage, /^Feind vermutet: /);
+  assert.match(o.lage, /^Gegner vermutet: /);
   assert.match(o.auftrag, /Lauschposten/);
   assert.ok(o.durchfuehrung.length > 10);
   assert.ok(o.besonderes.length >= 1);

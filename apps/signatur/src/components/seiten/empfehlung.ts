@@ -12,7 +12,7 @@ export interface Empfehlung {
 const SCHIFF: Record<MissionKey, Empfehlung> = {
   durchbruch: { erwartet: "Küstensensoren und Angriffe aus der Luft auf dem Weg durch", items: [{ label: "Täuschkörper" }, { label: "Radarabsorbierende Beschichtung", equip: "ram" }] },
   lauschposten: { erwartet: "lange Fahrt und stilles Liegen am Lauschposten", items: [{ label: "Schwingungsentkoppelte Maschinen", equip: "entkopplung" }, { label: "Abgaskühlung", equip: "abgas" }] },
-  geleit: { erwartet: "Angriffe auf den Versorger, vor allem aus der Luft", items: [{ label: "Fla-FK" }, { label: "Täuschkörper" }, { label: "Zusätzliche Flugabwehr-FK", equip: "flaPlus" }] },
+  geleit: { erwartet: "Angriffe auf den Versorger, vor allem aus der Luft", items: [{ label: "Fla-FK" }, { label: "Täuschkörper" }, { label: "Zusätzliche Fla-FK", equip: "flaPlus" }] },
   minenluecke: { erwartet: "Minensperre mit einer schmalen Lücke", items: [{ label: "Entmagnetisierungsanlage", equip: "entmag" }, { label: "Minenmeidesonar", equip: "minensonar" }] },
   abfangen: { erwartet: "Geleitzug mit Sicherung", items: [{ label: "Täuschkörper" }] },
   sperrlinie: { erwartet: "Wachlinie auf offener See, auch U-Boote", items: [{ label: "Schleppsonar", equip: "schleppsonar" }, { label: "Schlepptäuschkörper", equip: "schlepptk" }] },

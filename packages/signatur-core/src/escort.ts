@@ -81,7 +81,7 @@ export function defendEscort(rng: Rng, ship: ShipState, e: EscortState, count: n
     }
     ship.defenseUsed += fired;
     alive -= killed;
-    lines.push(`Flugabwehr-FK schützen den Versorger: ${fired} abgefeuert, ${killed} zerstört.`);
+    lines.push(`Fla-FK schützen den Versorger: ${fired} abgefeuert, ${killed} zerstört.`);
   }
   let k = 0;
   for (let i = 0; i < alive; i++) if (chance(rng, R.escort.ciws)) k++;

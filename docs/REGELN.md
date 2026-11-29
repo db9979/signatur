@@ -128,13 +128,13 @@ Jede gegnerische Seite (nicht jeder Sensor einzeln) führt einen **Kettenstand 0
 ## 7. Abwehr
 
 **Warnzeit** bestimmt die Zahl der Abwehrschritte gegen einen Flugkörperanflug:
-- **lang** (eigenes Radar frei, Ziel ≥ 6 Hex entfernt): Flugabwehr-FK, Täuschkörper, Nahbereich
+- **lang** (eigenes Radar frei, Ziel ≥ 6 Hex entfernt): Fla-FK, Täuschkörper, Nahbereich
 - **normal**: Täuschkörper, Nahbereich
 - **kurz** (Abstrahlung still oder < 3 Hex): nur Nahbereich
 
 | Mittel | Wirkung je Flugkörper | Vorrat (Fregatte) |
 |---|---|---|
-| Flugabwehr-FK | 55 % Abschuss, 2 FK je Ziel möglich | 8 |
+| Fla-FK | 55 % Abschuss, 2 FK je Ziel möglich | 8 |
 | Täuschkörper | **35 % + 8 % je Punkt, den die passende Signatur unter 5 liegt** (Radarsuchkopf → Radar, IR-Suchkopf → IR) | 6 Salven |
 | Nahbereich | 45 % Abschuss | unbegrenzt, 1× je FK |
 
@@ -170,7 +170,7 @@ betreffen andere Einheiten). Der Minentreffer trägt `AttackRecord.detail` mit `
 | Abgaskühlung | IR −1 dauerhaft | 3 |
 | Schwingungsentkoppelte Maschinen | Akustik −1 dauerhaft | 3 |
 | Entmagnetisierungsanlage | ermöglicht Entmagnetisierung | 2 |
-| Zusätzliche Flugabwehr-FK | +4 | 2 |
+| Zusätzliche Fla-FK | +4 | 2 |
 | Zusätzliche Täuschkörper | +3 Salven | 1 |
 | Störsender | ermöglicht Stören | 2 |
 | Schleppsonar | erfasst U-Boote bis 3 Hex bei Schleichfahrt | 2 |
@@ -1385,7 +1385,7 @@ nachgeschärft; Zahlen in `rules-waffen.ts`).
 **Funkpeilung hört die Luftabwehr** (Sim 11.7): Steht eine Funkpeilstelle der Küste in Reichweite (offene See: immer),
 hört sie das Feuerleitradar der Luftabwehr. Die Küste weiß dann ohnehin, wo du bist: ein Treffer **bricht die Meldung
 nicht**, die Kette steigt wie beim Fehlschuss (+2, bis Melden), und der **Ersatz-Aufklärer kommt nach 2 statt 3
-Zügen**. Die Vorschau sagt es an („Funkpeilung hört dich: auch nach Treffer +2, Meldung bleibt“), nach dem Schuss eine
+Zügen**. Die Vorschau sagt es an („Funkpeilstelle hört dich: auch nach Treffer +2, Meldung bleibt“), nach dem Schuss eine
 Meldung. (`rules-waffen.ts`: `fla.funk`, Prüfung `funkHoert`.)
 
 **Gegner reagiert:** Ein abgeschossener **Aufklärer wird nach 3 Zügen ersetzt** (neuer Aufklärer am Kartenrand, der zur

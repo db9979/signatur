@@ -12,7 +12,7 @@ export const THEATER_TEXT: Record<TheaterKey, string> = {
   fjord: "gewundene tiefe Rinne zwischen Felswänden",
   inselkette: "drei Inselriegel mit engen Durchlässen",
   kueste: "Küste an einer Seite, Mole im Norden",
-  offen: "kaum Land: Regen, Frachter und Schall als Deckung",
+  offen: "kaum Land: Regen, Handelsschiffe und Schall als Deckung",
 };
 
 export const MISSION_TEXT: Record<MissionKey, string> = {
@@ -23,7 +23,7 @@ export const MISSION_TEXT: Record<MissionKey, string> = {
   abfangen: "Den Geleitzug mit einem Torpedo treffen, dann absetzen.",
   sperrlinie: "Durch die belauschte Enge zwischen zwei langen Inseln.",
   treffpunkt: "Zum Treffpunkt; die Übergabe gelingt nur ungesehen.",
-  abschuetteln: "Ein Aufklärer hat dich – bring jede Kette auf 0.",
+  abschuetteln: "Ein Seefernaufklärer hat dich – bring jede Kette auf 0.",
 };
 
 export const DIFF_NAMES = { leicht: "leicht", normal: "normal", schwer: "schwer" } as const;

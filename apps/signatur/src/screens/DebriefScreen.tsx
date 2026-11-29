@@ -199,7 +199,7 @@ export function DebriefScreen(props: {
                     {t.contacts.map((c, i) => (
                       <li key={i} className={c.hit ? "text-siegel" : "text-ink2"}>
                         <span className="font-semibold">{threatName(c)}</span>
-                        {c.target === "versorger" ? " (Versorger)" : c.target === "frachter" ? " (Frachter)" : ""}: {c.causes.join(", ")} → {pct(c.prob)}, Wurf {c.roll}/{c.need}
+                        {c.target === "versorger" ? " (Versorger)" : c.target === "frachter" ? " (Handelsschiff)" : ""}: {c.causes.join(", ")} → {pct(c.prob)}, Wurf {c.roll}/{c.need}
                         {c.hit ? " – Kontakt" : " – nichts"}
                         {c.falseReport ? " (Fehlmeldung)" : ""}
                       </li>

@@ -130,7 +130,7 @@ test("U-Boot: eigener Torpedo trifft den Geleitzug und verrät den Ort", () => {
   assert.match(validateOrders(s, o({ depth: "sehrohr", torpedoTarget: "z" })) ?? "", /Torpedo/);
 });
 
-test("Offene See: Regenschauer und Frachterschatten senken die Erkennbarkeit, Satellit nur beim Überflug", () => {
+test("Offene See: Regenschauer und Handelsschiff-Schatten senken die Erkennbarkeit, Satellit nur beim Überflug", () => {
   const s = sub("O1", "offen");
   assert.ok(s.cover);
   const sat = s.threats.find((t) => t.variant === "satellit");

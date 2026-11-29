@@ -3,7 +3,7 @@
 // (threats, sides, log.contacts) wird während der Fahrt nie gelesen. Für die Nachbesprechung gibt es eine eigene
 // Funktion, die alles zeigen darf.
 import type { GameState, Mark, ThreatType, ThreatVariant, TurnView, UnitKey } from "../core.ts";
-import { THREAT_NAMES, VARIANT_NAMES, bearing } from "../core.ts";
+import { PEIL_QUELLE, THREAT_NAMES, VARIANT_NAMES, bearing } from "../core.ts";
 
 /** Art der Vignette: Radar tastet, Aktivsonar, Feuer, Fahrt (Bugwelle), Flug, Überflug, Dünung, Zielen (Feuerleitung). */
 export type Activity = "tastet" | "sonar" | "feuert" | "fahrt" | "fliegt" | "ueberflug" | "duenung" | "zielt";
@@ -47,13 +47,13 @@ const MAX_DEG = 30;
 /** Vorrang, wenn mehrere Hinweise auf dieselbe Marke zeigen: Feuer vor Zielen vor Aktivsonar vor Bewegung. */
 const RANK: Record<Activity, number> = { feuert: 5, zielt: 4, sonar: 3, tastet: 2, ueberflug: 2, fahrt: 1, fliegt: 1, duenung: 1 };
 
-/** Peilungsbeschriftung → passende Marken (ESM, Feuerleitung). */
+/** Peilungsbeschriftung → passende Marken (ESM, Feuerleitung). Verglichen wird nur mit PEIL_QUELLE aus dem Kern. */
 function bearingMatch(label: string, m: Mark): Activity | null {
-  if (label === "Radar") return m.kind === "kuestenradar" && !m.variant ? "tastet" : null;
-  if (label === "Flugzeug") return m.kind === "aufklaerer" && !m.variant ? "fliegt" : null;
-  if (label === "Heli") return m.variant === "ujagdheli" ? "fliegt" : null;
-  if (label === "S-Boot") return m.kind === "schnellboot" && !m.variant ? "fahrt" : null;
-  if (label === "Feuerleitung") return (m.kind === "batterie" || (m.kind === "schnellboot" && !m.variant)) ? "zielt" : null;
+  if (label === PEIL_QUELLE.radar) return m.kind === "kuestenradar" && !m.variant ? "tastet" : null;
+  if (label === PEIL_QUELLE.seefernaufklaerer) return m.kind === "aufklaerer" && !m.variant ? "fliegt" : null;
+  if (label === PEIL_QUELLE.hubschrauber) return m.variant === "ujagdheli" ? "fliegt" : null;
+  if (label === PEIL_QUELLE.schnellboot) return m.kind === "schnellboot" && !m.variant ? "fahrt" : null;
+  if (label === PEIL_QUELLE.feuerleitung) return (m.kind === "batterie" || (m.kind === "schnellboot" && !m.variant)) ? "zielt" : null;
   if (m.variant && label === VARIANT_NAMES[m.variant]) return defaultActivity(m.kind, m.variant);
   return null;
 }

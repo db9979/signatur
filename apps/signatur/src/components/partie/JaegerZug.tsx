@@ -303,7 +303,7 @@ export function JaegerZug(p: {
         ))}
       </div>
       <div className="min-h-0 flex-1">{karte}</div>
-      {modus && <p className="text-sm text-see" aria-live="polite">{modus === "bewegen" ? "Ziel antippen (umrandet)." : modus === "bojen" ? "Feld für das Bojenfeld antippen (umrandet)." : "Kursziel des Aufklärers antippen."}</p>}
+      {modus && <p className="text-sm text-see" aria-live="polite">{modus === "bewegen" ? "Ziel antippen (umrandet)." : modus === "bojen" ? "Feld für das Bojenfeld antippen (umrandet)." : "Kursziel des Seefernaufklärers antippen."}</p>}
       <div className="grid grid-cols-[auto_auto_1fr] items-center gap-1.5 pb-2">
         <Button kind="ghost" onClick={() => setSheet("befehle")} testId="blatt-befehle">
           Befehle {bp}/{PARTIE.bp}

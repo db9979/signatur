@@ -111,7 +111,7 @@ export function Nachrichten(p: { id: number; start: Nachricht[]; aktiv: boolean;
       <Confirm
         open={!!melden}
         title="Nachricht melden?"
-        text="Die Nachricht geht an die Verwaltung des Spiels. Melde nur, was beleidigt oder nicht in ein Spiel gehört."
+        text="Die Nachricht geht an die Verwaltung des Spiels. Melde nur, was beleidigt oder nicht in eine Partie gehört."
         yes="Melden"
         no="Abbrechen"
         danger

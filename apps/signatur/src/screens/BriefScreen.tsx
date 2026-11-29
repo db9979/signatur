@@ -56,7 +56,7 @@ export function BriefScreen(props: { state: GameState; onGo: () => void; onBack:
               {RELIABILITY[s.difficulty]}
             </p>
             <p className="mt-2 text-sm text-ink2">
-              Marken mit „?“ sind Verdachtsmarken, keine sicheren Orte – antippen in der Legende zeigt, was die Einheit kann. Grün: dein Ziel. {s.cover ? "Auf offener See geben Regenschauer, Frachter und schlecht tragende Schallbereiche Deckung." : "Land zwischen dir und einem Sensor schirmt ab."}
+              Marken mit „?“ sind Verdachtsmarken, keine sicheren Orte – antippen in der Legende zeigt, was die Einheit kann. Grün: dein Ziel. {s.cover ? "Auf offener See geben Regenschauer, Handelsschiffe und schlecht tragende Schallbereiche Deckung." : "Land zwischen dir und einem Sensor schirmt ab."}
             </p>
           </Card>
           {s.threats.some((t) => t.variant === "satellit") && (

@@ -45,7 +45,7 @@ function legendExtras(s: GameState) {
   if (s.objective?.gapHint) out.push({ key: "luecke", icon: sw("var(--sg-brass)", true), label: "Lücke? (Lagebrief)" });
   if (s.cover) {
     out.push({ key: "regen", icon: sw("var(--sg-see)", true), label: "Regenschauer (zieht)" });
-    out.push({ key: "frachter", icon: sw("var(--sg-ink2)"), label: "Frachter" });
+    out.push({ key: "frachter", icon: sw("var(--sg-ink2)"), label: "Handelsschiff" });
     out.push({ key: "schall", icon: <span className="text-xs font-bold">♪±</span>, label: "Schall gut/schlecht" });
   }
   if (s.threats.some((t) => t.variant === "satellit")) out.push({ key: "satellit", icon: sw("var(--sg-siegel)", true), label: "Satellitenstreifen" });

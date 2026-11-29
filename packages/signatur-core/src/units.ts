@@ -28,14 +28,14 @@ export const VARIANT_NAMES: Record<ThreatVariant, string> = {
 };
 
 export const VARIANT_LABELS: Record<ThreatVariant, string> = {
-  ujagdheli: "Heli?",
+  ujagdheli: "Hubschrauber?",
   ujagdfregatte: "Fregatte?",
   horchkette: "Horchkette?",
   geleitzug: "Geleitzug",
   satellit: "Satellit",
   zerstoerer: "Zerstörer?",
-  funkpeil: "Funkpeilung?",
-  handel: "Frachter?",
+  funkpeil: "Funkpeilstelle?",
+  handel: "Handelsschiff?",
 };
 
 const VARIANTS = Object.keys(VARIANT_TYPES) as ThreatVariant[];

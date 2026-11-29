@@ -49,7 +49,7 @@ export const INTRO_STEPS: IntroStep[] = [
   },
   {
     title: "Die Kette",
-    text: "Der Gegner braucht fünf Glieder: Erfassen → Verfolgen → Melden → Zuweisen → Wirkung. Die Punkte zeigen, was du darüber weißt – nur aus Peilungen und abgefangenen Meldungen. Nach jedem Zug blendet ein Hinweis ein, was sich geändert hat und warum.",
+    text: "Der Gegner (die Küste) braucht fünf Glieder: Erfassen → Verfolgen → Melden → Zuweisen → Wirkung. Die Punkte zeigen, was du darüber weißt – nur aus Peilungen und abgefangenen Meldungen. Nach jedem Zug blendet ein Hinweis ein, was sich geändert hat und warum.",
     target: "kette",
     place: "top",
     sheet: false,

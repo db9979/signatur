@@ -57,7 +57,7 @@ export function checkUjagdBefehle(s: GameState, b: UjagdBefehle): string | null 
     if (!t.active) return "Der Seefernaufklärer ist noch nicht in der Luft.";
     if (bojenRest(s, id) <= 0) return "Der Seefernaufklärer hat keine Bojen mehr.";
     if (!inBounds(s.map, h) || !isWater(s.map, h)) return "Bojen nur ins Wasser.";
-    if (dist(t.pos, h) > PARTIE.ujagd.bojenWeite) return `Bojenfeld höchstens ${PARTIE.ujagd.bojenWeite} Hex vom Aufklärer.`;
+    if (dist(t.pos, h) > PARTIE.ujagd.bojenWeite) return `Bojenfeld höchstens ${PARTIE.ujagd.bojenWeite} Hex vom Seefernaufklärer.`;
   }
   return null;
 }

@@ -1,7 +1,7 @@
 // Rückmeldung nach jedem Zug: was hat sich geändert und warum – nur aus Spielerwissen (Meldungen, Peilungen,
 // Marken, eigene Befehle und eigene Schäden). Die Gründe sind Vermutungen aus der eigenen Haltung und der Karte.
 import type { AttackRecord, BearingLine, Emission, Env, GameState, Mark, Message, Orders, Speed } from "../core.ts";
-import { RULES, angleDiff, buildDebrief, aspectFor, bearing, dist, fmtBearing, hasLos, sensorRange } from "../core.ts";
+import { PEIL_QUELLE, RULES, angleDiff, buildDebrief, aspectFor, bearing, dist, fmtBearing, hasLos, sensorRange } from "../core.ts";
 import { LINKS, knownChains } from "./wissen.ts";
 import type { AttackAnim } from "./angriff.ts";
 import { attacksOf, parseAttack } from "./angriff.ts";
@@ -114,7 +114,7 @@ function attackLines(a: AttackRecord, anim: AttackAnim | null): FeedbackLine[] {
     return [{ tone: x.hits ? "schlecht" : "gut", text: x.hits ? `${name}: Treffer${p} – ${who} −${x.damage}.` : `${name}: verliert dich${p}.` }];
   }
   const used: string[] = [];
-  if (x.flaFired) used.push(`Fla ${x.flaKilled}`);
+  if (x.flaFired) used.push(`Fla-FK ${x.flaKilled}`);
   if (x.decoys) used.push(`Täuschkörper ${x.decoyFooled}`);
   if (x.ciwsKilled) used.push(`Nahbereich ${x.ciwsKilled}`);
   const tail = x.warning ? ` Warnzeit ${x.warning}.` : "";
@@ -128,7 +128,7 @@ function attackLines(a: AttackRecord, anim: AttackAnim | null): FeedbackLine[] {
 }
 
 function bearingsOf(list: BearingLine[], turn: number): BearingLine[] {
-  return list.filter((b) => b.turn === turn && b.label !== "Feuerleitung");
+  return list.filter((b) => b.turn === turn && b.label !== PEIL_QUELLE.feuerleitung);
 }
 
 export function turnFeedback(s: GameState): Feedback | null {

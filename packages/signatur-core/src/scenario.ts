@@ -121,7 +121,7 @@ function build(opts: ScenarioOptions & { theater: TheaterKey; mission: MissionKe
   if (opts.shipClass === "uboot" || theater === "offen")
     extra.push(layer ? "Sprungschicht vorhanden: unter ihr hört Überwasser-Sonar schlechter (Akustik −2)." : "Keine Sprungschicht: das Wasser ist gut durchmischt.");
   if (sat.length) extra.push(`Satellitenüberflüge (bekannt): ${sat.join("; ")}.`);
-  if (cover) extra.push("Offene See: ein Zug sind einige Stunden. Regenschauer und Frachter geben Deckung; Schallbereiche tragen gut oder schlecht.");
+  if (cover) extra.push("Offene See: ein Zug sind einige Stunden. Regenschauer und Handelsschiffe geben Deckung; Schallbereiche tragen gut oder schlecht.");
   const s0: GameState = {
     version: R.version,
     seed: opts.seed,

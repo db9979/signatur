@@ -15,6 +15,16 @@ import { hasEquip } from "./equipment.ts";
 import { sensorRange } from "./detection.ts";
 import { isSurfaceShip, markLabel, threatName } from "./units.ts";
 
+/** Beschriftungen der ESM-Peilungen (BearingLine.label, Message.event.quelle). Die App vergleicht nur mit diesen
+ *  Konstanten, nie mit eigenen Textkopien – so bleibt die Anzeige frei änderbar (docs/GLOSSAR.md). */
+export const PEIL_QUELLE = {
+  radar: "Radar",
+  seefernaufklaerer: "Seefernaufklärer",
+  hubschrauber: "Hubschrauber",
+  schnellboot: "Schnellboot",
+  feuerleitung: "Feuerleitung",
+} as const;
+
 export interface Intel {
   bearings: BearingLine[];
   messages: Message[];
@@ -57,21 +67,21 @@ export function gatherIntel(
     if ((t.variant === "zerstoerer" || t.variant === "ujagdfregatte") && d <= esmRange + 1 && hasLos(s.map, t.pos, pos)) {
       add(t, threatName(t), "vorsicht", (b) => `ESM: Radar eines Kriegsschiffs (${threatName(t)}) auf ${b}.`);
     }
-    if (t.variant === "ujagdheli" && t.active && d <= esmRange) add(t, "Heli", "vorsicht", (b) => `ESM: Hubschrauberradar auf ${b}.`);
+    if (t.variant === "ujagdheli" && t.active && d <= esmRange) add(t, PEIL_QUELLE.hubschrauber, "vorsicht", (b) => `ESM: Hubschrauberradar auf ${b}.`);
     if (t.variant) continue;
     if (t.type === "kuestenradar" && d <= esmRange && hasLos(s.map, t.pos, pos)) {
       const tracking = !!side && side.chain >= 2 && contacts.some((c) => c.threatId === t.id && c.hit);
-      if (tracking) add(t, "Radar", "gefahr", (b) => `GEFAHR: Radar auf ${b} schaltet auf Verfolgung.`, "verfolgung");
-      else add(t, "Radar", "info", (b) => `ESM: Radar auf ${b} tastet.`);
+      if (tracking) add(t, PEIL_QUELLE.radar, "gefahr", (b) => `GEFAHR: Radar auf ${b} schaltet auf Verfolgung.`, "verfolgung");
+      else add(t, PEIL_QUELLE.radar, "info", (b) => `ESM: Radar auf ${b} tastet.`);
     }
     if (t.type === "aufklaerer" && t.active && d <= esmRange) {
-      add(t, "Flugzeug", "vorsicht", (b) => `ESM: Flugzeugradar auf ${b}.`);
+      add(t, PEIL_QUELLE.seefernaufklaerer, "vorsicht", (b) => `ESM: Radar eines Seefernaufklärers auf ${b}.`);
     }
     if (t.type === "schnellboot" && d <= esmRange && hasLos(s.map, t.pos, pos)) {
-      add(t, "S-Boot", "vorsicht", (b) => `ESM: Navigationsradar eines Schnellboots auf ${b}.`);
+      add(t, PEIL_QUELLE.schnellboot, "vorsicht", (b) => `ESM: Navigationsradar eines Schnellboots auf ${b}.`);
     }
     if ((t.type === "batterie" || t.type === "schnellboot") && side && side.assigned === t.id && side.chain === 4) {
-      add(t, "Feuerleitung", "gefahr", (b) => `GEFAHR: Feuerleitradar auf ${b} – Feuerlösung!`, "feuerleitung");
+      add(t, PEIL_QUELLE.feuerleitung, "gefahr", (b) => `GEFAHR: Feuerleitradar auf ${b} – Feuerlösung!`, "feuerleitung");
     }
   }
   for (const [sideId, res] of Object.entries(chainResults)) {
@@ -79,7 +89,7 @@ export function gatherIntel(
       out.messages.push({ turn, level: "vorsicht", text: "VORSICHT: Funkspruch abgefangen – jemand meldet ein Schiff in deinem Seegebiet.", event: { art: "funkspruch", zug: turn } });
     }
   }
-  // Eigene Sensoren: Radar (nach Abstrahlung, Überreichweite) und Ausguck sehen Flugzeug, Schnellboot und Fischer.
+  // Eigene Sensoren: Radar (nach Abstrahlung, Überreichweite) und Ausguck sehen Seefernaufklärer, Schnellboot und Fischer.
   const lastOrders = s.log[s.log.length - 1]?.orders;
   const ownRadarBase = lastOrders && s.ship.ausfall?.art !== "radar" ? R.emission[lastOrders.emission].ownRadar : 0;
   const surfaced = !sub || depth === "aufgetaucht";
@@ -87,8 +97,8 @@ export function gatherIntel(
   const rain = s.cover?.fronts.some((f) => dist(f.center, pos) <= f.radius) ? R.open.rain.ownSight : 0;
   const baseSight = !sub || depth === "aufgetaucht" ? R.ownSight : depth === "sehrohr" ? R.sub.periscope : -9;
   const sight = baseSight + (s.night ? R.night.ownSight : 0) + (s.weather === "dunst" ? -1 : 0) + rain;
-  const NAMES: Partial<Record<Threat["type"], string>> = { aufklaerer: "Flugzeug", schnellboot: "Schnellboot", fischer: "Fischerboot" };
-  const LABELS: Partial<Record<Threat["type"], string>> = { aufklaerer: "Flieger", schnellboot: "S-Boot", fischer: "Fischer" };
+  const NAMES: Partial<Record<Threat["type"], string>> = { aufklaerer: "Seefernaufklärer", schnellboot: "Schnellboot", fischer: "Fischerboot" };
+  const LABELS: Partial<Record<Threat["type"], string>> = { aufklaerer: "Seefernaufklärer", schnellboot: "Schnellboot", fischer: "Fischer" };
   for (const t of s.threats) {
     const name = t.variant ? threatName(t) : NAMES[t.type];
     if (!name || !t.active || !t.alive || t.variant === "satellit") continue;

@@ -59,7 +59,7 @@ async function feedbackHas(page, re, what) {
 
 /** Luftabwehr: Zielwahl über die Karte, Abstrahlung springt auf Frei, Warnung nennt den Preis. */
 async function fla(browser, base, out, tag, viewport) {
-  const { ctx, page, errors, mobile } = await start(browser, base, viewport, lage("korvette", [], { type: "aufklaerer", label: "Flieger" }, 2));
+  const { ctx, page, errors, mobile } = await start(browser, base, viewport, lage("korvette", [], { type: "aufklaerer", label: "Seefernaufklärer" }, 2));
   await openMeasures(page);
   await page.getByTestId("waffen").waitFor();
   const folgen = await page.getByTestId("waffe-fla-folgen").textContent();
@@ -82,7 +82,7 @@ async function fla(browser, base, out, tag, viewport) {
 
 /** Seezielflugkörper und U-Jagd über die Zielknöpfe; am PC danach zu Ende fahren und die Nachbesprechung prüfen. */
 async function schuss(browser, base, out, tag, viewport, art) {
-  const st = art === "seeziel" ? lage("fregatte", ["seeziel"], { type: "schnellboot", label: "S-Boot" }, 3) : lage("fregatte", ["schleppsonar"], { type: "uboot", side: "uboot-9", label: "U-Boot" }, 2, "sonar");
+  const st = art === "seeziel" ? lage("fregatte", ["seeziel"], { type: "schnellboot", label: "Schnellboot" }, 3) : lage("fregatte", ["schleppsonar"], { type: "uboot", side: "uboot-9", label: "U-Boot" }, 2, "sonar");
   const { ctx, page, errors, mobile } = await start(browser, base, viewport, st);
   await openMeasures(page);
   const block = page.getByTestId(`waffe-${art}`);

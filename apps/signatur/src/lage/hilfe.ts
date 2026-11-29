@@ -24,9 +24,9 @@ export interface Warning {
   helps: Help[];
 }
 
-/** Geschützziele für Vorschläge: nie Handelsschiffe/Frachter (die zu beschießen verrät dich und bringt nichts). */
+/** Geschützziele für Vorschläge: nie Handelsschiffe (die zu beschießen verrät dich und bringt nichts). Nach Variante, nicht nach Beschriftung. */
 function gunHelpTargets(s: GameState) {
-  return gunTargets(s, RULES).filter((m) => !/frachter|handel/i.test(`${m.label} ${m.variant ?? ""}`));
+  return gunTargets(s, RULES).filter((m) => m.variant !== "handel");
 }
 
 function patchActive(o: Orders, p: Partial<Orders>): boolean {
@@ -150,7 +150,7 @@ function shipWarnings(s: GameState, known: SideKnowledge[], o: Orders): Warning[
         level: coast.soft ? "hinweis" : "vorsicht",
         title: coast.soft ? `Sensor${bTxt} tastet – kein Kontakt` : `Sensor${bTxt} hat dich vielleicht`,
         text: coast.soft
-          ? "Dein ESM hört einen Sender in Reichweite. Er hat dich in diesem Zug nicht erfasst – das heißt aber nicht, dass du sicher bist."
+          ? "Dein ESM (eigener Empfänger) hört einen Sender in Reichweite. Er hat dich in diesem Zug nicht erfasst – das heißt aber nicht, dass du sicher bist."
           : `Ein gegnerischer Sensor ist in Reichweite. Noch hat er dich vielleicht nicht.${vague}`,
         helps: finish(s, o, [
           ...bow,

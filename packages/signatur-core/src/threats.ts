@@ -20,11 +20,11 @@ export const THREAT_NAMES: Record<ThreatType, string> = {
 
 export const MARK_LABELS: Record<ThreatType, string> = {
   kuestenradar: "Radar?",
-  peilstation: "Peilung?",
-  aufklaerer: "Flieger",
+  peilstation: "Peilstation?",
+  aufklaerer: "Seefernaufklärer",
   batterie: "FK?",
   uboot: "U-Boot?",
-  schnellboot: "S-Boot?",
+  schnellboot: "Schnellboot?",
   fischer: "Fischer?",
   minenfeld: "Minen?",
 };

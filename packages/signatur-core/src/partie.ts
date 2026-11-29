@@ -150,7 +150,7 @@ export function checkJaegerBefehle(p: PartieStand, b: JaegerBefehle, R: Rules = 
   if (p.art !== "ujagd" && ((b.aktiv ?? []).length || Object.keys(b.bojen ?? {}).length)) return "Aktives Sonar und Bojen gibt es nur gegen das U-Boot.";
   const ue = checkUjagdBefehle(s, b);
   if (ue) return ue;
-  for (const id of Object.keys(b.bojen ?? {})) if (b.kurs[id]) return "Ein Aufklärer wirft Bojen oder fliegt Kurs – nicht beides.";
+  for (const id of Object.keys(b.bojen ?? {})) if (b.kurs[id]) return "Ein Seefernaufklärer wirft Bojen oder fliegt Kurs – nicht beides.";
   for (const [id, to] of Object.entries(b.kurs)) {
     const t = s.threats.find((x) => x.id === id);
     if (!t || !t.alive || unitKey(t) !== "aufklaerer") return "Einen Kurs bekommen nur Seefernaufklärer.";

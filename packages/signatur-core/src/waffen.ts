@@ -102,7 +102,7 @@ export function waffenVorschau(s: GameState, art: WaffenArt, ziel: string | null
   const guns = side ? shooters(side, s.threats, R, { sub: s.ship.cls === "uboot", depth: s.ship.depth }).length > 0 : false;
   const ketteBis = art === "fla" || art === "seeziel" ? (guns ? "Melden" : "Verfolgen") : "Verfolgen";
   const funk = art === "fla" && funkHoert(s, R);
-  const nachTreffer = funk ? `Funkpeilung hört dich: auch nach Treffer +${R.waffen.fla.funk.kette}${R.waffen.fla.funk.bruch ? "" : ", Meldung bleibt"}` : `nach Treffer +${R.waffen.fla.ketteTreffer}`;
+  const nachTreffer = funk ? `Funkpeilstelle hört dich: auch nach Treffer +${R.waffen.fla.funk.kette}${R.waffen.fla.funk.bruch ? "" : ", Meldung bleibt"}` : `nach Treffer +${R.waffen.fla.ketteTreffer}`;
   const sigText = sig.map((x) => `${SIG_KURZ[x.sig]} +${x.delta}`).join(", ");
   const text =
     art === "mine"
@@ -252,7 +252,7 @@ export function fireWaffe(rng: Rng, s: GameState, o: Orders, R: Rules, ctx: Chai
     const txt = bruch === "melden" ? "Meldung gebrochen: der Aufklärer trug deine Spur – die Küste fällt auf Verfolgen." : bruch === "zuweisen" ? "Feuerlösung gebrochen: der Schütze mit deiner Spur ist weg – die Küste fällt auf Melden." : "Das U-Boot ist versenkt – seine Kette erlischt.";
     messages.push({ turn, level: "info", text: txt, event: bruch === "uboot" ? { art: "eigener_schuss", ok: true, ...ev } : { art: "kette", kette: kueste?.chain ?? 0, ...ev } });
   }
-  if (funk && hit) messages.push({ turn, level: "vorsicht", text: "Funkpeilung hört dein Feuerleitradar: die Küste weiß ohnehin, wo du bist – der Abschuss bricht keine Meldung, Ersatz kommt schneller.", event: { art: "kette", kette: kueste?.chain ?? 0, ...ev } });
+  if (funk && hit) messages.push({ turn, level: "vorsicht", text: "Die Funkpeilstelle hört dein Feuerleitradar: die Küste weiß ohnehin, wo du bist – der Abschuss bricht keine Meldung, Ersatz kommt schneller.", event: { art: "kette", kette: kueste?.chain ?? 0, ...ev } });
   const sigText = sig.map((x) => `${SIG_KURZ[x.sig]} +${x.delta}`).join(", ");
   const verratText = `Abschuss verrät dich (${sigText}): die Küste hat deinen Ort – Kette ${CHAIN_NAMES[k.vorher]} → ${CHAIN_NAMES[k.nachher]}.`;
   messages.push({ turn, level: k.nachher >= 3 ? "gefahr" : "vorsicht", text: verratText, event: { art: "verrat", kette: k.nachher, hex: at, ...ev } });

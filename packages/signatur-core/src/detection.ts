@@ -170,7 +170,7 @@ export function coverMods(cover: Cover | null, h: Hex, R: Rules): { label: strin
   }
   if (cover.freighters.some((f) => dist(f.pos, h) <= 1)) {
     const sh = R.open.shadow;
-    out.push({ label: "Frachterschatten", sig: "radar", delta: sh.radar }, { label: "Frachterschatten", sig: "sicht", delta: sh.sicht }, { label: "Frachterschatten", sig: "akustik", delta: sh.akustik });
+    out.push({ label: "Handelsschiff-Schatten", sig: "radar", delta: sh.radar }, { label: "Handelsschiff-Schatten", sig: "sicht", delta: sh.sicht }, { label: "Handelsschiff-Schatten", sig: "akustik", delta: sh.akustik });
   }
   return out;
 }
@@ -278,7 +278,7 @@ export function rollUnit(
           dist: ex.d,
           need,
           aspect,
-          causes: [...causes, `Entfernung ${ex.d}`, ...(jam ? ["Radar gestört"] : []), ...(tg.kind !== "schiff" ? [`Ziel: ${tg.kind === "versorger" ? "Versorger" : "Frachter"}`] : [])],
+          causes: [...causes, `Entfernung ${ex.d}`, ...(jam ? ["Radar gestört"] : []), ...(tg.kind !== "schiff" ? [`Ziel: ${tg.kind === "versorger" ? "Versorger" : "Handelsschiff"}`] : [])],
           target: tg.kind,
           at: ex.hex,
           channel: ch.label,

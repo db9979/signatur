@@ -31,7 +31,7 @@ test("„Du wurdest gemeldet“ bietet die Luftabwehr auf einen georteten Aufkl�
   const s: GameState = structuredClone(applyEquipment(newGame({ seed: "Kimm-146", difficulty: "normal", shipClass: "korvette" }), [], RULES));
   const pos = allHexes(s.map).find((h) => isWater(s.map, h) && dist(h, s.ship.pos) === 2 && hasLos(s.map, s.ship.pos, h)) as GameState["ship"]["pos"];
   s.threats.push({ id: "a1", type: "aufklaerer", side: "kueste", pos, alive: true, ammo: 0, active: true, dir: 1, row: pos.r });
-  s.marks.push({ id: "sicht-a1-1", kind: "aufklaerer", label: "Flieger", pos, source: "sicht", turn: 1, threatId: "a1" });
+  s.marks.push({ id: "sicht-a1-1", kind: "aufklaerer", label: "Seefernaufklärer", pos, source: "sicht", turn: 1, threatId: "a1" });
   s.turn = 2;
   s.messages.push(msg(1, "VORSICHT: Funkspruch abgefangen", { art: "funkspruch", zug: 1 }));
   const w = warnings(s, knownChains(s), { ...s.log[0]?.orders, path: [], speed: "marsch", emission: "still", refBearing: null, irSuppression: false, darken: false, degauss: false, fightFire: false, jam: false, heli: false, gunTarget: null });

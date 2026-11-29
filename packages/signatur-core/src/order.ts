@@ -74,7 +74,7 @@ function lageText(s: GameState): string {
   if (s.brief.some((l) => l.includes("Aufklärungssatellit"))) counts.set(VARIANT_NAMES.satellit, 1);
   const feind = [...counts.entries()].map(([n, k]) => (k > 1 ? `${k}× ${n}` : n)).join(", ");
   const wetter = (s.forecast[0] ?? "").replace(/^Beim Auslaufen: /, "").replace(/\.$/, "");
-  return `Feind vermutet: ${feind || "keine Angaben"}. Wetter: ${wetter || "keine Angaben"}.`;
+  return `Gegner vermutet: ${feind || "keine Angaben"}. Wetter: ${wetter || "keine Angaben"}.`;
 }
 
 /** Ein Hinweis zur Durchführung – aus Schiff, Mission und Lagebrief abgeleitet. */
@@ -83,7 +83,7 @@ function hint(s: GameState): string {
   const mission = s.mission ?? "durchbruch";
   if (s.ship.cls === "uboot") return s.layer ? "Unter der Sprungschicht bleiben, Batterie fern vom Gegner laden." : "Tief und schleichend durch die Hörweite, nie in Hörweite schnorcheln.";
   if (mission === "minenluecke") return "Die Lücke schleichend und entmagnetisiert anlaufen; vermintes Flachwasser meiden.";
-  if (mission === "geleit") return "Den Versorger nicht abhängen – höchstens 2 Hex je Zug, Bug zum Feind.";
+  if (mission === "geleit") return "Den Versorger nicht abhängen – höchstens 2 Hex je Zug, Bug zum Gegner.";
   if (mission === "lauschposten") return "Am Posten still liegen: kein Weg, Abstrahlung still.";
   if (kinds.has("peilstation")) return "Abstrahlung begrenzt halten – eine Peilstation hört mit.";
   if (kinds.has("batterie")) return "Nach einer Meldung sofort Haken schlagen: die Batterie schießt nur auf Meldung.";

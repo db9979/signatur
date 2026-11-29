@@ -72,7 +72,7 @@ export const KURZ: Record<KurzKey, Kurz> = {
     schritte: [
       { title: "Du bist der Jäger", text: "Du stellst die Küste gegen einen anderen Kapitän auf. Erst setzt du deine Mittel mit Punkten auf die Karte, dann spielt ihr Zug um Zug gleichzeitig." },
       { title: "Du siehst nur, was du ortest", text: "Kontakte haben Unsicherheit, die Kette je Seite zeigt, wie weit du bist. Wo der Gegner wirklich fährt, weißt du nicht." },
-      { title: "Drei Befehlspunkte", text: "Je Zug: Sensoren senden oder schweigen, Boote bewegen, den Aufklärer lenken, Scheinmeldungen – und ab Kette 4 Feuer frei auf den vermuteten Ort." },
+      { title: "Drei Befehlspunkte", text: "Je Zug: Sensoren senden oder schweigen, Boote bewegen, den Seefernaufklärer lenken, Scheinmeldungen – und ab Kette 4 Feuer frei auf den vermuteten Ort." },
       { title: "Frist", text: "Jeder Zug hat eine Frist. Läuft sie ab, übernimmt die KI deine Befehle. „Du bist dran“ kommt per Mitteilung." },
     ],
   },
@@ -88,9 +88,9 @@ export const KURZ: Record<KurzKey, Kurz> = {
   ujagd: {
     name: "Mehrspieler: U-Boot gegen U-Jäger",
     schritte: [
-      { title: "U-Boot gegen U-Jäger", text: "Einer fährt das U-Boot, der andere jagt es mit Fregatte, Hubschrauber, Aufklärer und Horchkette." },
+      { title: "U-Boot gegen U-Jäger", text: "Einer fährt das U-Boot, der andere jagt es mit Fregatte, Hubschrauber, Seefernaufklärer und Horchkette." },
       { title: "Als U-Boot", text: "Alle U-Boot-Regeln gelten: Tiefe, Batterie, Schnorcheln, Sprungschicht. Pingt die Fregatte aktiv, hörst du sie mit Peilung und Entfernung." },
-      { title: "Als U-Jäger", text: "Aktives Sonar findet das Boot je nach Tiefe, verrät aber die Fregatte. Der Hubschrauber taucht sein Sonar an einem Punkt, der Aufklärer wirft Bojenfelder." },
+      { title: "Als U-Jäger", text: "Aktives Sonar findet das Boot je nach Tiefe, verrät aber die Fregatte. Der Hubschrauber taucht sein Sonar an einem Punkt, der Seefernaufklärer wirft Bojenfelder." },
       { title: "Bestenliste", text: "U-Boot und U-Jäger werden getrennt gewertet – eigene Bestenlisten neben „Jäger gegen Gejagten“." },
     ],
   },
@@ -99,7 +99,7 @@ export const KURZ: Record<KurzKey, Kurz> = {
     schritte: [
       { title: "Gemeinsam gegen die KI", text: "Zwei Kapitäne, eine Karte, dieselbe Küste. Beim Geleit bringt der Geleitschutz den Versorger durch, der Partner jagt voraus; beim Durchbruch zu zweit müsst ihr beide durch." },
       { title: "Datenlink", text: "Senden beide den Datenlink, seht ihr im nächsten Zug das Lagebild des anderen. Er macht dich aber lauter (Abstrahlung +1)." },
-      { title: "Fla-Schirm", text: "Bleibt ihr höchstens 2 Hex beieinander, schützen die Fla-Flugkörper des Geleitschutzes auch den Partner." },
+      { title: "Fla-Schirm", text: "Bleibt ihr höchstens 2 Hex beieinander, schützen die Fla-FK des Geleitschutzes auch den Partner." },
       { title: "Funk", text: "Kurze Vorlagen („Gehe still“, „Brauche Fla-Schutz“) oder eigener Text. Gewertet wird gemeinsam: beide am Ziel ist der volle Sieg." },
     ],
   },

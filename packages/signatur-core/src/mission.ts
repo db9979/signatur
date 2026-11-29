@@ -180,7 +180,7 @@ export function missionText(s: GameState, R: Rules): string {
     case "treffpunkt":
       return `Auftrag Treffpunkt: ab Zug ${o?.meetTurn ?? "?"} wartet der Versorger ${R.missions.treffpunkt.window} Züge am markierten Treffpunkt${rel(o?.target ?? null)}; die Übergabe gelingt nur, wenn dich in dem Zug niemand erfasst.`;
     case "abschuetteln":
-      return `Auftrag Abschütteln: ein Aufklärer hat dich (Kette ${R.missions.abschuetteln.startChain}); nach ${R.missions.abschuetteln.shadowTurns} Zügen muss er abdrehen, die Ablösung kommt später. Bring die Kette bei allen auf 0, bevor der Angriff kommt – ${n} Züge.`;
+      return `Auftrag Abschütteln: ein Seefernaufklärer hat dich (Kette ${R.missions.abschuetteln.startChain}); nach ${R.missions.abschuetteln.shadowTurns} Zügen muss er abdrehen, die Ablösung kommt später. Bring die Kette bei allen auf 0, bevor der Angriff kommt – ${n} Züge.`;
     default:
       return `Auftrag: Durchbruch nach Norden in ${n} Zügen.`;
   }
