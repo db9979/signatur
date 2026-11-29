@@ -108,7 +108,8 @@ export function weaponOf(t: Threat, sub: boolean, depth: Depth | undefined, R: R
     case "schnellboot":
       return surfaced ? { kind: "flugkoerper", range: R.fastBoat.range } : null;
     case "zerstoerer":
-      return sub ? { kind: "schwer", range: R.units.zerstoerer.asw } : { kind: "flugkoerper", range: R.units.zerstoerer.missileRange };
+      // Sim: gegen ein aufgetauchtes U-Boot schießt der Zerstörer Flugkörper
+      return sub && !surfaced ? { kind: "schwer", range: R.units.zerstoerer.asw } : { kind: "flugkoerper", range: R.units.zerstoerer.missileRange };
     case "uboot":
       return sub ? { kind: "schwer", range: R.uboot.torpedoRange } : { kind: "torpedo", range: R.uboot.torpedoRange };
     case "ujagdfregatte":

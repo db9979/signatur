@@ -15,7 +15,6 @@ import {
   courseChange,
   defaultOrders,
   dist,
-  exitDistances,
   forecast,
   key,
   planPath,
@@ -25,7 +24,6 @@ import {
   gunTargets,
   hasEquip,
   terrain,
-  turnsOf,
 } from "../src/index.ts";
 import { goalDist, goalsOf, missionOverride, turnsLeft as turnsLeftOf } from "./common.ts";
 
@@ -201,9 +199,6 @@ export const kluger: Strategy = (s, R) => {
   }
   return rennfahrer(s, R);
 };
-
-void turnsOf;
-void exitDistances;
 
 export const STRATEGIES: Record<string, Strategy> = { Rennfahrer: rennfahrer, Vorsichtiger: vorsichtiger, Kluger: kluger };
 

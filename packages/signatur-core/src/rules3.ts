@@ -34,11 +34,13 @@ export const STUFE3 = {
   },
   /** Schwellen-Aufschlag je Mission, Schauplatz und Schiff (Stellschrauben der Simulation; + = schwerer zu finden). */
   thresholdMod: {
-    // Sim: Lauschposten +2 (längere Fahrt, Stillliegen), Geleit +3 (zwei Ziele), Minenlücke +1, Abfangen +2, Treffpunkt +1, Abschütteln +3
-    mission: { durchbruch: 0, lauschposten: 2, geleit: 3, minenluecke: 1, abfangen: 2, sperrlinie: 0, treffpunkt: 1, abschuetteln: 3 } as Record<MissionKey, number>,
-    // Sim: Inselkette und Küste −1 (viele Wege bzw. offene Flanke machen es sonst zu leicht)
-    theater: { sund: 0, fjord: 0, inselkette: -1, kueste: -1, offen: 0 } as Record<TheaterKey, number>,
+    // Sim: Lauschposten +1 (längere Fahrt, Stillliegen), Geleit +2 (zwei Ziele), Minenlücke +1, Abfangen +2, Treffpunkt +1, Abschütteln +3
+    mission: { durchbruch: 0, lauschposten: 1, geleit: 2, minenluecke: 1, abfangen: 2, sperrlinie: 0, treffpunkt: 1, abschuetteln: 3 } as Record<MissionKey, number>,
+    // Sim: Inselkette −1 (viele Wege machen es sonst zu leicht)
+    theater: { sund: 0, fjord: 0, inselkette: -1, kueste: 0, offen: 0 } as Record<TheaterKey, number>,
     uboot: 1, // Sim: +1 (gegen das U-Boot arbeiten mehr Sensoren zusammen)
+    // Sim: U-Boot je Schauplatz – Inselkette +1 (viel Flachwasser, kaum „Tief“), Küste −1, Offene See −2 (viel Tiefwasser)
+    ubootTheater: { sund: 0, fjord: 0, inselkette: 1, kueste: -1, offen: -2 } as Record<TheaterKey, number>,
   },
   /** Zuganzahl: kürzester nötiger Weg ≈ pathShare der Marschreichweite (2 Hex je Zug), dazu feste Zusatzzüge
    *  (Lauschen). Sund/Durchbruch bleibt bei 12 Zügen. */

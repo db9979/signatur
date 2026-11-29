@@ -314,6 +314,146 @@ Alle Ziele erreicht, auch für die Fregatte (in Stufe 1 lag der Rennfahrer noch 
 **Offen:** Schwer ist für den Vorsichtigen (25 / 33 %) deutlich härter als in Stufe 1 (38 %) – gewollt, aber im
 Spieltest prüfen. Jagd mit dem Bordgeschütz auf Fischer bewertet die Simulation nicht.
 
+### 11.3 Ergebnis der Simulation (Stufe 3, 29.11.2026)
+
+Aufruf: `node packages/signatur-core/sim/simulate3.ts [--seeds 150] [--diff leicht|normal|schwer|alle]
+[--class korvette|fregatte|uboot|alle] [--theater …] [--mission …] [--feldzug 150]` (`npm run sim3 -w @signatur/core`),
+Einzelverläufe mit `sim/diag3.ts`, Kartenprüfung mit `sim/karten.ts`. Ergebnisdatei: `sim/ergebnis-stufe3.txt`.
+Wegen der Menge der Felder 150 Seeds je Feld (Leicht/Schwer der Korvette 80); die Tabelle der Stufe 2 (Sund/Durchbruch)
+weiter mit 2000 Seeds (`sim/ergebnis.txt`). Werte: **Erfolg in % Rennfahrer / Vorsichtiger / Kluger**; Ziele wie
+Abschnitt 11 (Normal < 20 / 50–65 / 75–85; Schwer Kluger 45–60; Leicht Rennfahrer ≤ 70, Kluger ≥ 90).
+
+**Spielweisen** (sehen nur Spielerwissen): Schiffe wie 11.2, dazu missionsgerecht – Ziel ist das Zielfeld der Phase
+(`objectiveHexes`), am Lauschposten/Treffpunkt still liegen, beim Geleit auf den Versorger warten, Restzüge zählen
+Lauschen und Rückweg mit. **U-Boot**: *Rennfahrer* aufgetaucht, Äußerste, Radar frei; *Vorsichtiger* Sehrohrtiefe,
+Marsch, schnorchelt ab Batterie 8; *Kluger* so tief wie möglich (Tiefenwechsel darf ein Feld kosten), schleicht nur bei
+viel Zeit, schnorchelt nur ohne Bedrohung in der Nähe, bei Alarm 2+ Hex weg vom gemeldeten Ort mit Haken und tief.
+U-Boot-Ausrüstung: Rennfahrer Torpedos, Täuschkörper, Batterie, Schnorchel; Vorsichtiger Beschichtung, Batterie,
+Täuschkörper, Torpedos; Kluger Beschichtung, Batterie, Täuschkörper, Schnorchel.
+
+**Stufe 2 nachgerechnet** (Sund/Durchbruch, mit der neuen Gegner-KI, 2000 Seeds): Korvette Normal 13 / 50 / 79,
+Fregatte 18 / 51 / 76; Leicht Korvette 40 / 84 / 96, Schwer Kluger 51 (Korvette) / 47 (Fregatte). Alle Ziele bleiben erfüllt.
+
+**Korvette, Normal**
+
+| Mission | Sund | Fjord | Inselkette | Küste | Offene See |
+|---|---|---|---|---|---|
+| durchbruch | 14/51/85 | 29/44/85 | 22/50/77 | 23/66/83 | – |
+| lauschposten | 0/57/79 | 0/61/81 | 0/33/56 | 0/69/83 | – |
+| geleit | 21/49/87 | 13/39/66 | 21/57/73 | 27/59/77 | 20/54/53 |
+| minenluecke | 5/43/69 | 9/33/61 | 11/40/71 | 19/51/75 | – |
+| sperrlinie | – | – | – | – | 31/49/75 |
+| treffpunkt | – | – | – | – | 3/76/74 |
+| abschuetteln | – | – | – | – | 14/66/64 |
+
+**Fregatte, Normal**
+
+| Mission | Sund | Fjord | Inselkette | Küste | Offene See |
+|---|---|---|---|---|---|
+| durchbruch | 15/56/80 | 35/43/82 | 24/58/77 | 33/63/83 | – |
+| lauschposten | 0/51/66 | 0/51/63 | 0/33/49 | 0/56/73 | – |
+| geleit | 21/63/81 | 17/54/62 | 32/69/77 | 31/72/80 | 20/61/53 |
+| minenluecke | 14/59/86 | 19/51/85 | 22/65/87 | 27/70/85 | – |
+| sperrlinie | – | – | – | – | 37/58/80 |
+| treffpunkt | – | – | – | – | 5/68/58 |
+| abschuetteln | – | – | – | – | 10/56/52 |
+
+**U-Boot, Normal**
+
+| Mission | Sund | Fjord | Inselkette | Küste | Offene See |
+|---|---|---|---|---|---|
+| durchbruch | 9/47/68 | 19/71/87 | 19/88/84 | 23/68/77 | – |
+| lauschposten | 0/74/74 | 0/83/83 | 0/69/69 | 0/64/91 | – |
+| minenluecke | 3/49/49 | 5/62/41 | 6/76/65 | 12/67/52 | – |
+| abfangen | 17/67/43 | 24/67/74 | 13/51/5 | 32/49/25 | – |
+| sperrlinie | – | – | – | – | 66/78/85 |
+| treffpunkt | – | – | – | – | 34/83/92 |
+| abschuetteln | – | – | – | – | 12/48/40 |
+
+**Korvette, Leicht**
+
+| Mission | Sund | Fjord | Inselkette | Küste | Offene See |
+|---|---|---|---|---|---|
+| durchbruch | 40/81/94 | 63/81/98 | 48/80/93 | 50/89/99 | – |
+| lauschposten | 0/94/99 | 0/93/98 | 0/74/84 | 0/98/100 | – |
+| geleit | 53/84/98 | 56/89/99 | 48/85/91 | 41/95/98 | 83/90/93 |
+| minenluecke | 50/73/85 | 28/59/74 | 25/73/75 | 43/78/85 | – |
+| sperrlinie | – | – | – | – | 83/89/96 |
+| treffpunkt | – | – | – | – | 36/98/96 |
+| abschuetteln | – | – | – | – | 68/95/90 |
+
+**Korvette, Schwer**
+
+| Mission | Sund | Fjord | Inselkette | Küste | Offene See |
+|---|---|---|---|---|---|
+| durchbruch | 3/23/49 | 29/21/61 | 6/24/61 | 13/29/56 | – |
+| lauschposten | 0/28/40 | 0/35/49 | 0/13/31 | 0/25/46 | – |
+| geleit | 13/25/45 | 1/21/36 | 11/28/45 | 13/33/41 | 15/28/44 |
+| minenluecke | 8/18/49 | 3/15/43 | 4/19/34 | 5/39/46 | – |
+| sperrlinie | – | – | – | – | 26/31/71 |
+| treffpunkt | – | – | – | – | 0/40/54 |
+| abschuetteln | – | – | – | – | 3/36/28 |
+
+**U-Boot, Leicht**
+
+| Mission | Sund | Fjord | Inselkette | Küste | Offene See |
+|---|---|---|---|---|---|
+| durchbruch | 27/87/94 | 40/98/97 | 45/96/95 | 35/89/98 | – |
+| lauschposten | 0/97/98 | 0/97/99 | 0/95/91 | 0/89/99 | – |
+| minenluecke | 14/67/57 | 25/73/46 | 27/91/72 | 25/83/62 | – |
+| abfangen | 43/79/46 | 49/78/83 | 37/56/8 | 49/65/27 | – |
+| sperrlinie | – | – | – | – | 65/88/88 |
+| treffpunkt | – | – | – | – | 52/81/96 |
+| abschuetteln | – | – | – | – | 35/79/59 |
+
+**U-Boot, Schwer**
+
+| Mission | Sund | Fjord | Inselkette | Küste | Offene See |
+|---|---|---|---|---|---|
+| durchbruch | 1/23/33 | 7/39/64 | 10/55/54 | 19/47/64 | – |
+| lauschposten | 0/39/44 | 0/55/58 | 0/23/30 | 0/30/78 | – |
+| minenluecke | 1/20/30 | 3/22/32 | 3/51/50 | 5/42/41 | – |
+| abfangen | 15/54/41 | 5/49/68 | 5/37/5 | 27/44/25 | – |
+| sperrlinie | – | – | – | – | 53/82/77 |
+| treffpunkt | – | – | – | – | 27/68/78 |
+| abschuetteln | – | – | – | – | 2/17/10 |
+
+**Feldzug** (150 Feldzüge je Spielweise, Normal-Rotation leicht → schwer; Werft repariert zuerst, lädt dann nach):
+
+| Schiff | Spielweise | Ø Fahrten bis Ende/Versenkung | Ø erfüllt | übersteht den Feldzug |
+|---|---|---|---|---|
+| Korvette | Rennfahrer / Vorsichtiger / Kluger | 2,0 / 4,0 / 5,2 | 0,7 / 2,9 / 4,1 | 0 / 8 / 27 % |
+| Fregatte | Rennfahrer / Vorsichtiger / Kluger | 2,2 / 3,9 / 5,2 | 0,9 / 2,8 / 4,1 | 0 / 9 / 31 % |
+| U-Boot | Rennfahrer / Vorsichtiger / Kluger | 1,6 / 4,2 / 5,2 | 0,4 / 3,0 / 3,5 | 0 / 15 / 35 % |
+
+**Geänderte Zahlen und Regeln** (in `rules3.ts`/Code mit „Sim:“; Endwerte in Abschnitt 15 eingetragen):
+- Schwellenaufschläge je Mission (Lauschposten +1, Geleit +2, Minenlücke +1, Abfangen +2, Treffpunkt +1, Abschütteln +3),
+  je Schauplatz (Inselkette −1), gegen das U-Boot +1 und je Schauplatz (Inselkette +1, Küste −1, Offene See −2).
+- Versorger Radar/Sicht 5 → 4, Nahbereich 30 → 45 %, Fla-FK-Schutz auch bei normaler Warnzeit.
+- Abschütteln: Fühlungshalter dreht nach 3 Zügen ab, Ablösung 3 Züge später; erfüllt bei Kette 0 (statt 2 Züge auf 0).
+- Funkpeilung nur bei freier Abstrahlung (sonst peilte sie den stillen Spieler über 12 Hex).
+- U-Boot: Akustik getaucht 2 → 3; Sonarbojen −1 und MAD −2, beide nur auf Verdacht; Aktivsonar 6/5/4/2 → 5/4/3/1;
+  Leichttorpedo 1 → 2 Hex; Schaden Leicht-/Schwergewichtstorpedo 3/4 → 4/5; Geräuschtäuschkörper 40 → 35 %,
+  Ausweichen nur getaucht; Flugkörperbatterie in der U-Boot-Liste (nur gegen Aufgetaucht); geteilte Feuerlösung der U-Jagd.
+- Gegner-KI misst den Wasserweg (vorher Luftlinie: Schiffe verirrten sich in Buchten).
+
+**Abweichungen (offen):**
+- **Fjord** begünstigt Tempo: Rennfahrer 29–35 % (Ziel < 20), Vorsichtiger 43–44 % (Ziel 50–65), Kluger im Ziel. Die
+  Schwelle allein kann das nicht trennen; eher Fjord-Gegner (Batterie mit Blick in die Rinne) ändern.
+- **Offene See**: Rennfahrer bei Sperrlinie 31–37 % zu hoch; Treffpunkt, Geleit und Abschütteln: der Kluge liegt unter
+  dem Vorsichtigen (Spielweise wählt Deckung schlecht, nicht die Regel) – im Spieltest prüfen.
+- **Minenlücke**: Vorsichtiger 33–51 % etwas niedrig, U-Boot-Kluger 41–65 % unter Ziel (er kann im Flachwasser nicht tief).
+- **Geleitzug abfangen** (U-Boot) streut stark (Kluger 5–74 %); in der Inselkette fast unmöglich – Mission dort ggf.
+  sperren oder Geleitzugroute verlegen.
+- **Lauschposten in der Inselkette** (Schiffe): Vorsichtiger 33 %, Kluger 56 % – zu schwer (Zielfeld oft zwischen den
+  Riegeln, Rückweg lang); Aufschlag je Schauplatz und Mission getrennt wäre nötig.
+- **U-Boot auf offener See**: der aufgetauchte Rennfahrer kommt durch die Sperrlinie zu oft durch (66 %), Abschütteln
+  ist für alle zu schwer (Kluger 40 %). Auch mit Flugkörpern des Zerstörers gegen Aufgetaucht (Sim) bleibt
+  es bei 62 % – auf offener See fehlen Schützen in der Fläche; im Spieltest einen zweiten Verband prüfen.
+- **U-Boot Sund** etwas schwer (Kluger 68 %), Inselkette-Lauschposten 69 %. **Schwer** für das U-Boot im Sund/in der
+  Inselkette unter 45 %.
+- Leicht: Rennfahrer bleibt überall ≤ 70 % außer Offene See Geleit (83 %) und U-Boot-Sperrlinie (65 %, im Ziel).
+
 ## 12. Technik
 
 - `packages/signatur-core`: Regeln als reine Funktionen, Zufall aus Seed (deterministisch), Tests mit `node --test`,
@@ -340,96 +480,116 @@ Spieltest prüfen. Jagd mit dem Bordgeschütz auf Fischer bewertet die Simulatio
 5. Bestenliste: offen, v1 nur lokal und Teilen als Text.
 6. Zahlen und Regeln als Startwerte **freigegeben**; Stufe 1 starten.
 
-## 15. Stufe 3: Neue Inhalte (Regeln, Startwerte – Simulation in 11.3)
+## 15. Stufe 3: Neue Inhalte
 
-Alle Zahlen sind Startwerte; was die Simulation ändert, steht in `rules.ts` mit „Sim:“ und in Abschnitt 11.3.
-Der Spielstand bleibt reines JSON; alle neuen Felder sind optional, alte Fahrten (Durchbruch im Sund) laufen unverändert.
+Startwerte aus dem Entwurf; was die Simulation geändert hat, steht hier bereits mit dem Endwert und in `rules3.ts`
+mit „Sim:“ (Herleitung in 11.3). Der Spielstand bleibt reines JSON; alle neuen Felder sind optional. Eine Fahrt
+**Sund/Durchbruch mit Korvette oder Fregatte entsteht wie in Stufe 2** (gleicher Seed = gleiche Karte und Lage).
 
 ### 15.1 Tagesfahrt
 
 - **Datum** nach Uhrzeit **Europe/Berlin** (Tageswechsel um Mitternacht deutscher Zeit), Seed `tag-JJJJ-MM-TT`.
-- Feste Rotation je Tag (für alle gleich): **Schiff** wechselt täglich Korvette → Fregatte → U-Boot; **Schwierigkeit**
-  nach Wochentag (Mo leicht, Di normal, Mi normal, Do leicht, Fr normal, Sa schwer, So schwer); **Schauplatz** täglich
-  reihum (Sund, Fjord, Inselkette, Küste); **Mission** aus den für das Schiff erlaubten Missionen, aus dem Datum gezogen.
-- **Ergebnistext zum Teilen**: `Signatur 29.11. · Fjord · Lauschposten · U-Boot · normal · Erfüllt in 11 Zügen ·
-  0 Treffer · Kette ▁▁▂▃▂▁ max. 3 · 640 Punkte (Lotse)`. Die Kettenzeile zeigt den höchsten Stand je Zug als Balken.
+- Feste Rotation (für alle gleich): **Schiff** täglich Korvette → Fregatte → U-Boot; **Schwierigkeit** nach Wochentag
+  (Mo leicht, Di normal, Mi normal, Do leicht, Fr normal, Sa schwer, So schwer); **Schauplatz** täglich reihum (Sund,
+  Fjord, Inselkette, Küste, Offene See); **Mission** aus den für Schiff und Schauplatz erlaubten, aus dem Seed gezogen.
+- **Ergebnistext**: `Signatur 29.11. · Fjord · Lauschposten · U-Boot · schwer · Erfüllt in 11 Zügen · 0 Treffer ·
+  Kette ▁▁▂▃▂▁ max. 3 · 640 Punkte (Lotse)`; die Balken zeigen den höchsten Kettenstand je Zug.
 
 ### 15.2 Missionen
 
-| Mission | Ziel | Züge | Schiffe |
+| Mission | Ziel | Schiffe | Schauplätze |
 |---|---|---|---|
-| **Durchbruch** | Reihe 0 (Norden) erreichen | 12 | alle |
-| **Lauschposten** | ins Zielfeld, dort **3 Züge still liegen** (kein Weg, Abstrahlung still; U-Boot nicht aufgetaucht), dann zurück zum Südrand | 14 | alle |
-| **Geleit** | Versorger folgt automatisch; **beide** müssen Reihe 0 erreichen | 14 | Korvette, Fregatte |
-| **Minenlücke** | Durchbruch durch eine verminte Flachwasser-Durchfahrt | 12 | alle |
-| **Geleitzug abfangen** | Torpedotreffer auf den Geleitzug, danach Nord- oder Südrand erreichen | 12 | nur U-Boot |
+| **Durchbruch** | Nordrand (Reihe 0) erreichen | alle | Küstengewässer |
+| **Lauschposten** | ins Zielfeld, dort **3 Züge still liegen** (kein Weg, Abstrahlung still; U-Boot nicht aufgetaucht), dann zurück zum Südrand | alle | Küstengewässer |
+| **Geleit** | Versorger folgt automatisch; **beide** erreichen den Nordrand | Korvette, Fregatte | alle (auch „Geleit über den Ozean“) |
+| **Minenlücke** | Durchbruch durch eine verminte Flachwasser-Durchfahrt | alle | Küstengewässer |
+| **Geleitzug abfangen** | Torpedotreffer auf den Geleitzug, danach Nord- oder Südrand | nur U-Boot | Küstengewässer |
+| **Durch die Sperrlinie** | Nordrand durch die Enge zwischen zwei Inseln (Horchkette, U-Boot-Streifen) | alle | Offene See |
+| **Treffpunkt mit Versorger** | ab Zug X im Zielfeld stehen, in einem Zug **ohne jeden Kontakt** (sonst dreht der Versorger ab und versucht es im nächsten Zug; Fenster 3 Züge) | alle | Offene See |
+| **Abschütteln** | Start mit Kette 2 durch einen Fühlung haltenden Aufklärer; erfüllt, sobald am Ende eines Zugs **jede** Kette 0 ist | alle | Offene See |
 
 - Erfüllt = Status `durchbruch` (bleibt der Erfolgsstatus aller Missionen); Versorger gesunken = Status `verloren`.
-- **Lauschposten**: Zielfeld 7–9 Hex vom Start, im Wasser, nicht im Flachwasser. Die stillen Züge müssen nicht
-  hintereinander liegen. Wer das Feld verlässt, behält die bereits gezählten Züge.
-- **Geleit**: Versorger (Signaturen nach 3.1: Rumpf 7, Radar 5, IR 3, Akustik 4, Magnetik 4, Sicht 5, Abstrahlung 1)
-  startet auf dem Startfeld und fährt je Zug **bis 2 Hex auf der Spur des Schiffs** hinterher, höchstens bis ein Feld
-  hinter das Schiff. Jeder Sensor würfelt einmal gegen das **auffälligere** der beiden (kleinster benötigter Wurf); der
-  Kontakt meldet den Ort dessen, was gesehen wurde. Schüsse gehen auf das gemeldete Ziel. Abwehr des Versorgers:
-  eigene Nahbereichsabwehr 30 %; die Fla-FK des Schiffs schützen ihn bei Warnzeit „lang“, wenn er höchstens 2 Hex
-  entfernt ist; Täuschkörper schützen nur das Schiff. Minen würfeln auch gegen ihn. Kein Ausweichen gegen Torpedos.
-- **Minenlücke**: Die Durchfahrt (eine Reihe aus 2–4 Flachwasserfeldern quer zum Weg) ist bis auf **ein Feld**
-  vermint; zusätzlich liegt ein normales Minenfeld. Der Lagebrief nennt die Lücke mit 60 % richtig, sonst ein Nachbarfeld.
-  Hilfen: Entmagnetisierung (Magnetik −2), Schleichfahrt (Akustik −1) und neue Ausrüstung **Minenmeidesonar**
-  (2 Punkte): bei Schleich- oder Marschfahrt zeigt es Minen in den Nachbarfeldern als Marke „Minen!“.
-- **Geleitzug abfangen**: Ein Geleitzug (2 Hex je Zug, laut: Akustik 5) quert den Schauplatz von West nach Ost oder
-  umgekehrt, begleitet von einer U-Jagd-Fregatte. Ein Torpedotreffer erfüllt den ersten Teil.
+- **Zuganzahl**: kürzester nötiger Weg ≈ **70 % der Marschreichweite** (2 Hex je Zug), aufgerundet, 10–22 Züge;
+  Lauschposten: Hinweg + Rückweg, dazu die 3 stillen Züge; Treffpunkt: Zug X = Anreise in 70 % Marsch, Fenster 3 Züge;
+  Abschütteln 10 Züge. **Sund-Durchbruch bleibt bei 12 Zügen.**
+- **Lauschposten**: Zielfeld 7–9 Hex Weg vom Start (mit der Reihenzahl skaliert), kein Flachwasser. Die stillen Züge
+  müssen nicht hintereinander liegen.
+- **Geleit**: Versorger (Rumpf 7; Sim: Radar 4, IR 3, Akustik 4, Magnetik 4, **Sicht 4**, Abstrahlung 1) startet auf dem
+  Startfeld und fährt je Zug **bis 2 Hex auf der Spur des Schiffs**, höchstens bis ein Feld dahinter. Jeder Sensor würfelt
+  einmal gegen das **auffälligere** Ziel (kleinster Bedarf); die Meldung trägt dessen Ort, die Schüsse gehen dorthin.
+  Abwehr: eigene Nahbereichsabwehr **45 %** (Sim: 30 → 45); Fla-FK des Schiffs schützen ihn bei Warnzeit lang **oder
+  normal** (Sim), wenn er höchstens 2 Hex entfernt ist. Täuschkörper schützen nur das Schiff, kein Ausweichen gegen
+  Torpedos. Minen würfeln auch gegen ihn. Steht das Schiff am Ziel, wartet es dort (keine Bewegung mehr).
+- **Minenlücke**: Eine Reihe im mittleren Drittel wird zur flachen Durchfahrt aus 2–4 Feldern (die übrigen Felder der Reihe
+  Land); **alle bis auf eines** sind vermint. Der Lagebrief nennt die Lücke mit 60 % richtig, sonst ein Nachbarfeld (Marke
+  „Lücke?“). Hilfen: Entmagnetisierung, Schleichfahrt und **Minenmeidesonar** (2 Punkte, Schiffe): bei Schleich- oder
+  Marschfahrt Minen in Nachbarfeldern als Marke „Minen!“.
+- **Geleitzug abfangen**: Geleitzug (2 Hex je Zug, Akustik 5) quert von West nach Ost oder umgekehrt (im Fjord die Rinne
+  hinab); der Lagebrief nennt Feld und Zug, an dem er erwartet wird. Begleitschutz: die U-Jagd-Fregatte der Schwierigkeit.
+- **Abschütteln**: Der Fühlungshalter muss nach **3 Zügen abdrehen** (Treibstoff), die Ablösung erscheint 3 Züge später am
+  Rand (Sim; Entwurf: Kette 2 Züge auf 0 halten – unspielbar schwer).
+- **Schwellenaufschlag je Mission** (Sim, + = schwerer zu finden): Lauschposten +1, Geleit +2, Minenlücke +1, Abfangen
+  +2, Treffpunkt +1, Abschütteln +3, sonst 0.
 
-### 15.3 Schauplätze
+### 15.3 Schauplätze und Kartengröße
 
-Alle erfunden, Hexraster 9 × 13, Start am Südrand, Ziel Reihe 0, aus dem Seed erzeugt.
+Alle erfunden, Start am Südrand, Ziel Reihe 0, aus dem Seed erzeugt. Die Größe steht in `map.cols`/`map.rows`.
 
-| Schauplatz | Bild | kürzester Weg | Besonderheit |
-|---|---|---|---|
-| **Sund** (Kalvarsund) | wie bisher, zwei Landzungen | 15–19 | – |
-| **Fjord** (Skarvfjord) | gewundene, 2–3 Hex breite tiefe Rinne zwischen Felswänden, flache Schwelle an der Mündung | 13–18 | viel Abschattung, Sprungschicht häufig (80 %) |
-| **Inselkette** (Holmskär) | drei Inselriegel quer, Durchlässe dazwischen, Flachwasser um die Inseln | 12–16 | viele Wege, viel Flachwasser |
-| **Küste** (Hafen Brennvik) | Küste an einer Seite, offene See an der anderen, im Norden eine Mole mit 2 Hex breiter Einfahrt | 12–16 | wenig Abschattung, viel Tiefwasser |
+| Schauplatz | Bild | Größe | kürzester Weg | Schwelle |
+|---|---|---|---|---|
+| **Sund** (Kalvarsund) | wie bisher, zwei Landzungen | 9 × 13 | 15–19 | 0 |
+| **Fjord** (Skarvfjord) | mäandernde, 2–3 Hex breite tiefe Rinne zwischen Felswänden, Seitenarme, flache Schwelle an der Mündung | 11 × 15 | 16–22 | 0 |
+| **Inselkette** (Holmskär) | drei Inselriegel quer, Durchlässe (Engstellen), Flachwasser um die Inseln | 11 × 15 | 14–19 | −1 (Sim) |
+| **Küste** (Brennvik) | Küste an einer Seite, offene See an der anderen, im Norden Mole mit 2 Hex breiter Einfahrt | 11 × 15 | 14–19 | 0 |
+| **Offene See** (Grauwasser) | kaum Land (Sperrlinie: zwei lange Inseln mit 3 Hex breiter Enge) | 13 × 17 | 16–22 | 0 |
 
-**Gültigkeitsprüfung** (`validateScenario`): Startfeld Wasser; ein Weg zum Ziel existiert und liegt im Längenbereich;
-für jede Mission ist das Ziel erreichbar (Lauschposten: Zielfeld und Rückweg; Minenlücke: Weg durch die Lücke);
-Landsensoren auf Küstenland, U-Boot und Horchkette nur über Tiefwasser, Minen nur im Flachwasser; keine Bedrohung
-näher als 3 Hex am Start; Minen versperren außer in der Minenlücke nie alle Wege. Ungültige Karten werden verworfen und
-mit dem nächsten Zufallswert neu erzeugt (deterministisch).
+- **Größe nach Mission und Schiff**: Geleit mindestens 11 × 15; U-Boot 13 × 17 (im Sund 11 × 15). Der Wegbereich wächst
+  mit der Reihenzahl.
+- **Gültigkeitsprüfung** (`validateScenario`): Startfeld Wasser; Weg zum Ziel vorhanden; Zielfeld erreichbar (Lauschposten,
+  Treffpunkt); Minenlücke angelegt; Geleitzug vorhanden; Landsensoren auf Land, gegnerisches U-Boot im Tiefwasser,
+  Horchkette nicht im Flachwasser, Minen nur im Flachwasser; keine Bedrohung näher als 3 Hex am Start (außer Flugzeugen
+  und Funkpeilung); Minen sperren außer in der Minenlücke nie alle Wege. Ungültige Lagen werden mit Unterseed `seed#n`
+  neu erzeugt (deterministisch). Einheiten ohne passenden Ort (z. B. Küstenradar auf offener See) fallen weg.
 
 ### 15.4 Klügere Gegner und Gegner-Schnittstelle
 
-Alle Entscheidungen der Gegenseite laufen über eine austauschbare Schnittstelle: `enemyView(state)` liefert **nur
-gegnerisches Wissen** (eigene Einheiten, Kettenstände, Meldungen und Ortungen der letzten Züge, Karte, Umwelt, Art des
-Schiffs), ein Gegner-Spieler `EnemyController(view, rng, rules) → EnemyOrders` antwortet mit Bewegungen, Sensoren aus,
-aktivem Sonar und Feuerverbot. Die eingebaute KI ist eine Implementierung davon (später auch ein Mensch).
+Alle Entscheidungen der Gegenseite laufen über eine austauschbare Schnittstelle (Vorbereitung für einen menschlichen
+Gegner): `enemyView(state)` liefert **nur gegnerisches Wissen** – eigene Einheiten (Ort, Munition, Fahrt), Kettenstände,
+Meldungen und die letzten Ortungen je Seite, eigene Sensorergebnisse der letzten 3 Züge (auch Fehlmeldungen und
+Frachter), Karte, Umwelt, Art des Gegners. Ein `EnemyController(view, rng, rules)` antwortet mit `EnemyOrders`:
+Zielfeld je Einheit, aktives Sonar, Feuerverbot, Sensoren aus. Der Kern prüft jeden Befehl (Fahrt, Gelände; Flugzeuge
+frei, U-Boote nur Tiefwasser) und verwirft Unerlaubtes. Feste Abläufe bleiben Regel, keine Entscheidung: Flugzeuge ab
+ihrem Zug, Satelliten nur beim Überflug, Abdrehen des Fühlungshalters. Die eingebaute KI (`enemyAI`):
 
-- **Schnellboot**: mit frischer Ortung auf den Ort zu (bis 2 Hex heran). Reißt die Spur ab, **sucht** es: es fährt zum
-  vermuteten Ort = letzte Ortung, um die beobachtete Fahrt weitergeschoben (aus den letzten zwei Ortungen), und
-  kreist dort 3 Züge, danach Streife.
-- **Seefernaufklärer**: ohne Wissen Streifen wie bisher; ab Kette 1 fliegt er **zum vermuteten Ort**, ab Kette 2 kreist
-  er darüber (Kurs so, dass er am Ende des Zugs 1 Hex daneben steht).
-- **U-Boot (Gegner)**: ohne Kontakt **lauert es an Engstellen** (Tiefwasser neben Engstelle oder dem engsten Abschnitt
-  des kürzesten Wegs), mit Kontakt nähert es sich.
-- Die KI sieht nie die wahre Lage des Spielers, nur ihre eigenen Kontakte (auch Fehlmeldungen).
+- **Vermuteter Ort** = letzte Ortung, um die beobachtete Fahrt (aus zwei Ortungen) weitergeschoben, höchstens 3 Züge.
+- **Schnellboot, Zerstörer, U-Jagd-Fregatte**: mit frischer Ortung heran (Schnellboot bis 2 Hex, Zerstörer 3 bzw. gegen
+  das U-Boot 1, Fregatte 1); ist die Spur bis zu 3 Züge alt, **sucht** es den vermuteten Ort ab und kreist dort; sonst
+  Streife (die Fregatte an Engstellen). Gemessen wird der Wasserweg. Fregatte und Zerstörer senden **aktiv**, wenn der
+  vermutete Ort in Reichweite liegt.
+- **Seefernaufklärer**: ohne Wissen Streifen wie bisher; ab Kette 1 fliegt er zum vermuteten Ort, ab Kette 2 kreist er
+  1 Hex daneben. **U-Jagd-Hubschrauber** springt zu einem Tauchpunkt neben dem vermuteten Ort, sonst an Engstellen.
+- **U-Boot (Gegner)**: ohne Kontakt **lauert es an Engstellen** (Tiefwasser neben Engstellen oder der schmalsten Reihe des
+  kürzesten Wegs), mit Kontakt nähert es sich.
+- Die KI sieht nie die wahre Lage des Spielers.
 
 ### 15.5 Feldzug
 
-- **5–8 Fahrten** hintereinander (Länge aus dem Seed oder gewählt), Mission und Schauplatz aus dem Seed reihum,
-  Schwierigkeit steigt: erstes Drittel leicht, dann normal, letzte Fahrt(en) schwer.
-- **Bleibt erhalten**: Rumpf, Flugabwehr-FK, Täuschkörper (U-Boot: Torpedos, Geräuschtäuschkörper), Ausrüstung.
-  Feuer wird zwischen den Fahrten gelöscht, die Batterie geladen.
-- **Werftpunkte** nach jeder Fahrt: 3 Grund + 4 bei Erfolg + 1 je Rang über „Kommandant“ (Lotse +1, Schatten +2).
-  Kosten: 1 Rumpfpunkt = 1, 2 Fla-FK = 1, 1 Täuschkörpersalve = 1, 2 Torpedos = 1, 1 Geräuschtäuschkörper = 1,
-  Ausrüstung = ihre Punkte (an Bord höchstens 10 Punkte; Ausbau ohne Erstattung). Nicht ausgegebene Punkte bleiben.
-- **Ende**: nach der letzten Fahrt oder wenn das Schiff sinkt (oder der Versorger verloren geht: zählt als gescheiterte
-  Fahrt, der Feldzug geht weiter). **Endwertung** = Summe der Fahrtwertungen + 200 je erfüllter Mission + 300, wenn
-  das Schiff den Feldzug übersteht. Zustand ist reines JSON.
+- **5–8 Fahrten** (aus dem Seed oder gewählt), Schauplatz reihum ab einem Startwert, Mission je Fahrt aus den erlaubten,
+  möglichst ohne Wiederholung; Schwierigkeit: erstes Drittel leicht, die letzte(n) Fahrt(en) schwer (ein Viertel, mind.
+  eine), dazwischen normal.
+- **Bleibt erhalten**: Rumpf, Fla-FK, Täuschkörper (U-Boot: Torpedos, Geräuschtäuschkörper), Ausrüstung. Feuer wird
+  gelöscht, die Batterie geladen.
+- **Werftpunkte** nach jeder Fahrt: 3 + 4 bei Erfolg + 1 (Lotse) bzw. 2 (Schatten). Kosten: 1 Rumpfpunkt = 1, 2 Fla-FK = 1,
+  1 Täuschkörpersalve = 1, 2 Torpedos = 1, 1 Geräuschtäuschkörper = 1, Ausrüstung = ihre Punkte (an Bord höchstens 10;
+  Ausbau ohne Erstattung). Übrige Punkte bleiben.
+- **Ende**: nach der letzten Fahrt oder wenn das Schiff sinkt; gescheiterte Fahrten (Zeit, Versorger verloren) zählen
+  ohne Erfolgspunkte. **Endwertung** = Summe der Fahrtwertungen + 200 je erfüllter Mission + 300, wenn das Schiff
+  übersteht.
 
 ### 15.6 Auszeichnungen und Statistik
 
-Reine Prüffunktionen über einem **Fahrtergebnis** (`summarizeResult`), dazu Bestwerte je Schiff/Schwierigkeit/Mission
-über eine Liste von Ergebnissen. Nur Messbares:
+Reine Prüffunktionen über einem **Fahrtergebnis** (`summarizeResult`) und Bestwerte je Schiff/Schwierigkeit/Mission über
+einer Liste von Ergebnissen. Nur Messbares:
 
 | Auszeichnung | Bedingung |
 |---|---|
@@ -444,6 +604,7 @@ Reine Prüffunktionen über einem **Fahrtergebnis** (`summarizeResult`), dazu Be
 | Minenlotse | Minenlücke erfüllt ohne Minentreffer |
 | Tiefgang | U-Boot, erfüllt, nie aufgetaucht |
 | Wolf | Geleitzug abfangen erfüllt, nie über Kette 2 |
+| Geist | Abschütteln erfüllt ohne Treffer und ohne Abwehrmittel |
 
 ### 15.7 Eigenes U-Boot (dritte Schiffsklasse)
 
@@ -451,41 +612,81 @@ Reine Prüffunktionen über einem **Fahrtergebnis** (`summarizeResult`), dazu Be
 
 | Tiefe | Radar | Sicht | IR | Akustik | Magnetik | Abstrahlung | eigene Sensoren |
 |---|---|---|---|---|---|---|---|
-| **Aufgetaucht** | 4 | 3 | 3 | 4 (Diesel) | 3 | nach Haltung (frei möglich) | Radar, Ausguck, ESM, Sonar |
-| **Sehrohrtiefe** | 1 (Mast) | 1 | 1 | 2 | 3 | 1 (still) | Sehrohr (Sicht 2), ESM, Sonar |
-| **Tief** | – | – | – | 2 | 3 | – | nur Sonar |
+| **Aufgetaucht** | 4 | 3 | 3 | 4 (Diesel) | 3 | nach Haltung (frei möglich) | Radar, Ausguck, ESM, Sonar (3 Hex) |
+| **Sehrohrtiefe** | 1 (Mast) | 1 | 1 | **3** | 3 | 1 (still) | Sehrohr (Sicht 2), ESM, Sonar |
+| **Tief** | – | – | – | **3** | 3 | – | nur Sonar |
 
-„–“: nicht erfassbar. Fahrt wirkt auf Akustik wie bei Schiffen (Schleich −1, Äußerste +2), auf Radar/Sicht/IR nur
-aufgetaucht. **Tiefenwechsel kostet 1 Hex Bewegung je Stufe** (Aufgetaucht ↔ Tief: 2). **Tief nur über Tiefwasser und
-Engstelle**, Flachwasser verbietet „Tief“. Getaucht ist Abstrahlung immer still.
+„–“ = nicht erfassbar. **Sim:** Akustik getaucht 2 → 3 – sonst liegt sie mit Beschichtung schon bei Marschfahrt am
+Skalenboden, und Fahrt, Tiefe und Schicht machen keinen Unterschied. Fahrt wirkt auf Akustik wie bei Schiffen
+(Schleich −1, Äußerste +2), auf Radar/Sicht/IR nur aufgetaucht. **Tiefenwechsel kostet 1 Hex je Stufe**. **Tief nur
+über Tiefwasser und Engstelle.** Getaucht ist Abstrahlung immer still. Kein Störsender, Geschütz, Hubschrauber.
 
-- **Batterie 20**: getaucht je Zug Schleich 1 / Marsch 2 / Äußerste 4. **Aufgetaucht** lädt der Diesel 6 je Zug.
-  **Schnorcheln** (Maßnahme, 1 KP, nur Sehrohrtiefe) lädt 6, aber Akustik +2, Radar +1, IR +1. Ein Befehl, der die
-  Batterie unter 0 brächte, ist ungültig: **leere Batterie = auftauchen** (oder schnorcheln).
-- **Sprungschicht** (Thermokline): je Fahrt mit 55 % vorhanden (Fjord 80 %, Inselkette 35 %); steht im Lagebrief.
-  Unter ihr (Tief) **Akustik −2 gegen Überwasser-Sonar** (Fregatte passiv) und Aktivsonar 2 statt 4.
-- **Gegner gegen das U-Boot** (sie alle melden an die Küste, eine gemeinsame Kette):
+- **Batterie 20**: getaucht je Zug Schleich 1 / Marsch 2 / Äußerste 4 (liegen = 1). Aufgetaucht lädt der Diesel 6.
+  **Schnorcheln** (1 KP, nur Sehrohrtiefe) lädt 6, dafür Akustik +2, Radar +1, IR +1. Ein Befehl, der die Batterie unter 0
+  brächte, ist ungültig: **leere Batterie = auftauchen oder schnorcheln**.
+- **Sprungschicht**: je Fahrt mit der Wahrscheinlichkeit des Schauplatzes (Sund 55 %, Fjord 80 %, Inselkette 35 %, Küste
+  55 %, Offene See 60 %), steht im Lagebrief. Unter ihr (Tief) **Akustik −2 gegen Überwasser-Sonar** (Fregatte, Zerstörer).
+- **Gegner gegen das U-Boot** (melden an die Küste, eine gemeinsame Kette):
 
 | Gegner | Sensor (Signatur, Reichweite) | Waffe |
 |---|---|---|
 | Küstenradar, Fischer, Schnellboot | wie bisher, nur gegen Aufgetaucht/Mast | Schnellboot: Flugkörper nur gegen Aufgetaucht |
+| Flugkörperbatterie (Sim: neu in der U-Boot-Liste) | – | Flugkörper nur gegen Aufgetaucht |
 | Peilstation | Abstrahlung | – |
-| Seefernaufklärer | Radar/Sicht 4, **Sonarbojen** Akustik 2, **MAD** Magnetik 1 | Leichttorpedo (1 Hex) |
-| U-Jagd-Hubschrauber | **Tauchsonar** Akustik 3 (springt bis 4 Hex je Zug), Radar/Sicht 3 | Leichttorpedo (1 Hex) |
-| U-Jagd-Fregatte | Passivsonar Akustik 4 (Schicht wirkt), Radar/Sicht 4; **Aktivsonar** (KI-Entscheidung) 4 Hex mit Wert nach Tiefe: aufgetaucht 6, Sehrohr 5, Tief 4, unter Schicht 2 – verrät sich (Marke beim Spieler) | Schwergewichtstorpedo / Wasserbomben (3 Hex) |
-| Horchkette | Akustik 2 um jedes ihrer 3 Felder am Meeresboden (Schicht wirkt nicht) | – (meldet) |
+| Seefernaufklärer | Radar/Sicht 4, **Sonarbojen** Akustik 2 (−1), **MAD** Magnetik 1 (−2); Bojen und MAD nur auf einen Verdacht (Ortung der Seite ≤ 2 Züge alt) – Sim | Leichttorpedo (2 Hex) |
+| U-Jagd-Hubschrauber (ab Zug 2) | **Tauchsonar** Akustik 3, Radar/Sicht 3, springt bis 4 Hex | Leichttorpedo (**2 Hex**, Sim: 1 → 2) |
+| U-Jagd-Fregatte | Passivsonar Akustik 4 (Schicht wirkt), Radar/Sicht 4; **Aktivsonar** 4 Hex mit Wert nach Tiefe (Sim): aufgetaucht 5, Sehrohr 4, Tief 3, unter Schicht 1 – verrät sich (Marke und Meldung beim Spieler bis 8 Hex) | Schwergewichtstorpedo / Wasserbomben (3 Hex) |
+| Horchkette | Akustik 2 um jedes ihrer 3 Felder am Meeresboden (Schicht wirkt nicht) | – |
 | Minenfeld | Magnetik/Akustik wie bisher | Mine |
 
-- **Abwehr gegen Torpedos**: Ausweichen bei Äußerster Fahrt 30 %, **Geräuschtäuschkörper** +40 % (Vorrat aus
-  Ausrüstung, je Angriff einer), **Tiefenwechsel durch die Schicht** in diesem Zug +30 %; höchstens 90 %.
-  Schaden: Leichttorpedo 3, Schwergewichtstorpedo/Wasserbomben 4, Mine 4, Flugkörper 3.
-- **Eigener Torpedo** (2 KP, Vorrat 6): auf eine eigene Ortung (Sonar, Sehrohr, Radar) eines Überwasserziels
-  (Schnellboot, U-Jagd-Fregatte, Geleitzug) aus dem letzten Zug, höchstens 3 Hex; Treffer 70 % (Fregatte 55 %).
-  **Verrät den Ort**: Akustik +2 in diesem Zug, die Küste erhält sofort eine Ortung (Kette mindestens 2, mit Schütze 3).
-- **Eigenes Sonar** (passiv): hört Überwasserschiffe bis 4 Hex (aufgetaucht 3, bei Äußerster Fahrt taub), ein
-  aktives Sonar bis 8 Hex. Aufklärer und Hubschrauber hört es nicht (außer das Tauchsonar beim Senden, 4 Hex).
-- **Ausrüstung U-Boot** (eigene Liste, 10 Punkte): Schallschluckende Beschichtung (Akustik −1, 3), Zusatzbatterie
-  (+8, 3), Geräuschtäuschkörper (+3, 2), Zusätzliche Torpedos (+3, 1), Radararmer Schnorchel (Schnorcheln ohne
-  Radar-/IR-Aufschlag, 2), Entmagnetisierungsanlage (2), Schleppantenne (Sonar +2 Hex, 2).
-- **Missionen**: Durchbruch (getaucht), Lauschposten, Minenlücke, Geleitzug abfangen; Geleit ist ausgeschlossen.
-- Kette, Wertung und Nachbesprechung aus Gegnersicht gelten unverändert.
+  Gegen das U-Boot teilt die U-Jagd die Feuerlösung: ist der zugewiesene Schütze außer Reichweite, schießt ein anderer
+  in Reichweite (Sim; gegen Schiffe bleibt Stufe 2).
+- **Abwehr gegen Torpedos**: Ausweichen bei Äußerster Fahrt **nur getaucht** 30 %, **Geräuschtäuschkörper** +35 % (Sim:
+  40 → 35; je Angriff einer), **Wechsel durch die Schicht** in diesem Zug +30 %, höchstens 90 %. Schaden (Sim):
+  Leichttorpedo **4**, Schwergewichtstorpedo/Wasserbomben **5**, Mine 4, Flugkörper 3.
+- **Eigener Torpedo** (2 KP, Vorrat 6): auf eine eigene Ortung (Sonar, Sehrohr, Radar) eines Überwasserziels (Schnellboot,
+  Fregatte, Zerstörer, Geleitzug) aus dem letzten Zug, höchstens 3 Hex; Treffer 70 % (Fregatte/Zerstörer 55 %).
+  **Verrät den Ort**: Akustik +2 in diesem Zug, die Küste erhält sofort eine Ortung (Kette mind. 2, mit Schütze 3).
+- **Eigenes Sonar**: hört Überwasserschiffe bis 4 Hex (aufgetaucht 3, Schleppantenne +2), bei Äußerster Fahrt taub;
+  aktives Sonar des Gegners bis 8 Hex.
+- **Ausrüstung U-Boot** (10 Punkte): Schallschluckende Beschichtung (Akustik −1, 3), Zusatzbatterie (+8, 3),
+  Geräuschtäuschkörper (+3, 2), Zusätzliche Torpedos (+3, 1), Radararmer Schnorchel (ohne Radar-/IR-Aufschlag, 2),
+  Entmagnetisierungsanlage (2), Schleppantenne (Sonar +2 Hex, 2).
+- **Missionen**: Durchbruch, Lauschposten, Minenlücke, Geleitzug abfangen; auf offener See Sperrlinie, Treffpunkt,
+  Abschütteln. Geleit ist ausgeschlossen. Kette, Wertung und Nachbesprechung gelten unverändert. **Schwelle +1** gegen
+  das U-Boot (Sim).
+
+### 15.8 Offene See (Schauplatz „Grauwasser“)
+
+- **Maßstab**: ein Zug sind **einige Stunden**, ein Hex viele Seemeilen. Fast kein Land: **Deckung statt Land**.
+- **Regenschauer** (3, Radius 1) ziehen je Zug 1 Hex (am Rand kommen sie auf der anderen Seite wieder): im Schauer Radar
+  −1, Sicht −2, IR −1, eigene Sichtweite −1.
+- **Schifffahrtsweg** (2 Reihen) mit 4 **Frachtern**, die je Zug 1 Hex ost- bzw. westwärts fahren. Im Umkreis von 1 Hex
+  (Frachterschatten) Radar −1, Sicht −1, Akustik −1. Frachter sind für den Gegner **Ziele wie das Schiff**: würfelt ein
+  Sensor gegen einen Frachter erfolgreich, wird er in 50 % der Fälle als Handelsschiff erkannt, sonst als Kontakt gemeldet
+  – die Kette folgt dann dem falschen Ort, Schüsse gehen daneben.
+- **Schallbereiche** (3, Radius 2): gut tragend Akustik +1, schlecht tragend −1. Sprungschicht wie 15.7.
+- Alles davon kennt der Spieler (Wetterkarte, `state.cover`).
+- **Gegnerkatalog** (neue Gegner sind Varianten mit altem Anzeigetyp): **Aufklärungssatellit** mit bekanntem Überflugplan
+  (3 Überflüge; Streifen = mittlere Spalte ±1 über alle Reihen; Radar/Optik; steht im Lagebrief); **Seefernaufklärer** mit
+  großem Radius (Radar/Sicht 6, 6 Hex je Zug); **Verband** aus **Zerstörer** (Radar 6, Sicht 4, Bugsonar 4; Flugkörper
+  6 Hex, Salve 4, 3 Salven; gegen das getauchte U-Boot Torpedo 3 Hex, gegen Aufgetaucht Flugkörper – Sim) und seinem **Bordhubschrauber**; **U-Boot-Streife**;
+  **Funkpeilung** auf große Entfernung (20 Hex, Entfernung zählt ¼, **nur bei freier Abstrahlung**; ab Abstrahlung 5 mit
+  Ort); **Handelsschiffe** als unzuverlässige Melder (Sicht 3, Fehlmeldungen wie der Fischer); Horchkette in der Sperrlinie.
+
+| Schwierigkeit | gegen Schiffe | gegen das U-Boot |
+|---|---|---|
+| Leicht | Satellit, Aufklärer, Funkpeilung, Handel (+ Zerstörer oder Handel) | Satellit, Aufklärer, Zerstörer (+ Handel oder U-Boot) |
+| Normal | dazu Zerstörer (+ U-Boot, Aufklärer oder Handel) | dazu U-Boot (+ Aufklärer, Handel oder Horchkette) |
+| Schwer | 2 Satelliten, Zerstörer, U-Boot (+ Aufklärer, Zerstörer oder U-Boot) | 2 Aufklärer, 2 U-Boote (+ Zerstörer oder Horchkette) |
+
+  Sperrlinie fügt Horchkette und ein (Normal/Schwer zwei) U-Boot(e) hinzu.
+
+### 15.9 Spielersicht für die Oberfläche
+
+- `Message.event` (optional): dasselbe wie der Meldungstext strukturiert – `art` (peilung, verfolgung, feuerleitung,
+  funkspruch, anflug, torpedo, mine, wetter, sichtung, sonar, aktivsonar, eigener_schuss, auftrag, kette), `zug`, und
+  wo bekannt `quelle`, `peilung` (wie gemeldet, mit Peilfehler), `hex`, `entfernung`, `kette`, `ok`. Nur Spielerwissen.
+- `AttackRecord.detail` (optional): Anzahl, Warnzeit, je Flugkörper Fla/Täuschkörper/Nahbereich/Treffer (null = Stufe
+  nicht eingesetzt), Torpedo-Abwehrchance, Fehlziel, Treffer, Schaden, Ziel.
+- Meldungstexte der Stufe 2 bleiben unverändert.

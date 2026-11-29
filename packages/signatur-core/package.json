@@ -9,6 +9,7 @@
   "scripts": {
     "test": "node --test \"test/**/*.test.ts\"",
     "sim": "node sim/simulate.ts",
+    "sim3": "node sim/simulate3.ts --diff alle --feldzug 100",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "devDependencies": {

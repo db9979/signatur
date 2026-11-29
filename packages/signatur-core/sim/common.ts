@@ -49,8 +49,15 @@ export function goalDist(s: GameState): Map<string, number> {
   return distField(s, goalsOf(s));
 }
 
+/** Restzüge für die aktuelle Etappe: beim Lauschposten gehen Lauschen und Rückweg ab. */
 export function turnsLeft(s: GameState, R: Rules): number {
-  return turnsOf(s, R) - s.turn + 1;
+  const left = turnsOf(s, R) - s.turn + 1;
+  const o = s.objective;
+  if (o?.mission === "lauschposten" && o.phase !== "zurueck" && o.target) {
+    const back = distField(s, objectiveHexes({ ...s, objective: { ...o, phase: "zurueck" } })).get(key(o.target)) ?? 0;
+    return Math.max(1, left - (o.quietNeed - o.quiet) - Math.ceil(back / 2));
+  }
+  return left;
 }
 
 /** Sonderfälle der Mission: liefert fertige Befehle oder null (dann normal fahren). */
