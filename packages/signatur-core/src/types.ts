@@ -4,7 +4,34 @@ import type { Hex } from "./hex.ts";
 
 export type Terrain = "land" | "tief" | "flach" | "eng";
 export type Difficulty = "leicht" | "normal" | "schwer";
-export type ShipClass = "korvette" | "fregatte";
+export type ShipClass = "korvette" | "fregatte" | "uboot";
+/** Missionen (Abschnitt 15.2). Fehlt das Feld im Spielstand, gilt „durchbruch“. */
+export type MissionKey =
+  | "durchbruch"
+  | "lauschposten"
+  | "geleit"
+  | "minenluecke"
+  | "abfangen"
+  | "sperrlinie" // Offene See
+  | "treffpunkt" // Offene See
+  | "abschuetteln"; // Offene See
+/** Schauplätze (Abschnitt 15.3). Fehlt das Feld, gilt „sund“. */
+export type TheaterKey = "sund" | "fjord" | "inselkette" | "kueste" | "offen";
+/** Tiefe des eigenen U-Boots (Abschnitt 15.7). */
+export type Depth = "aufgetaucht" | "sehrohr" | "tief";
+/** Neue Gegner ohne eigenen ThreatType (Anzeige über `type`, Regeln über `variant`): U-Jagd-Hubschrauber (type
+ *  „aufklaerer“), U-Jagd-Fregatte (type „schnellboot“), Horchkette (type „peilstation“), Geleitzug (type „schnellboot“). */
+export type ThreatVariant =
+  | "ujagdheli"
+  | "ujagdfregatte"
+  | "horchkette"
+  | "geleitzug"
+  | "satellit" // type „aufklaerer“, fester Überflugplan
+  | "zerstoerer" // type „schnellboot“, gegnerischer Verband
+  | "funkpeil" // type „peilstation“, Funkpeilung auf große Entfernung
+  | "handel"; // type „fischer“, Handelsschiff als unzuverlässiger Melder
+/** Einheit nach Regeln: Variante, sonst Typ. */
+export type UnitKey = ThreatType | ThreatVariant;
 export type Speed = "schleich" | "marsch" | "aeusserste";
 export type Emission = "frei" | "begrenzt" | "still";
 export type SigKey = "radar" | "ir" | "akustik" | "magnetik" | "sicht" | "abstrahlung";
@@ -28,8 +55,17 @@ export type EquipKey =
   | "stoer"
   | "schleppsonar"
   | "schlepptk"
-  | "heli";
-export type Status = "laufend" | "durchbruch" | "versenkt" | "zeit";
+  | "heli"
+  | "minensonar" // Stufe 3: Minenmeidesonar (Schiffe)
+  // Stufe 3: Ausrüstung des U-Boots (eigene Liste, UBOOT_EQUIP_KEYS)
+  | "ubAnechoic"
+  | "ubBatterie"
+  | "ubGtk"
+  | "ubTorpedo"
+  | "ubSchnorchel"
+  | "ubAntenne";
+/** „durchbruch“ = Auftrag erfüllt (jede Mission); „verloren“ = Versorger gesunken (Geleit). */
+export type Status = "laufend" | "durchbruch" | "versenkt" | "zeit" | "verloren";
 export type Aspect = "bug" | "schraeg" | "breit";
 
 export interface GameMap {
@@ -37,6 +73,8 @@ export interface GameMap {
   rows: number;
   cells: Terrain[]; // zeilenweise, Index r * cols + c
   start: Hex;
+  theater?: TheaterKey; // Stufe 3
+  name?: string; // erfundener Ortsname
 }
 
 export interface Threat {
@@ -50,7 +88,24 @@ export interface Threat {
   hexes?: Hex[]; // Minenfeld: alle verminten Felder
   dir: number; // Aufklärer: Flugrichtung Ost (+1) / West (−1)
   row: number; // Aufklärer: Streifenreihe
+  variant?: ThreatVariant; // Stufe 3: neue Gegner
+  activeSonar?: boolean; // Fregatte/Hubschrauber: sendet in diesem Zug (verrät sich)
+  goal?: Hex; // Geleitzug: Ziel am anderen Rand
+  sensorsOff?: boolean; // Gegner-Befehl: Sensoren (und eigene Abstrahlung) aus
+  passes?: { turn: number; col: number }[]; // Satellit: Überflüge (Zug, mittlere Spalte) – dem Spieler bekannt
+  homeId?: string; // Bordhubschrauber: gehört zu diesem Schiff
+  holdFire?: boolean; // Gegner-Befehl: Feuer verboten
+  justArrived?: boolean; // intern: Flugzeug erscheint in diesem Zug (bewegt sich noch nicht)
 }
+
+/** Offene See (15.8): ziehende Regenschauer, Handelsschiffe, Schallbereiche. Dem Spieler bekannt (Wetterkarte). */
+export interface Cover {
+  fronts: { center: Hex; radius: number; dc: number; dr: number }[]; // Regenschauer, ziehen je Zug um (dc, dr)
+  freighters: { id: string; pos: Hex; dc: number }[]; // Handelsverkehr auf dem Schifffahrtsweg, zieht ost/west
+  lane: number[]; // Reihen des Schifffahrtswegs
+  sound: { center: Hex; radius: number; mod: number }[]; // Schallbereiche: +1 gut tragend, −1 schlecht tragend
+}
+
 
 export interface Side {
   id: string;
@@ -59,6 +114,7 @@ export interface Side {
   report: { pos: Hex; turn: number } | null;
   track: Hex | null;
   assigned: string | null;
+  fixes?: { pos: Hex; turn: number }[]; // Stufe 3: letzte Ortungen dieser Seite (gegnerisches Wissen, höchstens 4)
 }
 
 export interface Orders {
@@ -73,6 +129,10 @@ export interface Orders {
   jam: boolean; // Störsender (Ausrüstung)
   heli: boolean; // Bordhubschrauber starten (Ausrüstung, 1× je Fahrt)
   gunTarget: string | null; // Bordgeschütz auf eine eigene Sichtung (Mark-ID)
+  // Stufe 3, nur U-Boot (optional, Schiffe lassen sie weg):
+  depth?: Depth; // Zieltiefe dieses Zugs (fehlt: bleibt)
+  snorkel?: boolean; // Schnorcheln (Sehrohrtiefe, 1 KP)
+  torpedoTarget?: string | null; // eigener Torpedo auf eine eigene Ortung (Mark-ID)
 }
 
 /** Umwelt eines Zugs (Vorlage Abschnitt 4). */
@@ -108,6 +168,40 @@ export interface ShipState {
   track: Hex[];
   equipment: EquipKey[];
   heliUsed: boolean;
+  // Stufe 3, nur U-Boot:
+  depth?: Depth;
+  battery?: number;
+  batteryMax?: number;
+  torpedoes?: number;
+  noiseDecoys?: number; // Geräuschtäuschkörper
+}
+
+/** Stufe 3, Mission Geleit: der Versorger. */
+export interface EscortState {
+  pos: Hex;
+  heading: number;
+  hull: number;
+  hullMax: number;
+  fire: boolean;
+  hits: number;
+  trail: number; // Index in ship.track, bis zu dem der Versorger gefolgt ist
+  arrived: boolean;
+}
+
+/** Stufe 3: Missionsfortschritt. */
+export interface Objective {
+  mission: MissionKey;
+  target: Hex | null; // Lauschposten: Zielfeld
+  quiet: number; // Lauschposten: gezählte stille Züge
+  quietNeed: number;
+  phase: "hin" | "lauschen" | "zurueck" | "fertig";
+  gap: Hex | null; // Minenlücke: unverminte Durchfahrt (wahr, erst in der Nachbesprechung zeigen)
+  gapHint: Hex | null; // Minenlücke: was der Lagebrief nennt
+  convoyHit: boolean; // Geleitzug abfangen
+  meetTurn: number | null; // Treffpunkt: ab diesem Zug wartet der Versorger (Fenster meetWindow Züge)
+  met: boolean; // Treffpunkt: Versorgung ohne Entdeckung gelungen
+  zeroTurns: number; // Abschütteln: Züge in Folge mit Kette 0 überall
+  shipArrived: boolean; // Geleit: Schiff schon am Ziel
 }
 
 export type Sigs = Record<SigKey, number>;
@@ -129,6 +223,10 @@ export interface ContactRecord {
   reported?: Hex; // Ort, den der Sensor meldet (Fischer: 30 % Fehlmeldung)
   falseReport?: boolean;
   jammed?: boolean; // durch Störsender unterdrückt
+  target?: "schiff" | "versorger" | "frachter"; // Stufe 3: was gesehen wurde (Geleit; Frachter = Fehlkontakt)
+  variant?: ThreatVariant;
+  at?: Hex; // Stufe 3: wahrer Ort des Gesehenen
+  channel?: string; // Stufe 3: Sensorkanal („Tauchsonar“, „Aktivsonar“, „MAD“ …)
 }
 
 export interface MineRecord {
@@ -154,6 +252,7 @@ export interface AttackRecord {
   turn: number;
   by: string;
   kind: "flugkoerper" | "torpedo" | "mine" | "geschuetz";
+  target?: "schiff" | "versorger" | string; // Stufe 3: Ziel (Versorger oder beim eigenen Torpedo die Bedrohungs-ID)
   count: number;
   hits: number;
   lines: string[];
@@ -174,6 +273,19 @@ export interface TurnRecord {
   views: Record<string, SideView>;
   threatPos: Record<string, Hex>; // Orte aller Bedrohungen nach der gegnerischen Bewegung
   alive: Record<string, boolean>;
+  // Stufe 3 (optional):
+  sightings?: string[]; // eigene Aufklärung: Bedrohungs-IDs
+  depth?: Depth; // U-Boot: Tiefe in diesem Zug
+  battery?: number; // U-Boot: Batterie nach dem Zug
+  escort?: { pos: Hex; hull: number } | null; // Geleit
+  enemy?: EnemyOrdersRecord; // was die Gegenseite befohlen hat
+}
+
+/** Kurzfassung der Gegnerbefehle für die Nachbesprechung. */
+export interface EnemyOrdersRecord {
+  activeSonar: string[];
+  holdFire: string[];
+  sensorsOff: string[];
 }
 
 export type MsgLevel = "info" | "vorsicht" | "gefahr";
@@ -189,9 +301,10 @@ export interface Mark {
   kind: ThreatType;
   label: string;
   pos: Hex;
-  source: "lagebrief" | "radar" | "sicht" | "sonar" | "heli" | "mine";
+  source: "lagebrief" | "radar" | "sicht" | "sonar" | "heli" | "mine" | "ziel"; // „ziel“: Missionsziel
   turn: number;
   threatId?: string; // nur bei eigenen Sichtungen (Ziel für das Bordgeschütz)
+  variant?: ThreatVariant; // Stufe 3: neue Gegner (Beschriftung über markLabel)
 }
 
 export interface BearingLine {
@@ -223,4 +336,13 @@ export interface GameState {
   brief: string[];
   briefErrors: BriefError[]; // erst in der Nachbesprechung zeigen
   equipped: boolean; // Ausrüstung gewählt (vor dem Auslaufen)
+  // Stufe 3 (optional; fehlen bei alten Spielständen):
+  mission?: MissionKey;
+  theater?: TheaterKey;
+  turns?: number; // Zuganzahl dieser Fahrt (fehlt: RULES.turns)
+  objective?: Objective;
+  escort?: EscortState | null;
+  layer?: boolean; // Sprungschicht vorhanden (U-Boot)
+  daily?: string; // Tagesfahrt: Datum JJJJ-MM-TT
+  cover?: Cover | null; // Offene See
 }

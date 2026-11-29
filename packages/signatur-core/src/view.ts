@@ -13,6 +13,7 @@ import { THREAT_NAMES } from "./threats.ts";
 import { envOf, radarRangeBonus } from "./env.ts";
 import { hasEquip } from "./equipment.ts";
 import { sensorRange } from "./detection.ts";
+import { isSurfaceShip, markLabel, threatName } from "./units.ts";
 
 export interface Intel {
   bearings: BearingLine[];
@@ -41,11 +42,20 @@ export function gatherIntel(
     out.messages.push({ turn, level, text: text(fmtBearing(b)) });
   };
   const env = envOf(s);
+  const sub = s.ship.cls === "uboot";
+  const depth = s.ship.depth;
+  const mast = !sub || depth !== "tief"; // ESM und Sehrohr brauchen einen Mast über Wasser
   for (const t of s.threats) {
-    if (!t.alive) continue;
+    if (!t.alive || t.sensorsOff) continue;
     const side = s.sides.find((x) => x.id === t.side);
     const d = dist(pos, t.pos);
     const esmRange = sensorRange(t.type, env, R) + R.esm.rangeBonus;
+    if (!mast) continue;
+    if ((t.variant === "zerstoerer" || t.variant === "ujagdfregatte") && d <= esmRange + 1 && hasLos(s.map, t.pos, pos)) {
+      add(t, threatName(t), "vorsicht", (b) => `ESM: Radar eines Kriegsschiffs (${threatName(t)}) auf ${b}.`);
+    }
+    if (t.variant === "ujagdheli" && t.active && d <= esmRange) add(t, "Heli", "vorsicht", (b) => `ESM: Hubschrauberradar auf ${b}.`);
+    if (t.variant) continue;
     if (t.type === "kuestenradar" && d <= esmRange && hasLos(s.map, t.pos, pos)) {
       const tracking = !!side && side.chain >= 2 && contacts.some((c) => c.threatId === t.id && c.hit);
       if (tracking) add(t, "Radar", "gefahr", (b) => `GEFAHR: Radar auf ${b} schaltet auf Verfolgung.`);
@@ -69,24 +79,48 @@ export function gatherIntel(
   // Eigene Sensoren: Radar (nach Abstrahlung, Überreichweite) und Ausguck sehen Flugzeug, Schnellboot und Fischer.
   const lastOrders = s.log[s.log.length - 1]?.orders;
   const ownRadarBase = lastOrders ? R.emission[lastOrders.emission].ownRadar : 0;
-  const ownRadar = ownRadarBase > 0 ? ownRadarBase + radarRangeBonus(env, R) : 0;
-  const sight = R.ownSight + (s.night ? R.night.ownSight : 0) + (s.weather === "dunst" ? -1 : 0);
+  const surfaced = !sub || depth === "aufgetaucht";
+  const ownRadar = ownRadarBase > 0 && surfaced ? ownRadarBase + radarRangeBonus(env, R) : 0;
+  const rain = s.cover?.fronts.some((f) => dist(f.center, pos) <= f.radius) ? R.open.rain.ownSight : 0;
+  const baseSight = !sub || depth === "aufgetaucht" ? R.ownSight : depth === "sehrohr" ? R.sub.periscope : -9;
+  const sight = baseSight + (s.night ? R.night.ownSight : 0) + (s.weather === "dunst" ? -1 : 0) + rain;
   const NAMES: Partial<Record<Threat["type"], string>> = { aufklaerer: "Flugzeug", schnellboot: "Schnellboot", fischer: "Fischerboot" };
   const LABELS: Partial<Record<Threat["type"], string>> = { aufklaerer: "Flieger", schnellboot: "S-Boot", fischer: "Fischer" };
   for (const t of s.threats) {
-    const name = NAMES[t.type];
-    if (!name || !t.active || !t.alive) continue;
+    const name = t.variant ? threatName(t) : NAMES[t.type];
+    if (!name || !t.active || !t.alive || t.variant === "satellit") continue;
     const d = dist(pos, t.pos);
     const surface = t.type !== "aufklaerer";
     const byRadar = d <= ownRadar && (!surface || hasLos(s.map, pos, t.pos));
     const bySight = d <= sight && (!surface || hasLos(s.map, pos, t.pos));
     if (!byRadar && !bySight) continue;
-    out.marks.push({ id: `sicht-${t.id}-${turn}`, kind: t.type, label: LABELS[t.type] ?? name, pos: t.pos, source: byRadar ? "radar" : "sicht", turn, threatId: t.id });
+    out.marks.push({
+      id: `sicht-${t.id}-${turn}`,
+      kind: t.type,
+      label: t.variant ? markLabel(t).replace("?", "") : (LABELS[t.type] ?? name),
+      pos: t.pos,
+      source: byRadar ? "radar" : "sicht",
+      turn,
+      threatId: t.id,
+      ...(t.variant ? { variant: t.variant } : {}),
+    });
     out.messages.push({
       turn,
       level: "vorsicht",
-      text: `${byRadar ? "Eigenes Radar" : "Ausguck"}: ${name} auf ${fmtBearing(bearing(pos, t.pos))}, ${d} Hex.${surface && d <= R.gun.range ? " In Reichweite des Bordgeschützes." : ""}`,
+      text: `${byRadar ? "Eigenes Radar" : sub && depth === "sehrohr" ? "Sehrohr" : "Ausguck"}: ${name} auf ${fmtBearing(bearing(pos, t.pos))}, ${d} Hex.${surface && d <= R.gun.range && !sub ? " In Reichweite des Bordgeschützes." : ""}`,
     });
+  }
+  if (sub) subSonar(s, lastOrders?.speed === "aeusserste", out, R);
+  // Minenmeidesonar: Minen in Nachbarfeldern bei Schleich- oder Marschfahrt
+  if (hasEquip(s.ship, "minensonar") && lastOrders && lastOrders.speed !== "aeusserste") {
+    for (const t of s.threats) {
+      if (t.type !== "minenfeld") continue;
+      for (const h of t.hexes ?? []) {
+        if (dist(h, pos) > 1 || s.marks.some((m) => m.source === "mine" && m.pos.c === h.c && m.pos.r === h.r)) continue;
+        out.marks.push({ id: `minensonar-${h.c}-${h.r}`, kind: "minenfeld", label: "Minen!", pos: h, source: "mine", turn });
+        out.messages.push({ turn, level: "gefahr", text: `Minenmeidesonar: Mine auf Feld ${h.c},${h.r}.` });
+      }
+    }
   }
   // Schleppsonar: hört U-Boote bei Schleichfahrt.
   if (lastOrders?.speed === "schleich" && hasEquip(s.ship, "schleppsonar")) {
@@ -99,6 +133,27 @@ export function gatherIntel(
     }
   }
   return out;
+}
+
+/** Sonar des eigenen U-Boots: hört Überwasserschiffe, aktives Sonar weit; bei Äußerster Fahrt taub. */
+function subSonar(s: GameState, deaf: boolean, out: Intel, R: Rules): void {
+  const pos = s.ship.pos;
+  const turn = s.turn;
+  const range = (s.ship.depth === "aufgetaucht" ? R.sub.sonar.surfaced : R.sub.sonar.range) + (hasEquip(s.ship, "ubAntenne") ? R.sub.sonar.antenne : 0);
+  for (const t of s.threats) {
+    if (!t.alive) continue;
+    const d = dist(pos, t.pos);
+    if (t.activeSonar && d <= R.activeSonar.heardAt) {
+      out.bearings.push({ turn, from: pos, bearing: bearing(pos, t.pos), label: "Aktivsonar" });
+      out.marks.push({ id: `sonar-${t.id}-${turn}`, kind: t.type, label: markLabel(t).replace("?", ""), pos: t.pos, source: "sonar", turn, threatId: t.id, ...(t.variant ? { variant: t.variant } : {}) });
+      out.messages.push({ turn, level: "gefahr", text: `GEFAHR: Aktivsonar auf ${fmtBearing(bearing(pos, t.pos))}, ${d} Hex – ${threatName(t)} sucht dich.` });
+      continue;
+    }
+    if (deaf || !isSurfaceShip(t) || d > range || !hasLos(s.map, pos, t.pos)) continue;
+    if (out.marks.some((m) => m.threatId === t.id && m.turn === turn)) continue;
+    out.marks.push({ id: `sonar-${t.id}-${turn}`, kind: t.type, label: markLabel(t).replace("?", ""), pos: t.pos, source: "sonar", turn, threatId: t.id, ...(t.variant ? { variant: t.variant } : {}) });
+    out.messages.push({ turn, level: "vorsicht", text: `Sonar: ${threatName(t)} auf ${fmtBearing(bearing(pos, t.pos))}, ${d} Hex.${d <= R.sub.torpedo.range ? " In Torpedoreichweite." : ""}` });
+  }
 }
 
 export interface Forecast {
@@ -114,7 +169,7 @@ export function forecast(s: GameState, o: Orders, threshold: number, R: Rules): 
   const heading = o.path.length ? bearing(s.ship.pos, at) : s.ship.heading;
   const out: Forecast[] = [];
   for (const m of s.marks) {
-    if (m.kind === "batterie" || m.kind === "minenfeld" || (m.source !== "lagebrief" && m.turn !== s.turn - 1)) continue;
+    if (m.kind === "batterie" || m.kind === "minenfeld" || m.source === "ziel" || m.variant || (m.source !== "lagebrief" && m.turn !== s.turn - 1)) continue;
     const sensor = R.sensors[m.kind];
     const fake: Threat = { id: m.id, type: m.kind, side: "", pos: m.pos, alive: true, ammo: 0, active: true, dir: 1, row: m.pos.r };
     const d = dist(m.pos, at);

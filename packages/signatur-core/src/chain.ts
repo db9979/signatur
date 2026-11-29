@@ -3,21 +3,33 @@
 import type { Hex } from "./hex.ts";
 import { angleDiff, bearing, dist } from "./hex.ts";
 import type { Rules } from "./rules.ts";
-import type { ContactRecord, Side, Threat } from "./types.ts";
+import type { ContactRecord, Depth, Side, Threat } from "./types.ts";
+import { unitKey, unitPositional, weaponOf } from "./units.ts";
+
+/** Ziel der Kette: Schiff oder eigenes U-Boot (mit Tiefe); bestimmt, welche Schützen wirken können. */
+export interface ChainCtx {
+  sub: boolean;
+  depth?: Depth;
+}
 
 export const CHAIN_NAMES = ["unbekannt", "Erfassen", "Verfolgen", "Melden", "Zuweisen", "Wirkung"] as const;
 
 /** Schützen dieser Seite, die noch Munition haben. */
-export function shooters(side: Side, threats: Threat[]): Threat[] {
-  return threats.filter(
-    (t) => t.side === side.id && t.alive && t.ammo > 0 && (t.type === "batterie" || t.type === "uboot" || t.type === "schnellboot"),
-  );
+export function shooters(side: Side, threats: Threat[], R?: Rules, ctx: ChainCtx = { sub: false }): Threat[] {
+  return threats.filter((t) => {
+    if (t.side !== side.id || !t.alive || t.ammo <= 0 || t.holdFire) return false;
+    if (!R) return t.type === "batterie" || t.type === "uboot" || t.type === "schnellboot";
+    return !!weaponOf(t, ctx.sub, ctx.depth, R);
+  });
 }
 
-export function weaponRange(t: Threat, R: Rules): number {
-  if (t.type === "batterie") return R.battery.range;
-  if (t.type === "schnellboot") return R.fastBoat.range;
-  return R.uboot.torpedoRange;
+export function weaponRange(t: Threat, R: Rules, ctx: ChainCtx = { sub: false }): number {
+  if (!t.variant && !ctx.sub) {
+    if (t.type === "batterie") return R.battery.range;
+    if (t.type === "schnellboot") return R.fastBoat.range;
+    if (t.type === "uboot") return R.uboot.torpedoRange;
+  }
+  return weaponOf(t, ctx.sub, ctx.depth, R)?.range ?? 0;
 }
 
 /** Ort, den die Seite aus den Kontakten dieses Zugs ableitet: eigene Ortung schlägt Fischermeldung (die kann falsch sein). */
@@ -25,14 +37,13 @@ export function contactFix(hits: ContactRecord[], shipPos: Hex, R: Rules): Hex |
   const pos = hits.filter((c) => isPositional(c, R));
   if (!pos.length) return null;
   const own = pos.find((c) => !c.reported);
-  if (own) return shipPos;
+  if (own) return own.at ?? shipPos;
   return (pos[0] as ContactRecord).reported ?? shipPos;
 }
 
 /** Liefert der Kontakt einen Ort? Peilstationen nur bei starker Abstrahlung (ab fixFrom). */
 export function isPositional(c: ContactRecord, R: Rules): boolean {
-  const s = R.sensors[c.type];
-  return s.positional || c.value >= s.fixFrom;
+  return unitPositional(unitKey(c), c.value, R);
 }
 
 export interface ChainResult {
@@ -73,6 +84,7 @@ export function advanceChain(
   shipPos: Hex,
   turn: number,
   R: Rules,
+  ctx: ChainCtx = { sub: false },
 ): ChainResult {
   const from = side.chain;
   const events: string[] = [];
@@ -82,6 +94,7 @@ export function advanceChain(
   let launch: Threat | null = null;
   if (posHits.length) {
     side.track = fix;
+    side.fixes = [...(side.fixes ?? []), { pos: fix, turn }].slice(-4);
     if (side.chain >= 3) side.report = { pos: fix, turn };
   }
   const reportFresh = !!side.report && turn - side.report.turn <= R.chain.reportMaxAge;
@@ -99,7 +112,7 @@ export function advanceChain(
     return { from, to: side.chain, launch, where: null, events };
   }
   const where = posHits.length || !side.report ? fix : side.report.pos;
-  const guns = shooters(side, threats);
+  const guns = shooters(side, threats, R, ctx);
   const located = posHits.length > 0 || carried;
   // Schrittbudget: mehrere Sensoren im selben Zug treiben die Kette schneller voran.
   let budget = Math.max(1, Math.min(hits.length, R.chain.maxSensorSteps));
@@ -130,7 +143,7 @@ export function advanceChain(
     } else if (side.chain === 3) {
       const fresh = side.report && turn - side.report.turn <= R.chain.reportMaxAge;
       const inRange = guns
-        .filter((g) => dist(g.pos, where) <= weaponRange(g, R))
+        .filter((g) => dist(g.pos, where) <= weaponRange(g, R, ctx))
         .sort((a, b) => dist(a.pos, where) - dist(b.pos, where));
       if (!fresh || !inRange[0]) break;
       side.chain = 4;
@@ -139,7 +152,7 @@ export function advanceChain(
     } else if (side.chain === 4) {
       // Abschuss erst im Zug nach dem Zuweisen, wenn die Spur noch steht.
       if (from !== 4) break;
-      const g = guns.find((x) => x.id === side.assigned && dist(x.pos, where) <= weaponRange(x, R));
+      const g = guns.find((x) => x.id === side.assigned && dist(x.pos, where) <= weaponRange(x, R, ctx));
       if (g) {
         launch = g;
         side.chain = 5;

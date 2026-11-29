@@ -3,6 +3,7 @@ import type { Hex } from "./hex.ts";
 import { angleDiff, bearing } from "./hex.ts";
 import type { Rules } from "./rules.ts";
 import type { Aspect, Env, Orders, ShipClass, ShipState, SigKey, Sigs, Speed } from "./types.ts";
+import { subSignatureParts } from "./sub.ts";
 
 export const SIG_KEYS: SigKey[] = ["radar", "ir", "akustik", "magnetik", "sicht", "abstrahlung"];
 
@@ -41,6 +42,9 @@ export function newShip(cls: ShipClass, start: Hex, R: Rules): ShipState {
     track: [start],
     equipment: [],
     heliUsed: false,
+    ...(cls === "uboot"
+      ? { depth: "sehrohr" as const, battery: R.sub.battery, batteryMax: R.sub.battery, torpedoes: R.sub.torpedoes, noiseDecoys: R.sub.noiseDecoys }
+      : {}),
   };
 }
 
@@ -50,6 +54,7 @@ export function clampSig(v: number, R: Rules): number {
 
 /** Signaturen ohne Lage (die hängt vom Sensor ab): Klasse, Ausrüstung, Haltung, Feuer, Umwelt. */
 export function signatureParts(ship: ShipState, o: Orders, env: Env, R: Rules): Record<SigKey, SigPart> {
+  if (ship.cls === "uboot") return subSignatureParts(ship, o, env, R);
   const c = R.classes[ship.cls];
   const sm = R.speedMods[o.speed];
   const eq = R.equipment;
@@ -167,7 +172,9 @@ export function kpCost(o: Orders, R: Rules): number {
     (o.fightFire ? R.fire.fightKp : 0) +
     (o.jam ? R.equipment.jam.kp : 0) +
     (o.heli ? R.equipment.heli.kp : 0) +
-    (o.gunTarget ? R.gun.kp : 0)
+    (o.gunTarget ? R.gun.kp : 0) +
+    (o.snorkel ? R.sub.snorkel.kp : 0) +
+    (o.torpedoTarget ? R.sub.torpedo.kp : 0)
   );
 }
 
