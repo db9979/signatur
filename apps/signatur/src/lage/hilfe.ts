@@ -1,0 +1,171 @@
+// Warnungen mit „Was hilft jetzt?“: je Warnung passende Gegenmittel, die der Spieler mit einem Knopf vorwählt.
+// Grundlage ist nur das Spielerwissen (wissen.ts), die eigenen Befehle und die eigenen Sichtungen.
+import type { GameState, Hex, Orders } from "../core.ts";
+import { RULES, allowedSpeeds, angleDiff, bearing, envOf, fmtBearing, gunTargets, hasEquip, kpCost } from "../core.ts";
+import type { SideKnowledge, WarnLevel } from "./wissen.ts";
+
+export type Highlight = "haken" | "kurs60";
+
+export interface Help {
+  id: string;
+  label: string;
+  why: string;
+  patch?: Partial<Orders>;
+  highlight?: Highlight;
+  disabled?: string; // Grund, warum es gerade nicht geht
+  active?: boolean; // schon eingestellt
+}
+
+export interface Warning {
+  id: string;
+  level: WarnLevel;
+  title: string;
+  text: string;
+  helps: Help[];
+}
+
+function patchActive(o: Orders, p: Partial<Orders>): boolean {
+  return Object.entries(p).every(([k, v]) => (o as unknown as Record<string, unknown>)[k] === v);
+}
+
+/** Gegenmittel prüfen: Kommandopunkte, Ausrüstung, erlaubte Fahrt. */
+function finish(s: GameState, o: Orders, helps: Help[]): Help[] {
+  const kpMax = RULES.classes[s.ship.cls].kp;
+  const speeds = allowedSpeeds(s.ship, RULES, envOf(s));
+  return helps.map((h) => {
+    if (!h.patch) return h;
+    const next = { ...o, ...h.patch };
+    const active = patchActive(o, h.patch);
+    let disabled: string | undefined;
+    if (!active && kpCost(next, RULES) > kpMax) disabled = "zu wenig Kommandopunkte";
+    if (h.patch.speed && !speeds.includes(h.patch.speed)) disabled = "Fahrstufe gerade nicht möglich";
+    return { ...h, active, disabled };
+  });
+}
+
+export function warnings(s: GameState, known: SideKnowledge[], o: Orders): Warning[] {
+  const out: Warning[] = [];
+  const coast = known.find((k) => k.side === "kueste");
+  const sub = known.find((k) => k.side === "uboot");
+  const jam = hasEquip(s.ship, "stoer");
+  if (coast && coast.stage > 0) {
+    const b = coast.bearing;
+    const bTxt = b === null ? "" : ` auf ${fmtBearing(b)}`;
+    const vague = coast.sure ? "" : " (vermutet – keine neue Meldung)";
+    const bow: Help[] = b === null ? [] : [{ id: "bug", label: `Bug zur Peilung ${fmtBearing(b)}`, why: `Radar ${RULES.aspect.bug} gegenüber diesem Sensor`, patch: { refBearing: b } }];
+    const jamHelp: Help[] = jam ? [{ id: "stoeren", label: "Stören", why: "Kette −1 gegen Radar, dafür Abstrahlung 6", patch: { jam: true } }] : [];
+    if (coast.stage >= 4) {
+      out.push({
+        id: "kueste-feuer",
+        level: coast.stage >= 5 ? "anflug" : "gefahr",
+        title: coast.stage >= 5 ? `Anflug${bTxt}!` : `Feuerlösung${bTxt}!`,
+        text:
+          (coast.stage >= 5 ? "Die Feuerlösung bleibt stehen – der nächste Abschuss kommt, wenn du sie nicht brichst." : "Eine Waffe zielt auf dich. Abschuss im nächsten Zug.") +
+          vague,
+        helps: finish(s, o, [
+          { id: "still-kurs", label: "Still + Kurswechsel ≥ 60°", why: "bricht die Feuerlösung (Warnzeit wird aber kurz)", patch: { emission: "still" }, highlight: "kurs60" },
+          ...bow.map((h) => ({ ...h, why: "kleinere Radarsignatur: Täuschkörper wirken besser" })),
+          { id: "ir", label: "IR-Unterdrückung", why: "IR −1 gegen Infrarot-Suchköpfe", patch: { irSuppression: true } },
+        ]),
+      });
+    } else if (coast.stage === 3) {
+      const guns = gunTargets(s, RULES);
+      out.push({
+        id: "kueste-meldung",
+        level: "gefahr",
+        title: "Du wurdest gemeldet",
+        text: `Eine Meldung mit deinem Ort ist an einen Schützen gegangen.${vague}`,
+        helps: finish(s, o, [
+          { id: "haken", label: "Haken schlagen", why: `≥ ${RULES.haken.minHex} Hex mit ≥ ${RULES.haken.minTurnDeg}° Kursänderung: Meldung wertlos`, highlight: "haken" },
+          ...jamHelp,
+          ...guns.map((m) => ({ id: `gun-${m.id}`, label: `${m.label} beschießen`, why: `${RULES.gun.kp} KP, verrät dich (Sicht +${RULES.gun.sicht})`, patch: { gunTarget: m.id } })),
+        ]),
+      });
+    } else if (coast.stage === 2) {
+      out.push({
+        id: "kueste-spur",
+        level: "gefahr",
+        title: `Radar${bTxt} verfolgt dich`,
+        text: `Der Gegner hält eine Spur. Noch ein Glied, dann wirst du gemeldet.${vague}`,
+        helps: finish(s, o, [
+          { id: "still", label: "Abstrahlung still", why: "Abstrahlung 1 – das Küstenradar hört dich nicht mehr", patch: { emission: "still" } },
+          ...bow,
+          { id: "schleich", label: "Schleichfahrt", why: "Radar −1, Akustik −1, IR −1", patch: { speed: "schleich" } },
+          ...jamHelp,
+        ]),
+      });
+    } else {
+      out.push({
+        id: "kueste-tastet",
+        level: "vorsicht",
+        title: `Sensor${bTxt} tastet`,
+        text: `Ein gegnerischer Sensor ist in Reichweite. Noch hat er dich vielleicht nicht.${vague}`,
+        helps: finish(s, o, [
+          ...bow,
+          o.emission === "still"
+            ? { id: "still", label: "Abstrahlung still", why: "Abstrahlung 1", patch: { emission: "still" } }
+            : { id: "begrenzt", label: "Abstrahlung begrenzt", why: "Abstrahlung 3 statt 6", patch: { emission: "begrenzt" } },
+          { id: "land", label: "Hinter Land fahren", why: "Land zwischen dir und dem Sensor schirmt ab" },
+        ]),
+      });
+    }
+  }
+  if (sub && sub.stage >= 5) {
+    out.push({
+      id: "uboot",
+      level: "anflug",
+      title: `Torpedo${sub.bearing === null ? "" : ` aus ${fmtBearing(sub.bearing)}`}`,
+      text: "Ein U-Boot hat dich gehört. Es hat noch Torpedos.",
+      helps: finish(s, o, [
+        { id: "aeusserste", label: "Äußerste Fahrt", why: `Ausweichen ${Math.round(RULES.defense.torpedoEvade * 100)} % beim nächsten Torpedo`, patch: { speed: "aeusserste" } },
+        { id: "schleich", label: "Schleichfahrt", why: "Akustik −1: schwerer zu hören", patch: { speed: "schleich" } },
+      ]),
+    });
+  }
+  if (s.ship.fire) {
+    out.push({
+      id: "feuer",
+      level: "gefahr",
+      title: "Feuer an Bord",
+      text: `Das Feuer leuchtet: IR +${RULES.fire.ir}, Sicht +${RULES.fire.sicht}.`,
+      helps: finish(s, o, [{ id: "brand", label: "Brand bekämpfen", why: `${RULES.fire.fightKp} KP`, patch: { fightFire: true } }]),
+    });
+  }
+  for (const m of gunTargets(s, RULES)) {
+    if (coast && coast.stage === 3) break; // steht schon bei „Du wurdest gemeldet“
+    out.push({
+      id: `sicht-${m.id}`,
+      level: "vorsicht",
+      title: `${m.label} in Geschützreichweite`,
+      text: "Es kann dich sehen und melden.",
+      helps: finish(s, o, [{ id: `gun-${m.id}`, label: "Bordgeschütz", why: `${RULES.gun.kp} KP, verrät dich (Sicht +${RULES.gun.sicht})`, patch: { gunTarget: m.id } }]),
+    });
+  }
+  const mines = s.marks.filter((m) => m.kind === "minenfeld" && Math.abs(m.pos.r - s.ship.pos.r) <= 3 && Math.abs(m.pos.c - s.ship.pos.c) <= 3);
+  if (mines.length) {
+    out.push({
+      id: "minen",
+      level: "vorsicht",
+      title: "Minen vermutet",
+      text: "Im Flachwasser lösen Magnetik oder Akustik Minen aus.",
+      helps: finish(s, o, [
+        ...(hasEquip(s.ship, "entmag") ? [{ id: "entmag", label: "Entmagnetisierung", why: `Magnetik ${RULES.degauss.magnetik}`, patch: { degauss: true } }] : []),
+        { id: "schleich", label: "Schleichfahrt", why: "Akustik −1", patch: { speed: "schleich" } },
+      ]),
+    });
+  }
+  return out;
+}
+
+/** Felder, die eine Kursänderung von mindestens `minDeg` (und `minHex` Hex Weg) ergeben. */
+export function highlightHexes(s: GameState, paths: Map<string, Hex[]>, h: Highlight | null): Set<string> {
+  const out = new Set<string>();
+  if (!h || s.ship.track.length < 2) return out;
+  const minDeg = h === "haken" ? RULES.haken.minTurnDeg : RULES.assignBreak.minTurnDeg;
+  const minHex = h === "haken" ? RULES.haken.minHex : 1;
+  for (const [k, p] of paths) {
+    const end = p[p.length - 1] as Hex;
+    if (p.length >= minHex && angleDiff(s.ship.heading, bearing(s.ship.pos, end)) >= minDeg) out.add(k);
+  }
+  return out;
+}

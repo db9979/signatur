@@ -1,0 +1,104 @@
+// Spielerwissen: Kette aus Meldungen, Rückmeldung, Risiko, Warnungen – ohne die wahre Lage zu lesen.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import type { GameState, Message } from "../src/core.ts";
+import { RULES, applyEquipment, defaultOrders, exitDistances, key, movePaths, newGame, resolveTurn } from "../src/core.ts";
+import { knownChains } from "../src/lage/wissen.ts";
+import { turnFeedback } from "../src/lage/rueckmeldung.ts";
+import { riskPreview, riskLevel } from "../src/lage/risiko.ts";
+import { warnings, highlightHexes } from "../src/lage/hilfe.ts";
+import { parseAttack } from "../src/lage/angriff.ts";
+
+const msg = (turn: number, text: string): Message => ({ turn, level: "info", text });
+
+test("Kette aus Meldungen: Verfolgen, dann Melden, dann ohne Meldung vermutet fallend", () => {
+  const messages = [msg(1, "ESM: Radar auf 030 tastet."), msg(2, "GEFAHR: Radar auf 031 schaltet auf Verfolgung."), msg(3, "VORSICHT: Funkspruch abgefangen – jemand meldet ein Schiff in deinem Seegebiet.")];
+  const s = { messages, marks: [], turn: 5 };
+  const k3 = knownChains(s, 3)[0];
+  assert.equal(k3?.stage, 3);
+  assert.equal(k3?.sure, true);
+  assert.equal(k3?.bearing, 31);
+  const k4 = knownChains(s, 4)[0];
+  assert.equal(k4?.stage, 2);
+  assert.equal(k4?.sure, false);
+});
+
+test("Haken schlagen begrenzt die vermutete Kette, Anflug lässt die Feuerlösung stehen", () => {
+  const s = {
+    messages: [msg(1, "GEFAHR: Feuerleitradar auf 100 – Feuerlösung!"), msg(2, "ANFLUG! 4 Flugkörper (Batterie), Peilung 100."), msg(4, "Haken geschlagen: Meldung ungültig, Kette fällt auf Verfolgen.")],
+    marks: [],
+    turn: 5,
+  };
+  assert.equal(knownChains(s, 2)[0]?.level, "anflug");
+  assert.equal(knownChains(s, 3)[0]?.stage, 4);
+  assert.equal(knownChains(s, 4)[0]?.stage, 2);
+});
+
+test("Torpedo zählt zur U-Boot-Seite", () => {
+  const k = knownChains({ messages: [msg(1, "TORPEDO! Peilung 200.")], marks: [], turn: 2 });
+  assert.equal(k[1]?.stage, 5);
+  assert.equal(k[0]?.stage, 0);
+});
+
+test("Angriffszeilen werden für die Animation gelesen", () => {
+  const a = parseAttack({
+    turn: 3,
+    by: "batterie-4",
+    kind: "flugkoerper",
+    count: 4,
+    hits: 1,
+    lines: ["ANFLUG! 4 Flugkörper (Batterie), Peilung 012.", "Warnzeit normal (…).", "Täuschkörper: 2 abgelenkt (Radar 2 → 85 %, IR 3 → 60 %).", "Nahbereichsabwehr: 1 zerstört.", "1 Treffer!"],
+  });
+  assert.deepEqual([a.bearing, a.decoyFooled, a.ciwsKilled, a.flaFired, a.hits], [12, 2, 1, 0, 1]);
+});
+
+function play(seed: string, turns: number): GameState {
+  let s = applyEquipment(newGame({ seed, difficulty: "normal", shipClass: "korvette" }, RULES), ["ram"], RULES);
+  const ex = exitDistances(s.map);
+  for (let t = 0; t < turns && s.status === "laufend"; t++) {
+    const o = { ...defaultOrders(), speed: "schleich" as const };
+    let best: string | null = null;
+    const paths = movePaths(s, o.speed, RULES);
+    for (const k of paths.keys()) if (best === null || (ex.get(k) ?? 99) < (ex.get(best) ?? 99)) best = k;
+    s = resolveTurn(s, { ...o, path: best ? (paths.get(best) ?? []) : [] }, RULES);
+  }
+  return s;
+}
+
+test("Rückmeldung nennt nach jedem Zug etwas und liest die wahre Kette nicht", () => {
+  const s = play("Kimm-146", 4);
+  const fb = turnFeedback(s);
+  assert.ok(fb && fb.lines.length > 0);
+  // Gleiche Rückmeldung, auch wenn die wahre Lage verfälscht wird
+  const fake: GameState = structuredClone(s);
+  for (const side of fake.sides) side.chain = 5;
+  for (const r of fake.log) {
+    r.chains = {};
+    r.contacts = [];
+    r.views = {};
+  }
+  fake.threats = [];
+  assert.deepEqual(turnFeedback(fake), fb);
+  assert.deepEqual(knownChains(fake), knownChains(s));
+});
+
+test("Risiko-Vorschau: Still senkt das Risiko gegenüber Frei", () => {
+  const s = play("Kimm-146", 2);
+  const frei = riskPreview(s, { ...defaultOrders(), emission: "frei", speed: "aeusserste" });
+  const still = riskPreview(s, { ...defaultOrders(), emission: "still", speed: "schleich" });
+  const sum = (l: { prob: number }[]) => l.reduce((a, r) => a + r.prob, 0);
+  assert.ok(sum(still) <= sum(frei));
+  assert.equal(riskLevel(0), "keins");
+  assert.equal(riskLevel(0.6), "hoch");
+});
+
+test("Warnungen bieten passende Gegenmittel an, Haken-Felder liegen weit vom Kurs", () => {
+  const s = play("Kimm-146", 3);
+  const known = [{ side: "kueste" as const, name: "Küste", stage: 3, sure: true, lastSeen: 2, bearing: 40, evidence: [], level: "gefahr" as const }];
+  const w = warnings(s, known, defaultOrders());
+  const report = w.find((x) => x.id === "kueste-meldung");
+  assert.ok(report);
+  assert.ok(report.helps.some((h) => h.highlight === "haken"));
+  const paths = movePaths(s, "marsch", RULES);
+  for (const k of highlightHexes(s, paths, "haken")) assert.ok((paths.get(k)?.length ?? 0) >= 2, key({ c: 0, r: 0 }));
+});
