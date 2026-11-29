@@ -38,7 +38,7 @@ export function MarksLayer(p: { marks: Mark[]; selected: string | null; tracking
         })}
       {p.marks.map((m) => {
         const c = center(m.pos);
-        const sus = suspected(m);
+        const sus = suspected(m) || !!m.verdacht;
         const act = p.activity?.get(m.id) ?? null;
         return (
           <g
@@ -50,7 +50,7 @@ export function MarksLayer(p: { marks: Mark[]; selected: string | null; tracking
             data-variant={m.variant}
             style={{ cursor: p.tappable ? "pointer" : undefined }}
             role={p.tappable ? "button" : undefined}
-            aria-label={`${glyphName(m.kind, m.variant)}${sus ? " (vermutet)" : ""}${act ? " – aktiv" : ""}`}
+            aria-label={`${m.verdacht ? "Minen? – vermutet nach einem Treffer" : glyphName(m.kind, m.variant)}${sus && !m.verdacht ? " (vermutet)" : ""}${act ? " – aktiv" : ""}`}
           >
             <Spielmarke
               k={silKey(m.kind, m.variant)}
@@ -58,7 +58,7 @@ export function MarksLayer(p: { marks: Mark[]; selected: string | null; tracking
               activity={act}
               still={still}
               selected={p.selected === m.id}
-              badge={m.source === "mine" ? "!" : sus ? "?" : null}
+              badge={m.source === "mine" && !m.verdacht ? "!" : sus ? "?" : null}
             />
           </g>
         );
@@ -71,7 +71,7 @@ export function MarksLayer(p: { marks: Mark[]; selected: string | null; tracking
 export function MarkLegend({ marks, tappable, extra, onInfo }: { marks: Mark[]; tappable?: boolean; extra?: { key: string; icon: ReactNode; label: string }[]; onInfo?: (k: UnitKey) => void }) {
   const seen = new Map<string, Mark>();
   for (const m of marks) {
-    const k = `${m.kind}|${m.variant ?? ""}`;
+    const k = `${m.kind}|${m.variant ?? ""}|${m.verdacht ? "v" : ""}`;
     const prev = seen.get(k);
     if (!prev || (suspected(prev) && !suspected(m))) seen.set(k, m);
   }
@@ -83,9 +83,9 @@ export function MarkLegend({ marks, tappable, extra, onInfo }: { marks: Mark[]; 
         const body = (
           <>
             <GlyphIcon kind={m.kind} variant={m.variant} className="inline-block h-6 w-6 shrink-0" />
-            <span className="text-ink">{glyphName(m.kind, m.variant)}</span>
+            <span className="text-ink">{m.verdacht ? "Minen? (vermutet)" : glyphName(m.kind, m.variant)}</span>
             {onInfo && (
-              <span aria-hidden="true" className="ml-0.5 inline-flex h-4 w-4 items-center justify-center rounded-full border border-rule2 text-[10px] font-bold text-ink2">
+              <span aria-hidden="true" className="ml-0.5 inline-flex h-4 w-4 items-center justify-center rounded-full border border-rule2 text-xs font-bold text-ink2">
                 i
               </span>
             )}
@@ -96,7 +96,7 @@ export function MarkLegend({ marks, tappable, extra, onInfo }: { marks: Mark[]; 
             key={k}
             type="button"
             onClick={() => onInfo(m.variant ?? m.kind)}
-            className="inline-flex min-h-9 items-center gap-1 rounded-lg px-1 hover:bg-inset"
+            className="inline-flex min-h-11 items-center gap-1 rounded-lg px-1 hover:bg-inset"
             data-legende={m.variant ?? m.kind}
             aria-label={`${glyphName(m.kind, m.variant)}: Bildkarte öffnen`}
           >
@@ -114,7 +114,7 @@ export function MarkLegend({ marks, tappable, extra, onInfo }: { marks: Mark[]; 
           <span className="text-ink">{x.label}</span>
         </span>
       ))}
-      {kinds.length > 0 && <span>? = vermutet, klar = gesichtet{tappable ? " · Marke antippen = Bezugspeilung" : ""}</span>}
+      {kinds.length > 0 && <span>? = vermutet, klar = gesichtet, ! = geortet{tappable ? " · Marke antippen = Bezugspeilung" : ""}</span>}
     </div>
   );
 }

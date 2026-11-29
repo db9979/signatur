@@ -68,16 +68,24 @@ export function PlayHeader({ game }: { game: GameState }) {
               <span className="sm:hidden">{DEPTH_SHORT[ship.depth ?? "sehrohr"]}</span>
               <span className="hidden sm:inline">{DEPTH_NAMES[ship.depth ?? "sehrohr"]}</span>
             </span>
-            <span aria-label={`Batterie ${ship.battery ?? 0} von ${ship.batteryMax ?? RULES.sub.battery}`} className="flex items-center gap-0.5">
+            <span
+              aria-label={`Batterie ${ship.battery ?? 0} von ${ship.batteryMax ?? RULES.sub.battery}${(ship.battery ?? 0) <= 6 ? ", schwach" : ""}`}
+              className={`flex items-center gap-0.5 rounded px-0.5 ${(ship.battery ?? 0) <= 6 ? "bg-[#ffab96] text-head" : ""}`}
+              data-testid="kopf-batterie"
+              data-schwach={(ship.battery ?? 0) <= 6 ? "1" : undefined}
+            >
               <Icon d={BAT} title="Batterie" />
-              <span className="font-mono text-head-ink">{ship.battery ?? 0}</span>
+              <span className="text-xs">Bat.</span>
+              <span className={`font-mono ${(ship.battery ?? 0) <= 6 ? "font-bold" : "text-head-ink"}`}>{ship.battery ?? 0}</span>
             </span>
             <span aria-label={`Torpedos: ${ship.torpedoes ?? 0}`} className="flex items-center gap-0.5">
               <Icon d={TORP} title="Torpedos" />
+              <span className="text-xs">Torp.</span>
               <span className="font-mono text-head-ink">{ship.torpedoes ?? 0}</span>
             </span>
             <span aria-label={`Geräuschtäuschkörper: ${ship.noiseDecoys ?? 0}`} className="flex items-center gap-0.5">
               <Icon d={TK} title="Geräuschtäuschkörper" />
+              <span className="hidden text-xs sm:inline">GTK</span>
               <span className="font-mono text-head-ink">{ship.noiseDecoys ?? 0}</span>
             </span>
           </span>

@@ -68,7 +68,7 @@ export function BatteryGauge(p: { state: GameState; orders: Orders; compact?: bo
   const max = sh.batteryMax ?? RULES.sub.battery;
   const now = sh.battery ?? max;
   const after = batteryAfter(sh, p.orders, RULES);
-  const low = after <= 4;
+  const low = after <= 6; // Warnung ab 6 (Prüfung 0.5, A5)
   const empty = after < 0;
   return (
     <div data-testid="batterie" data-wert={now} data-danach={after}>

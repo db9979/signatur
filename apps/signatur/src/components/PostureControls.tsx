@@ -10,14 +10,16 @@ type SetOrders = (patch: Partial<Orders>) => void;
 export function EmissionControl(props: { state: GameState; orders: Orders; set: SetOrders; compact?: boolean }) {
   const { state: s, orders: o, set } = props;
   return (
-      <Segmented<Emission>
+    <Segmented<Emission>
         label="Abstrahlung"
         compact={props.compact}
         testId="abstrahlung"
         value={o.emission}
         onChange={(v) => set({ emission: v })}
         options={[
-          { value: "frei", label: "Frei", hint: `Radar ${RULES.emission.frei.ownRadar + (s.weather === "ducting" ? RULES.weather.ducting.radarRange : 0)} Hex` },
+          s.ship.ausfall?.art === "radar"
+            ? { value: "frei", label: "Frei", hint: "Radar ausgefallen", disabled: true }
+            : { value: "frei", label: "Frei", hint: `Radar ${RULES.emission.frei.ownRadar + (s.weather === "ducting" ? RULES.weather.ducting.radarRange : 0)} Hex` },
           { value: "begrenzt", label: "Begrenzt", hint: "Navigation 1 Hex" },
           { value: "still", label: "Still", hint: "nur horchen" },
         ]}
@@ -107,6 +109,16 @@ export function Measures(props: { state: GameState; orders: Orders; set: SetOrde
             onClick={() => set({ irSuppression: !o.irSuppression })}
             testId="ir"
           />
+          {s.ship.ausfall && (
+            <Chip
+              on={!!o.repair}
+              label={`Reparatur (${s.ship.ausfall.art === "radar" ? "Radar" : "Maschine"})`}
+              hint={`noch ${s.ship.ausfall.rest} ${s.ship.ausfall.rest === 1 ? "Zug" : "Züge"} Ausfall · ${RULES.ereignisse.ausfall.repairKp} KP, wirkt ab dem nächsten Zug`}
+              disabled={!o.repair && !canAfford(RULES.ereignisse.ausfall.repairKp)}
+              onClick={() => set({ repair: !o.repair })}
+              testId="reparatur"
+            />
+          )}
           <Chip on={o.darken} label="Abdunkeln" hint={s.night ? `Sicht ${RULES.darken.sicht} (Nacht)` : "wirkt nur nachts"} onClick={() => set({ darken: !o.darken })} testId="abdunkeln" />
           <Chip
             on={o.fightFire}
@@ -152,7 +164,7 @@ export function Measures(props: { state: GameState; orders: Orders; set: SetOrde
         </div>
         {targets.length === 0 ? (
           <p className="text-sm text-ink2" data-testid="geschuetz-leer">
-            Kein Ziel: Schnellboot oder Fischer erst sichten (Radar oder Ausguck), höchstens {RULES.gun.range} Hex.
+            Kein Ziel: Schnellboot oder Fischer erst sichten (Radar oder Ausguck), höchstens {RULES.gun.range} Hex. Handelsschiffe sind kein Ziel.
           </p>
         ) : (
           <div className="flex flex-wrap gap-1" data-testid="geschuetz">
@@ -213,6 +225,16 @@ function SubMeasureBlock(props: { state: GameState; orders: Orders; set: SetOrde
           onClick={() => set({ degauss: !o.degauss })}
           testId="entmagnetisierung"
         />
+        {s.ship.ausfall && (
+          <Chip
+            on={!!o.repair}
+            label={`Reparatur (${s.ship.ausfall.art === "radar" ? "Radar" : "Maschine"})`}
+            hint={`noch ${s.ship.ausfall.rest} ${s.ship.ausfall.rest === 1 ? "Zug" : "Züge"} Ausfall · ${RULES.ereignisse.ausfall.repairKp} KP, wirkt ab dem nächsten Zug`}
+            disabled={!o.repair && !canAfford(RULES.ereignisse.ausfall.repairKp)}
+            onClick={() => set({ repair: !o.repair })}
+            testId="reparatur"
+          />
+        )}
         {surfaced && <Chip on={o.darken} label="Abdunkeln" hint={s.night ? `Sicht ${RULES.darken.sicht} (Nacht)` : "wirkt nur nachts"} onClick={() => set({ darken: !o.darken })} testId="abdunkeln" />}
       </div>
     </div>

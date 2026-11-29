@@ -1,8 +1,10 @@
 // Fahrt am PC und Tablet: Seite genau so hoch wie das Fenster, nie Seiten-Scrollen – Spalten scrollen in sich.
-// PC (3 Spalten): links die Lage (Kette, Warnungen, Auftrag, Rückmeldung, Legende, Logbuch), Mitte die Karte über die
-// volle Höhe, rechts die Befehle mit dem Ausführen-Knopf immer sichtbar unten. Tablet (2 Spalten): Karte links,
-// rechts Lage und Befehle untereinander; hochkant Karte oben, Lage und Befehle darunter nebeneinander.
-import type { ReactNode } from "react";
+// PC (3 Spalten): links die Lage (Warnungen, Kette, Auftrag, Rückmeldung, Legende, Logbuch), Mitte die Karte, rechts
+// nur die Befehle in Ausführungsreihenfolge – Fahrt → Abstrahlung/Tiefe → Maßnahmen → Bezugspeilung –, darunter
+// aufklappbar „Signatur & Risiko“, das Risiko als Kurzzeile direkt über dem Ausführen-Knopf. Tablet (2 Spalten): Karte
+// links, rechts Befehle, Lage darunter; hochkant Karte oben, Befehle und Lage darunter nebeneinander. Tab-Reihenfolge:
+// Karte, Befehle, dann Lage und Legende.
+import { useState, type ReactNode } from "react";
 import type { GameState } from "../../core.ts";
 import type { Help, Warning } from "../../lage/hilfe.ts";
 import type { Feedback } from "../../lage/rueckmeldung.ts";
@@ -19,7 +21,7 @@ const Rule = () => <hr className="border-rule" />;
 
 export function FahrtPC(p: {
   cols: 2 | 3;
-  portrait?: boolean; // Tablet hochkant: Karte oben, Lage und Befehle darunter nebeneinander
+  portrait?: boolean;
   state: GameState;
   known: SideKnowledge[];
   warnings: Warning[];
@@ -31,13 +33,19 @@ export function FahrtPC(p: {
   log: ReactNode;
   hint: ReactNode;
   controls: ReactNode; // Fahrt und Abstrahlung bzw. Tiefe
-  details: ReactNode; // Risiko, Signaturleiste, Bezugspeilung, Maßnahmen
+  measures: ReactNode; // Maßnahmen
+  bearing: ReactNode; // Bezugspeilung
+  sigRisk: ReactNode; // Signaturleiste und Risiko (aufklappbar)
+  riskLine: ReactNode; // Risiko als Kurzzeile
   onGo: () => void;
   goLabel: string;
+  moving: boolean;
+  blocked: string | null;
   error: string | null;
-  onKeys: () => void;
   overlay: ReactNode;
+  srLage: string;
 }) {
+  const [sigOpen, setSigOpen] = useState(false);
   const lage = (
     <>
       <WarningList warnings={p.warnings} onHelp={p.onHelp} activeHighlight={p.highlight} />
@@ -55,47 +63,69 @@ export function FahrtPC(p: {
   const befehle = (
     <>
       <div className="grid gap-3">{p.controls}</div>
-      {p.details}
+      {p.measures}
+      {p.bearing}
+      <section className="rounded-lg border border-rule" data-testid="signatur-risiko">
+        <button type="button" onClick={() => setSigOpen(!sigOpen)} aria-expanded={sigOpen} className="flex min-h-11 w-full items-center justify-between px-2 text-left text-xs font-semibold uppercase tracking-wide text-ink2" data-testid="signatur-aufklappen">
+          Signatur & Risiko im nächsten Zug
+          <span aria-hidden="true">{sigOpen ? "▴" : "▾"}</span>
+        </button>
+        {sigOpen && <div className="grid gap-3 border-t border-rule p-2">{p.sigRisk}</div>}
+      </section>
     </>
   );
   const foot = (
     <div className="grid gap-1.5 border-t border-rule pt-2">
-      {p.error && (
-        <p role="alert" className="rounded-lg border border-siegel bg-siegel-bg px-3 py-2 text-sm">
-          {p.error}
+      {p.riskLine}
+      {(p.error || p.blocked) && (
+        <p role="alert" className="rounded-lg border border-siegel bg-siegel-bg px-3 py-2 text-sm" data-testid="zug-gesperrt">
+          {p.error ?? p.blocked}
         </p>
       )}
-      <button type="button" onClick={p.onGo} className="min-h-12 w-full rounded-lg border border-accent bg-accent px-3 py-1.5 text-base font-semibold leading-tight text-on-accent" data-testid="zug-ausfuehren">
+      <button
+        type="button"
+        onClick={p.onGo}
+        disabled={!!p.blocked}
+        className={`min-h-12 w-full rounded-lg border px-3 py-1.5 text-base font-semibold leading-tight disabled:opacity-50 ${p.moving ? "border-accent bg-accent text-on-accent" : "border-accent bg-card text-accent"}`}
+        data-testid="zug-ausfuehren"
+        data-ziel={p.moving ? "1" : "0"}
+      >
         {p.goLabel}
-        <kbd className="ml-2 rounded border border-on-accent/40 px-1 align-middle font-mono text-[11px] font-normal">Enter</kbd>
-      </button>
-      <button type="button" onClick={p.onKeys} className="text-xs text-ink2 underline" data-testid="kuerzel-knopf">
-        Tastenkürzel (?)
+        <kbd className="ml-2 rounded border border-current/40 px-1 align-middle font-mono text-xs font-normal opacity-80">Enter</kbd>
       </button>
     </div>
   );
   const map = (
-    <div className="flex min-h-0 min-w-0 flex-col gap-1">
+    <div className="flex min-h-0 min-w-0 flex-col gap-1" style={p.cols === 3 ? { gridColumn: 2, gridRow: 1 } : undefined}>
       <div className="min-h-0 flex-1">
         <HoverInfo sub={p.state.ship.cls === "uboot"}>{p.map}</HoverInfo>
       </div>
       {p.hint && <p className="px-1 text-xs text-ink2">{p.hint}</p>}
     </div>
   );
+  const sr = (
+    <p className="sr-only" aria-live="polite" data-testid="lage-ansage">
+      {p.srLage}
+    </p>
+  );
+  const befehlsSpalte = (cls: string, style?: React.CSSProperties) => (
+    <aside id="befehle" tabIndex={-1} className={`flex min-h-0 flex-col gap-2 outline-none ${cls}`} style={style} aria-label="Befehle" data-testid="befehle">
+      <div className={`${COL} grid flex-1 content-start gap-4 pr-1`}>{befehle}</div>
+      {foot}
+    </aside>
+  );
   if (p.cols === 2 && p.portrait)
     return (
       <div className="flex flex-col gap-2 p-2" style={{ height: RESTHOEHE }} data-testid="fahrt-pc">
+        {sr}
         <div className="flex min-h-0 flex-[1.25] flex-col">{map}</div>
         <div className="grid min-h-0 flex-1 grid-cols-2 gap-3">
-          <aside className={`${COL} grid content-start gap-3 pr-1`} aria-label="Lage">
+          {befehlsSpalte("", { gridColumn: 2, gridRow: 1 })}
+          <aside className={`${COL} grid content-start gap-3 pr-1`} style={{ gridColumn: 1, gridRow: 1 }} aria-label="Lage">
             {lage}
             <Rule />
             {p.legend}
             {p.log}
-          </aside>
-          <aside className="flex min-h-0 flex-col gap-2" aria-label="Befehle">
-            <div className={`${COL} grid flex-1 content-start gap-3 pr-1`}>{befehle}</div>
-            {foot}
           </aside>
         </div>
         {p.overlay}
@@ -103,18 +133,15 @@ export function FahrtPC(p: {
     );
   if (p.cols === 2)
     return (
-      <div className="grid gap-3 p-3" style={{ height: RESTHOEHE, gridTemplateColumns: "minmax(0,1fr) minmax(320px,360px)" }} data-testid="fahrt-pc">
-        {map}
-        <aside className="flex min-h-0 flex-col gap-2" aria-label="Lage und Befehle">
-          <div className={`${COL} grid flex-1 content-start gap-3 pr-1`}>
-            {lage}
-            <Rule />
-            {befehle}
-            <Rule />
-            {p.legend}
-            {p.log}
-          </div>
-          {foot}
+      <div className="grid gap-3 p-3" style={{ height: RESTHOEHE, gridTemplateColumns: "minmax(0,1fr) minmax(320px,360px)", gridTemplateRows: "minmax(0,1fr) minmax(0,auto)" }} data-testid="fahrt-pc">
+        {sr}
+        <div className="row-span-2 flex min-h-0 min-w-0 flex-col">{map}</div>
+        {befehlsSpalte("")}
+        <aside className={`${COL} grid max-h-[35vh] content-start gap-3 border-t border-rule pr-1 pt-2`} aria-label="Lage">
+          {lage}
+          <Rule />
+          {p.legend}
+          {p.log}
         </aside>
         {p.overlay}
       </div>
@@ -122,20 +149,18 @@ export function FahrtPC(p: {
   return (
     <div
       className="mx-auto grid max-w-[1920px] gap-4 p-3"
-      style={{ height: RESTHOEHE, gridTemplateColumns: "clamp(250px, 21vw, 380px) minmax(0,1fr) clamp(320px, 25vw, 430px)" }}
+      style={{ height: RESTHOEHE, gridTemplateColumns: "clamp(250px, 21vw, 380px) minmax(0,1fr) clamp(320px, 25vw, 430px)", gridTemplateRows: "minmax(0,1fr)" }}
       data-testid="fahrt-pc"
     >
-      <aside className={`${COL} grid content-start gap-3 pr-1`} aria-label="Lage">
+      {sr}
+      {map}
+      {befehlsSpalte("", { gridColumn: 3, gridRow: 1 })}
+      <aside className={`${COL} grid content-start gap-3 pr-1`} style={{ gridColumn: 1, gridRow: 1 }} aria-label="Lage">
         {lage}
         <Rule />
         {p.legend}
         <Rule />
         {p.log}
-      </aside>
-      {map}
-      <aside className="flex min-h-0 flex-col gap-2" aria-label="Befehle">
-        <div className={`${COL} grid flex-1 content-start gap-4 pr-1`}>{befehle}</div>
-        {foot}
       </aside>
       {p.overlay}
     </div>

@@ -2,7 +2,7 @@
 // Lauschposten mit Fortschritt, Rückkehr Süd, Treffpunkt, erwarteter Geleitzug; dazu die im Lagebrief genannte
 // Minenlücke („Lücke?“). Ganze Randreihen werden als Band gezeigt, einzelne Felder als Doppelring.
 import type { GameState, Hex } from "../../core.ts";
-import { objectiveTargets } from "../../core.ts";
+import { knownEvents, objectiveTargets } from "../../core.ts";
 import { S, center, hexPoints } from "../mapGeom.ts";
 
 function isRow(s: GameState, hexes: Hex[]): number | null {
@@ -14,6 +14,9 @@ function isRow(s: GameState, hexes: Hex[]): number | null {
 export function TargetsLayer({ state: s, w }: { state: GameState; w: number }) {
   const targets = objectiveTargets(s);
   const gap = s.objective?.gapHint ?? null;
+  // Angekündigte Ereignisse mit Ort (Spielerwissen): Nebenziel, Notruf, erwartete Verstärkung
+  const EV_LABEL: Partial<Record<string, string>> = { nebenziel: "Nebenziel", notruf: "Notruf", verstaerkung: "Verband?" };
+  const evs = s.status === "laufend" ? knownEvents(s).filter((e) => e.ziel && EV_LABEL[e.art] && (e.stand === "geplant" || e.stand === "laeuft")) : [];
   return (
     <g pointerEvents="none" data-layer="ziele">
       {targets.map((t, i) => {
@@ -50,6 +53,19 @@ export function TargetsLayer({ state: s, w }: { state: GameState; w: number }) {
             </g>
           );
         });
+      })}
+      {evs.map((e) => {
+        const c = center(e.ziel as Hex);
+        const warn = e.art === "verstaerkung";
+        const col = warn ? "var(--sg-siegel)" : "var(--sg-messing)";
+        return (
+          <g key={e.id} data-testid="ereignis-marke" data-art={e.art}>
+            <circle cx={c.x} cy={c.y} r={S * 0.82} fill="none" stroke={col} strokeWidth={0.9} strokeDasharray="1.6 1" />
+            <text x={c.x} y={c.y + S * 1.4} textAnchor="middle" fontSize="4" fontWeight="700" fill={col} stroke="var(--sg-card)" strokeWidth={1.3} paintOrder="stroke">
+              {EV_LABEL[e.art]}
+            </text>
+          </g>
+        );
       })}
       {gap && s.status === "laufend" && (
         <g data-testid="luecke">

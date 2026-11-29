@@ -34,21 +34,26 @@ export function missionBadge(s: GameState, known: SideKnowledge[]): Badge {
   return { text, urgent };
 }
 
-export function MissionBadge(p: { state: GameState; known: SideKnowledge[]; open: boolean; onClick: () => void }) {
+export function MissionBadge(p: { state: GameState; known: SideKnowledge[]; open: boolean; onClick: () => void; extra?: string | null }) {
   const b = missionBadge(p.state, p.known);
   return (
     <button
       type="button"
       onClick={p.onClick}
       aria-expanded={p.open}
-      aria-label={`Auftrag: ${b.text}. Antippen für Einzelheiten`}
-      className={`inline-flex min-h-11 max-w-full items-center gap-1 rounded-full border px-3 text-xs font-semibold shadow-sm ${
+      aria-label={`Auftrag: ${b.text}${p.extra ? `, ${p.extra}` : ""}. Antippen für Einzelheiten`}
+      className={`inline-flex min-h-11 max-w-full items-center gap-1 rounded-full border px-2.5 text-xs font-semibold ${
         b.urgent ? "border-siegel bg-siegel-bg text-siegel" : "border-rule2 bg-card/90 text-ink"
       }`}
       data-testid="auftrag-plakette"
       data-mission={p.state.mission ?? "durchbruch"}
     >
       <span className="truncate">{b.text}</span>
+      {p.extra && (
+        <span className="shrink-0 rounded-full bg-messing px-1.5 text-paper" data-testid="ereignis-plakette">
+          {p.extra}
+        </span>
+      )}
       <span aria-hidden="true" className="text-ink2">
         {p.open ? "▴" : "▾"}
       </span>

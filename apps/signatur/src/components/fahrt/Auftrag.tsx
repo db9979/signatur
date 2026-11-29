@@ -3,7 +3,8 @@
 // dazu der Plan der Satellitenüberflüge auf offener See (Zeitleiste).
 import type { ReactNode } from "react";
 import type { GameState } from "../../core.ts";
-import { RULES, dist, missionName, turnsOf } from "../../core.ts";
+import { RULES, bearing, dist, fmtBearing, knownEvents, missionName, sideGoalResults, turnsOf } from "../../core.ts";
+import { OrderCard } from "./Einsatzbefehl.tsx";
 import type { SideKnowledge } from "../../lage/wissen.ts";
 import { satellitePasses } from "../karte/Deckung.tsx";
 
@@ -11,7 +12,7 @@ function Steps({ items, at }: { items: string[]; at: number }) {
   return (
     <ol className="flex flex-wrap items-center gap-1 text-xs" aria-label="Phasen">
       {items.map((x, i) => (
-        <li key={x} className={`rounded px-1.5 py-0.5 ${i < at ? "bg-moos-bg text-moos" : i === at ? "bg-accent font-semibold text-on-accent" : "bg-track text-ink2"}`} data-aktiv={i === at ? "1" : undefined}>
+        <li key={x} className={`rounded px-1.5 py-0.5 ${i < at ? "bg-moos-bg text-moos" : i === at ? "border border-accent bg-inset font-semibold text-ink" : "bg-track text-ink2"}`} data-aktiv={i === at ? "1" : undefined}>
           {i < at ? "✓ " : ""}
           {x}
         </li>
@@ -78,7 +79,7 @@ export function MissionPanel({ state: s, known }: { state: GameState; known: Sid
         <Steps items={["Hinweg", "Lauschen", "Rückkehr Süd"]} at={o.phase === "fertig" ? 3 : at} />
         <p className="text-sm" data-testid="lauschposten-stand">
           Stille Züge <Dots n={o.quiet} of={o.quietNeed} /> {o.quiet}/{o.quietNeed}
-          {o.target ? ` · Zielfeld ${o.target.c},${o.target.r}` : ""}
+          {o.target ? ` · Zielfeld auf ${fmtBearing(bearing(s.ship.pos, o.target))}, ${dist(s.ship.pos, o.target)} Hex` : ""}
         </p>
         <p className="text-xs text-ink2">{o.phase === "zurueck" ? "Genug gehört: zurück zum Südrand." : "Im Zielfeld liegen bleiben, Abstrahlung still" + (s.ship.cls === "uboot" ? ", nicht aufgetaucht." : ".")}</p>
       </>
@@ -123,7 +124,7 @@ export function MissionPanel({ state: s, known }: { state: GameState; known: Sid
         <p className="text-sm" data-testid="treffpunkt-fenster">
           Fenster Zug {from}–{to}
           {now ? " · jetzt!" : s.turn < from ? ` · beginnt in ${from - s.turn} ${from - s.turn === 1 ? "Zug" : "Zügen"}` : ""}
-          {o.target ? ` · Feld ${o.target.c},${o.target.r}` : ""}
+          {o.target ? ` · Feld auf ${fmtBearing(bearing(s.ship.pos, o.target))}, ${dist(s.ship.pos, o.target)} Hex` : ""}
         </p>
         <p className="text-xs text-ink2">Im Zielfeld stehen, in einem Zug ganz ohne Kontakt – sonst dreht der Versorger ab und versucht es im nächsten Zug.</p>
       </>
@@ -147,7 +148,7 @@ export function MissionPanel({ state: s, known }: { state: GameState; known: Sid
     ) : (
       <p className="text-sm" data-testid="geleitzug-erwartet">
         Geleitzug erwartet um Zug {o.meetTurn ?? "?"}
-        {o.target ? ` bei ${o.target.c},${o.target.r}` : ""}. Erst orten (Sonar, Sehrohr), dann Torpedo.
+        {o.target ? ` auf ${fmtBearing(bearing(s.ship.pos, o.target))}, ${dist(s.ship.pos, o.target)} Hex` : ""}. Erst orten (Sonar, Sehrohr), dann Torpedo.
       </p>
     );
   } else if (mission === "sperrlinie") {
@@ -163,6 +164,41 @@ export function MissionPanel({ state: s, known }: { state: GameState; known: Sid
       </div>
       {body}
       <SatelliteTimeline state={s} />
+      <Ereignisse state={s} />
+      {s.ereignisse && (
+        <details className="rounded-lg border border-rule" data-testid="befehl-aufklappen">
+          <summary className="flex min-h-11 cursor-pointer items-center px-2 text-xs font-semibold uppercase tracking-wide text-ink2">Einsatzbefehl</summary>
+          <div className="p-1">
+            <OrderCard state={s} compact />
+          </div>
+        </details>
+      )}
     </section>
+  );
+}
+
+/** Angekündigte Ereignisse und Nebenziele (Spielerwissen) mit Stand. */
+function Ereignisse({ state: s }: { state: GameState }) {
+  const evs = knownEvents(s).filter((e) => e.stand !== "entfallen");
+  if (!evs.length) return null;
+  const goals = sideGoalResults(s, RULES);
+  return (
+    <ul className="grid gap-1" data-testid="ereignisse" aria-label="Ereignisse">
+      {evs.map((e) => {
+        const g = goals.find((x) => x.id === e.id);
+        const state = g ? (g.ok ? "✓ erfüllt" : g.offen ? "offen" : "✗ verfehlt") : e.stand === "laeuft" ? "läuft" : e.stand === "vorbei" ? "vorbei" : "angekündigt";
+        const extra = e.ziel ? ` · auf ${fmtBearing(bearing(s.ship.pos, e.ziel))}, ${dist(s.ship.pos, e.ziel)} Hex` : "";
+        return (
+          <li key={e.id} className="rounded-lg border-l-4 border-messing bg-inset px-2 py-1 text-sm" data-testid="ereignis" data-art={e.art}>
+            <span className="font-semibold">{e.titel}</span>
+            <span className="text-ink2">
+              {extra}
+              {e.bis ? ` · bis Zug ${e.bis}` : ""}
+              {e.bonus ? ` · +${e.bonus} Punkte` : ""} · {state}
+            </span>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

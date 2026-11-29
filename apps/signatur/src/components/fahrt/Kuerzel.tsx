@@ -14,7 +14,14 @@ export interface Shortcuts {
   go: () => void;
   escape: () => void;
   help: () => void;
+  arrow?: (dx: number, dy: number) => void; // Ziel-Cursor bewegen
+  space?: () => void; // Feld unter dem Cursor als Ziel
+  measures?: () => void; // M
+  bearing?: () => void; // B: nächste Marke als Bezugspeilung
+  lage?: () => void; // L
 }
+
+const ARROWS: Record<string, [number, number]> = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
 
 export function useShortcuts(h: Shortcuts, enabled: boolean): void {
   const ref = useRef(h);
@@ -29,7 +36,18 @@ export function useShortcuts(h: Shortcuts, enabled: boolean): void {
       const k = e.key;
       const idx = "123".indexOf(k);
       const sec = "qwe".indexOf(k.toLowerCase());
-      if (k.length === 1 && idx >= 0) ref.current.speed(idx);
+      const onButton = !!t && t !== document.body && t.tagName !== "svg" && (t.tagName === "BUTTON" || t.tagName === "A" || t.tagName === "SUMMARY");
+      if (ARROWS[k] && ref.current.arrow) {
+        if (t && (t.getAttribute("role") === "radio" || t.getAttribute("role") === "tab" || t.tagName === "INPUT")) return; // Pfeile in Gruppen
+        const [dx, dy] = ARROWS[k] as [number, number];
+        ref.current.arrow(dx, dy);
+      } else if (k === " " && ref.current.space) {
+        if (onButton) return; // Leertaste auf Knöpfen löst den Knopf aus
+        ref.current.space();
+      } else if (k.length === 1 && k.toLowerCase() === "m" && ref.current.measures) ref.current.measures();
+      else if (k.length === 1 && k.toLowerCase() === "b" && ref.current.bearing) ref.current.bearing();
+      else if (k.length === 1 && k.toLowerCase() === "l" && ref.current.lage) ref.current.lage();
+      else if (k.length === 1 && idx >= 0) ref.current.speed(idx);
       else if (k.length === 1 && sec >= 0) ref.current.second(sec);
       else if (k === "?") ref.current.help();
       else if (k === "Escape") ref.current.escape();
@@ -67,8 +85,14 @@ export function useShortcutHelpOpen(open: () => void): void {
 const ROWS: [string, string][] = [
   ["1 · 2 · 3", "Fahrt: Schleich · Marsch · Äußerste"],
   ["Q · W · E", "Abstrahlung: Frei · Begrenzt · Still (U-Boot: Tiefe Auf · Sehrohr · Tief)"],
+  ["← ↑ → ↓", "Ziel wählen (springt zum nächsten erreichbaren Feld)"],
+  ["Leertaste", "Feld unter dem Zielrahmen als Ziel übernehmen"],
+  ["M", "Maßnahmen"],
+  ["B", "nächste Marke als Bezugspeilung"],
+  ["L", "Lage (Warnungen und Kette)"],
   ["Enter", "Zug ausführen"],
-  ["Esc", "Ziel und Marke abwählen"],
+  ["Esc", "Ziel und Marke abwählen, Blatt schließen"],
+  ["Tab", "Befehle vor Lage und Legende; „Zu den Befehlen springen“ ganz oben"],
   ["?", "diese Hilfe"],
   ["Mausrad", "Karte zoomen (Ziehen verschiebt, „Ganze Karte“ zurück)"],
   ["Klick", "Feld = Ziel, Marke = Bezugspeilung; Zeiger über einer Marke zeigt ihre Kurzinfo"],

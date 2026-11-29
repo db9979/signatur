@@ -24,6 +24,11 @@ export interface Warning {
   helps: Help[];
 }
 
+/** Geschützziele für Vorschläge: nie Handelsschiffe/Frachter (die zu beschießen verrät dich und bringt nichts). */
+function gunHelpTargets(s: GameState) {
+  return gunTargets(s, RULES).filter((m) => !/frachter|handel/i.test(`${m.label} ${m.variant ?? ""}`));
+}
+
 function patchActive(o: Orders, p: Partial<Orders>): boolean {
   return Object.entries(p).every(([k, v]) => (o as unknown as Record<string, unknown>)[k] === v);
 }
@@ -98,7 +103,7 @@ function shipWarnings(s: GameState, known: SideKnowledge[], o: Orders): Warning[
         ]),
       });
     } else if (coast.stage === 3) {
-      const guns = s.ship.cls === "uboot" ? [] : gunTargets(s, RULES);
+      const guns = s.ship.cls === "uboot" ? [] : gunHelpTargets(s);
       out.push({
         id: "kueste-meldung",
         level: "gefahr",
@@ -166,7 +171,7 @@ function shipWarnings(s: GameState, known: SideKnowledge[], o: Orders): Warning[
       helps: finish(s, o, [{ id: "brand", label: "Brand bekämpfen", why: `${RULES.fire.fightKp} KP`, patch: { fightFire: true } }]),
     });
   }
-  for (const m of s.ship.cls === "uboot" ? [] : gunTargets(s, RULES)) {
+  for (const m of s.ship.cls === "uboot" ? [] : gunHelpTargets(s)) {
     if (coast && coast.stage === 3) break; // steht schon bei „Du wurdest gemeldet“
     out.push({
       id: `sicht-${m.id}`,
@@ -190,6 +195,18 @@ function shipWarnings(s: GameState, known: SideKnowledge[], o: Orders): Warning[
     });
   }
   return out;
+}
+
+/** „Was hilft jetzt?“ erst abhaken, wenn alles erfüllt ist: bei Hilfen mit Feldern auch ein passendes Ziel gewählt. */
+export function checkHelps(list: Warning[], o: Orders, destKey: string | null, hlOf: (h: Highlight) => Set<string>): Warning[] {
+  return list.map((w) => ({
+    ...w,
+    helps: w.helps.map((h) => {
+      if (!h.highlight) return h;
+      const patchOk = h.patch ? patchActive(o, h.patch) : true;
+      return { ...h, active: patchOk && !!destKey && hlOf(h.highlight).has(destKey) };
+    }),
+  }));
 }
 
 /** Felder, die eine Kursänderung von mindestens `minDeg` (und `minHex` Hex Weg) ergeben. */

@@ -105,7 +105,7 @@ function attackLines(a: AttackRecord, anim: AttackAnim | null): FeedbackLine[] {
   if (a.by === "spieler" || a.kind === "geschuetz") return [{ tone: a.hits ? "gut" : "info", text: a.lines[0] ?? "Schuss abgegeben." }];
   const x = anim ?? parseAttack(a);
   const who = x.target === "versorger" ? "Versorger" : "Rumpf";
-  if (a.kind === "mine") return [{ tone: "schlecht", text: `Minentreffer – ${who} −${x.damage || "?"}.` }];
+  if (a.kind === "mine") return [{ tone: "schlecht", text: x.damage ? `Minentreffer – ${who} −${x.damage}.` : `Minentreffer – ${who} beschädigt.` }];
   if (x.wrongPlace) return [{ tone: "gut", text: a.kind === "torpedo" ? "Der Angriff galt einem falschen Ort – vorbei." : `${x.count} Flugkörper suchen an einem falschen Ort und fliegen vorbei.` }];
   if (a.kind === "torpedo") {
     const name = (a.lines[0] ?? "Torpedo").replace(/[!(].*$/, "").trim();
@@ -182,6 +182,15 @@ export function turnFeedback(s: GameState): Feedback | null {
   if (s.status !== "laufend" && n === s.log.length) {
     lines.push({ tone: s.status === "durchbruch" ? "gut" : "schlecht", text: `${buildDebrief(s, RULES).title}.` });
   }
-  if (!lines.length) lines.push({ tone: "info", text: "Ruhige Lage – keine neuen Hinweise auf den Gegner." });
-  return { turn: n, lines };
+  for (const m of msgs) {
+    const e = m.event;
+    if (e?.art === "befehl" || e?.art === "ereignis" || e?.art === "nebenziel") lines.push({ tone: e.art === "nebenziel" && e.ok ? "gut" : e.art === "nebenziel" && e.ok === false ? "schlecht" : "info", text: m.text });
+    else if (e?.art === "kettensprung") lines.push({ tone: "schlecht", text: m.text.replace(/^KETTE:\s*/, "Kettensprung: ") });
+    else if (e?.art === "mine" && e.quelle === "Minenverdacht") lines.push({ tone: "info", text: m.text });
+  }
+  if (!lines.length) lines.push({ tone: "info", text: "Keine neuen Hinweise auf den Gegner – das heißt nicht, dass du sicher bist." });
+  // Wichtigste zuerst: Angriffe und Verschlechterungen, dann Besserungen, dann Hinweise (stabil)
+  const rank: Record<Tone, number> = { schlecht: 0, gut: 1, info: 2 };
+  const sorted = lines.map((l, i) => ({ l, i })).sort((a, b) => rank[a.l.tone] - rank[b.l.tone] || a.i - b.i).map((x) => x.l);
+  return { turn: n, lines: sorted };
 }

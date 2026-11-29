@@ -7,7 +7,8 @@ import type { Warning } from "../../lage/hilfe.ts";
 import type { SideKnowledge, WarnLevel } from "../../lage/wissen.ts";
 import { sideRelevant } from "../../lage/wissen.ts";
 import { ChainDots } from "./Aktionsleiste.tsx";
-import { LEVEL_LOOK, LEVEL_NAMES } from "./Kette.tsx";
+import { LEVEL_LOOK, LEVEL_NAMES, LEVEL_SIGN } from "./Kette.tsx";
+export { LEVEL_SIGN };
 
 export type Pop = "lage" | "auftrag" | null;
 
@@ -31,34 +32,37 @@ const BAND: Record<WarnLevel | "ruhig", string> = {
   anflug: "bg-siegel-bg text-siegel",
 };
 
-export function LageBand(p: { state: GameState; known: SideKnowledge[]; warnings: Warning[]; pop: Pop; onPop: (p: Pop) => void }) {
+export function LageBand(p: { state: GameState; known: SideKnowledge[]; warnings: Warning[]; pop: Pop; onPop: (p: Pop) => void; badge?: ReactNode }) {
   const top = topWarning(p.warnings);
   const side = worstSide(p.state, p.known);
   const level = top?.level ?? side?.level ?? null;
   const more = p.warnings.length - 1;
   return (
-    <div className={`flex min-h-11 items-center gap-2 border-b px-2 ${level ? LEVEL_LOOK[level].border : "border-rule"} ${BAND[level ?? "ruhig"]}`} data-testid="lageband" data-level={level ?? "ruhig"}>
+    <div className={`flex min-h-11 items-center gap-1.5 border-b px-1.5 ${level ? LEVEL_LOOK[level].border : "border-rule"} ${BAND[level ?? "ruhig"]}`} data-testid="lageband" data-level={level ?? "ruhig"}>
       <button
         type="button"
         onClick={() => p.onPop(p.pop === "lage" ? null : "lage")}
         aria-expanded={p.pop === "lage"}
-        className="flex min-h-11 min-w-0 flex-1 items-center gap-2 text-left"
+        className="flex min-h-11 min-w-0 flex-1 items-center gap-1.5 text-left"
         title="Lage: Kette und Warnungen"
         data-testid="kette"
-        aria-label={`Lage: Kette ${side?.stage ?? 0} von 5${top ? `, ${LEVEL_NAMES[top.level]}: ${top.title}` : ", ruhig"}. Antippen für Einzelheiten`}
+        aria-label={`Lage: Kette ${side?.stage ?? 0} von 5${top ? `, ${LEVEL_NAMES[top.level]}: ${top.title}` : ", keine Hinweise"}. Antippen für Einzelheiten`}
       >
         <ChainDots k={side} />
         {top ? (
-          <span className="flex min-w-0 items-center gap-1.5" data-testid="warnung-kurz" data-level={top.level}>
-            <span className={`shrink-0 rounded px-1.5 text-xs font-bold leading-5 ${LEVEL_LOOK[top.level].chip}`}>{LEVEL_NAMES[top.level]}</span>
-            <span className={`truncate text-sm ${top.level === "vorsicht" ? "font-semibold" : "font-bold"}`}>{top.title}</span>
+          <span className="flex min-w-0 items-center gap-1" data-testid="warnung-kurz" data-level={top.level}>
+            <span className={`shrink-0 rounded px-1 text-xs font-bold leading-5 ${LEVEL_LOOK[top.level].chip}`}>
+              <span aria-hidden="true">{LEVEL_SIGN[top.level]} </span>
+              {LEVEL_NAMES[top.level]}
+            </span>
+            <span className={`truncate text-sm ${top.level === "vorsicht" || top.level === "hinweis" ? "font-semibold" : "font-bold"}`}>{top.title}</span>
             {more > 0 && <span className="shrink-0 text-xs font-semibold">+{more}</span>}
           </span>
         ) : (
-          <span className="truncate text-xs">{side && side.stage > 0 ? `Kette ${side.stage}/5 · ${side.sure ? "gemeldet" : "vermutet"}` : "ruhig – keine Hinweise"}</span>
+          <span className="truncate text-xs">{side && side.stage > 0 ? `Kette ${side.stage}/5 · ${side.sure ? "gemeldet" : "vermutet"}` : "keine Hinweise – heißt nicht sicher"}</span>
         )}
-        <span className="ml-auto shrink-0 text-xs font-semibold underline">{top ? "Was hilft?" : "Lage"}</span>
       </button>
+      {p.badge && <span className="min-w-0 max-w-[46%] shrink">{p.badge}</span>}
     </div>
   );
 }

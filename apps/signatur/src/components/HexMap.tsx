@@ -30,6 +30,7 @@ export interface LiveMap {
   attacks: AttackAnim[];
   pings?: Hex[]; // gehörtes Aktivsonar (Ort des Senders, wie gemeldet)
   onCue: (c: Cue) => void;
+  onSettled?: (key: string) => void; // Schiff angekommen und Angriff abgespielt (Rückmeldung erst danach)
 }
 
 export interface HexMapProps {
@@ -52,6 +53,8 @@ export interface HexMapProps {
   maxHeight?: string; // z. B. "58svh" am Handy
   fill?: boolean; // füllt die Fläche des Elternelements (Seitenverhältnis frei, die Kamera passt die Karte ein)
   frameClass?: string; // Rahmen um die Karte (sitzt genau um die Kartenfläche)
+  cursor?: Hex | null; // Tastatur-Zielwahl: Feld unter dem Cursor
+  description?: string; // Text für Bildschirmleser (Lage auf der Karte)
 }
 
 /** Rechteck (SVG-Einheiten) um Felder und Punkte, mit Rand. */
@@ -93,6 +96,12 @@ export function HexMap(p: HexMapProps) {
   const [attackDone, setAttackDone] = useState<string>("");
   const attackKey = `${s.seed}-${s.log.length}`;
   const showAttack = !!p.live && p.live.attacks.length > 0 && !still && !glide.moving && attackDone !== attackKey;
+  const settled = p.live?.onSettled;
+  useEffect(() => {
+    if (!settled || glide.moving || showAttack) return;
+    const id = window.setTimeout(() => settled(attackKey), 90);
+    return () => window.clearTimeout(id);
+  }, [settled, glide.moving, showAttack, attackKey]);
 
   // Kamera: beim Planen auf Schiff und Ziel; neuer Ausschnitt nur bei neuem Schlüssel
   const focusKey = p.zoom?.focusKey ?? "";
@@ -167,6 +176,7 @@ export function HexMap(p: HexMapProps) {
         className="block h-full w-full select-none"
         role="img"
         aria-label={p.label ?? "Seekarte"}
+        aria-describedby={p.description ? `${uid}-text` : undefined}
         data-testid="karte"
         data-cols={s.map.cols}
         data-rows={s.map.rows}
@@ -194,8 +204,12 @@ export function HexMap(p: HexMapProps) {
             />
           );
         })}
-        {!p.replay &&
-          s.bearings.map((b, i) => {
+        <clipPath id={`${uid}-rand`}>
+          <rect x={0} y={0} width={w} height={h} />
+        </clipPath>
+        {!p.replay && (
+          <g clipPath={`url(#${uid}-rand)`}>
+          {s.bearings.map((b, i) => {
             const from = center(b.from);
             const age = fresh - b.turn;
             const end = along(from, b.bearing, Math.max(w, h) * 1.2);
@@ -220,6 +234,8 @@ export function HexMap(p: HexMapProps) {
               </g>
             );
           })}
+          </g>
+        )}
         {refEnd && (
           <line x1={shipPt.x} y1={shipPt.y} x2={refEnd.x} y2={refEnd.y} stroke="var(--sg-see)" strokeWidth={0.7} strokeDasharray="0.8 1.2" pointerEvents="none" data-testid="bezug-linie" />
         )}
@@ -231,6 +247,9 @@ export function HexMap(p: HexMapProps) {
             <polyline points={pathPts.map((t) => `${t.x},${t.y}`).join(" ")} fill="none" stroke="var(--sg-accent)" strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round" data-testid="geplanter-weg" />
             <circle cx={pathEnd.x} cy={pathEnd.y} r={2.2} fill="none" stroke="var(--sg-accent)" strokeWidth={0.9} />
           </g>
+        )}
+        {p.cursor && (
+          <polygon points={hexPoints(p.cursor, S * 0.9)} fill="none" stroke="var(--sg-ink)" strokeWidth={1.2} strokeDasharray="2 1" pointerEvents="none" data-testid="ziel-cursor" />
         )}
         <MarksLayer marks={marks} selected={p.selectedMark ?? null} tracking={!!p.live?.tracking} tappable={!!p.onMark} still={still} activity={activity} />
         {p.truth && !p.replay && <TruthLayer state={s} still={still} tap={!!p.onUnit} />}
@@ -248,6 +267,11 @@ export function HexMap(p: HexMapProps) {
         />
         {showAttack && p.live && <AttackLayer attacks={p.live.attacks} ship={shipPt} escort={s.escort ? center(s.escort.pos) : null} runKey={attackKey} onCue={p.live.onCue} onDone={() => setAttackDone(attackKey)} />}
       </svg>
+      {p.description && (
+        <p id={`${uid}-text`} className="sr-only" data-testid="karte-text">
+          {p.description}
+        </p>
+      )}
       {selMark && p.onMarkInfo && (
         <button
           type="button"
