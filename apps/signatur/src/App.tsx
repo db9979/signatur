@@ -263,7 +263,7 @@ export function App() {
       {screen === "bestenliste" && (
         <BestenlisteScreen loggedIn={!!konto.user} offline={konto.offline} onLogin={() => setScreen("konto")} onBack={() => setScreen("start")} onView={(id) => (setViewRun({ id, back: "bestenliste" }), setScreen("fahrt-ansicht"))} />
       )}
-      {screen === "fahrt-ansicht" && viewRun && <FahrtAnsicht runId={viewRun.id} onBack={() => setScreen(viewRun.back)} />}
+      {screen === "fahrt-ansicht" && viewRun && <FahrtAnsicht runId={viewRun.id} backLabel={viewRun.back === "admin" ? "Admin-Bereich" : "Bestenliste"} onBack={() => setScreen(viewRun.back)} />}
       {screen === "admin" && konto.user?.role === "admin" && <AdminScreen onBack={() => setScreen("konto")} onView={(id) => (setViewRun({ id, back: "admin" }), setScreen("fahrt-ansicht"))} />}
 
       <SettingsSheet

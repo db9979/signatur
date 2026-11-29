@@ -1,5 +1,6 @@
 // Konto: nicht angemeldet Anmelden/Registrieren/Passwort vergessen; angemeldet Einstellungen, Freunde, lokale
-// Ergebnisse übernehmen, Passwort ändern, Abmelden, Konto löschen; für Admins der Weg in den Admin-Bereich.
+// Ergebnisse übernehmen, Passwort ändern, Abmelden, Konto löschen; für Admins der Weg in den Admin-Bereich. Am PC
+// mehrspaltig: Anmelden mit Erklärung daneben; angemeldet Kapitän und Zugang, Benachrichtigungen, Freunde.
 import { useState } from "react";
 import { post, type KontoState } from "../konto/api.ts";
 import type { Konto } from "../konto/useKonto.ts";
@@ -9,12 +10,14 @@ import { NotifySettings } from "../components/konto/Benachrichtigungen.tsx";
 import { Friends } from "../components/konto/Freunde.tsx";
 import { Field, Status, useBusy } from "../components/konto/Feld.tsx";
 import { Button, Card } from "../components/ui.tsx";
+import { useGroesse } from "../components/layout/Geruest.tsx";
 
 export type MailLinkInfo = { kind: "bestaetigen" | "passwort-neu"; token: string } | null;
 
 export function KontoScreen(props: { konto: Konto; link: MailLinkInfo; initial?: AuthMode; onLinkDone: () => void; onBack: () => void; onBoard: () => void; onAdmin: () => void }) {
   const k = props.konto;
   const u = k.user;
+  const pc = useGroesse() === "pc"; // am PC steht „Zugang“ unter dem Kapitän, sonst am Ende
   if (props.link)
     return (
       <div className="mx-auto grid max-w-lg gap-3 p-3" data-testid="konto">
@@ -23,8 +26,8 @@ export function KontoScreen(props: { konto: Konto; link: MailLinkInfo; initial?:
     );
   if (!u)
     return (
-      <div className="mx-auto grid max-w-lg gap-3 p-3" data-testid="konto">
-        <h1 className="px-1 pt-2 font-serif text-2xl font-semibold">Konto</h1>
+      <div className="mx-auto grid max-w-lg gap-3 p-3 lg:max-w-5xl lg:grid-cols-[minmax(0,28rem)_minmax(0,1fr)] lg:items-start lg:gap-4" data-testid="konto">
+        <h1 className="px-1 pt-1 font-serif text-2xl font-semibold lg:col-span-2">Konto</h1>
         {k.offline ? (
           <Card>
             <p className="text-sm">Der Server ist gerade nicht erreichbar. Solo-Fahrten gehen weiter offline.</p>
@@ -32,13 +35,24 @@ export function KontoScreen(props: { konto: Konto; link: MailLinkInfo; initial?:
         ) : (
           <AuthForms initial={props.initial} mailReady={k.mail !== false} onLoggedIn={(s: KontoState) => k.set(s)} />
         )}
-        <Button kind="ghost" onClick={props.onBack}>
-          Zurück
-        </Button>
+        <div className="grid content-start gap-3">
+          <Card title="Wozu ein Konto?">
+            <ul className="grid list-disc gap-1 pl-5 text-sm">
+              <li>Fahrten für die Bestenliste einreichen – der Server spielt sie aus Startwert und Befehlen nach und wertet selbst.</li>
+              <li>Tagesfahrt, Wochenliste und ewige Bestwerte, auf Wunsch nur unter Freunden.</li>
+              <li>Benachrichtigungen per E-Mail oder Push, zum Beispiel der Wochenrückblick.</li>
+            </ul>
+            <p className="mt-2 text-xs text-ink2">Registrieren geht nur mit Einladungscode vom Admin.</p>
+          </Card>
+          <Button kind="ghost" onClick={props.onBack}>
+            Zurück
+          </Button>
+        </div>
       </div>
     );
+  const access = <AccountActions email={u.email} onGone={() => void k.refresh()} />;
   return (
-    <div className="mx-auto grid max-w-5xl gap-3 p-3 lg:grid-cols-2 lg:items-start" data-testid="konto">
+    <div className="mx-auto grid max-w-xl gap-3 p-3 md:max-w-5xl md:grid-cols-2 md:items-start lg:max-w-[1400px] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-4" data-testid="konto">
       <div className="grid min-w-0 content-start gap-3">
         <Card>
           <div className="font-mono text-xs uppercase tracking-widest text-siegel">Kapitän</div>
@@ -62,11 +76,12 @@ export function KontoScreen(props: { konto: Konto; link: MailLinkInfo; initial?:
           </div>
         </Card>
         {!u.statsImported && <ImportCard onDone={() => void k.refresh()} />}
-        {k.prefs && <NotifySettings prefs={k.prefs} onPrefs={(prefs) => k.set({ ...k, prefs })} />}
+        {pc && access}
       </div>
+      <div className="grid min-w-0 content-start gap-3">{k.prefs && <NotifySettings prefs={k.prefs} onPrefs={(prefs) => k.set({ ...k, prefs })} />}</div>
       <div className="grid min-w-0 content-start gap-3">
         <Friends />
-        <AccountActions email={u.email} onGone={() => void k.refresh()} />
+        {!pc && access}
       </div>
     </div>
   );

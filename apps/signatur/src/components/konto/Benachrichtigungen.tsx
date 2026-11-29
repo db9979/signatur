@@ -27,18 +27,18 @@ export function NotifySettings(props: { prefs: Prefs; onPrefs: (p: Prefs) => voi
       <p className="mb-2 text-xs text-ink2">Jede Mail enthält einen Abmelde-Link. „Du bist dran“, Erinnerung, Ergebnis und Einladung kommen mit den Briefwechsel-Partien (0.6.0).</p>
       <div className="grid grid-cols-[1fr_auto_auto] items-center gap-x-2 gap-y-1.5 text-sm" data-testid="benachrichtigungen">
         <span />
-        <span className="w-24 text-center text-xs font-semibold uppercase tracking-wide text-ink2">E-Mail</span>
-        <span className="w-24 text-center text-xs font-semibold uppercase tracking-wide text-ink2">Push</span>
+        <span className="w-[4.5rem] text-center sm:w-24 text-xs font-semibold uppercase tracking-wide text-ink2">E-Mail</span>
+        <span className="w-[4.5rem] text-center sm:w-24 text-xs font-semibold uppercase tracking-wide text-ink2">Push</span>
         {KINDS.map((k) => (
           <div key={k} className="contents">
             <span className="min-w-0">
               {KIND_NAMES[k]}
-              {SOON[k] && <span className="ml-1 text-xs text-ink2">(ab 0.6.0)</span>}
+              {SOON[k] && <span className="block text-xs text-ink2">ab 0.6.0</span>}
             </span>
-            <span className="grid w-24">
+            <span className="grid w-[4.5rem] sm:w-24">
               <Chip on={props.prefs.mail[k]} label={props.prefs.mail[k] ? "an" : "aus"} onClick={() => toggle("mail", k)} testId={`mail-${k}`} />
             </span>
-            <span className="grid w-24">
+            <span className="grid w-[4.5rem] sm:w-24">
               <Chip on={props.prefs.push[k]} label={props.prefs.push[k] ? "an" : "aus"} onClick={() => toggle("push", k)} testId={`push-${k}`} />
             </span>
           </div>
