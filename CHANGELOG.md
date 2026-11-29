@@ -1,5 +1,14 @@
 # Änderungen
 
+## 0.4.0 (29.11.2026)
+- Eigenes U-Boot spielbar: Tiefe, Batterie, Schnorcheln, Sprungschicht, Torpedos, Geräuschtäuschkörper, eigene Gegner (U-Jagd-Fregatte, Hubschrauber, Sonarbojen/Magnetsensor, Horchkette)
+- Fünf Schauplätze (Sund, Fjord, Inselkette, Küste, Offene See) mit Kartengrößen bis 13×17
+- Neue Missionen: Lauschposten, Geleit, Minenlücke, Geleitzug abfangen, Sperrlinie, Treffpunkt, Abschütteln
+- Offene See: Wetterfronten, Schifffahrtsweg mit Frachtern, Satelliten-Überflugplan, gegnerischer Verband, Funkpeilung
+- Klügere Gegner (suchen den vermuteten Ort ab); Gegnerseite austauschbar für späteren Mehrspieler
+- Tagesfahrt, Feldzug mit Werft, Auszeichnungen und Statistik
+- Zahlen per Simulation abgestimmt (REGELN.md 11.3, 11.4); alte Spielstände werden verworfen
+
 ## 0.3.0 (29.11.2026)
 - Neue Fahrtansicht: Karte oben, feste Aktionsleiste unten, Details als ausklappbares Blatt
 - Kette des Gegners dauerhaft sichtbar (nur Spielerwissen), Warnstufen mit „Was hilft jetzt?“
