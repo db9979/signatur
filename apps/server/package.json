@@ -1,0 +1,25 @@
+{
+  "name": "@signatur/server",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Signatur – Server: Spieldateien, Konten, Bestenliste, E-Mail, Admin (Node 22, node:sqlite)",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning src/main.ts",
+    "dev": "DATA_DIR=../../.data MAIL_MODE=datei APP_SECRET=entwicklung PUBLIC_URL=http://localhost:8081 node --disable-warning=ExperimentalWarning --watch src/main.ts",
+    "test": "node --disable-warning=ExperimentalWarning --test --test-concurrency=1 \"test/**/*.test.ts\"",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "mails": "node --disable-warning=ExperimentalWarning scripts/mail-vorschau.ts"
+  },
+  "dependencies": {
+    "nodemailer": "^10.6.1",
+    "web-push": "^3.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/nodemailer": "^8.0.2",
+    "@types/web-push": "^3.6.4",
+    "typescript": "^7.0.2"
+  }
+}

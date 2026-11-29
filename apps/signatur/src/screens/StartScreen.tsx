@@ -22,6 +22,9 @@ export function StartScreen(props: {
   onCampaignResume: () => void;
   onCampaignDrop: () => void;
   onAwards: () => void;
+  account: string | null; // Kapitänsname, wenn angemeldet
+  onKonto: () => void;
+  onBoard: () => void;
 }) {
   const saved = props.saved;
   const dailyRunning = saved && saved.daily === props.daily.date && saved.status === "laufend" ? saved : null;
@@ -66,6 +69,14 @@ export function StartScreen(props: {
           )}
           <Button kind="ghost" onClick={props.onAwards} testId="auszeichnungen-oeffnen">
             Auszeichnungen & Statistik
+          </Button>
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          <Button kind="ghost" onClick={props.onBoard} testId="bestenliste-oeffnen">
+            Bestenliste
+          </Button>
+          <Button kind="ghost" onClick={props.onKonto} testId="konto-oeffnen">
+            {props.account ? `Kapitän ${props.account}` : "Anmelden"}
           </Button>
         </div>
       </div>

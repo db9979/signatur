@@ -1,5 +1,6 @@
 // Service Worker für Signatur: App-Hülle und alle Programmteile (precache.json, beim Bau erzeugt) offline ablegen.
 // Navigation zuerst aus dem Netz (damit Updates ankommen), sonst aus dem Cache; Teile alter Versionen fliegen raus.
+// Die Schnittstelle (/api/) wird nie zwischengespeichert. Dazu Web-Push (Testpush, ab 0.6.0 „Du bist dran“).
 const CACHE = "signatur-v1";
 const SHELL = ["/", "/index.html", "/manifest.webmanifest", "/icon.svg", "/icon-192.png", "/icon-512.png"];
 
@@ -45,6 +46,7 @@ self.addEventListener("activate", (e) => {
 self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== "GET" || url.origin !== location.origin) return;
+  if (url.pathname.startsWith("/api/") || url.pathname === "/healthz" || url.pathname === "/version") return; // immer Netz
   if (e.request.mode === "navigate") {
     e.respondWith(
       fetch(e.request)
@@ -69,5 +71,27 @@ self.addEventListener("fetch", (e) => {
           return res;
         }),
     ),
+  );
+});
+
+self.addEventListener("push", (e) => {
+  let d = {};
+  try {
+    d = e.data ? e.data.json() : {};
+  } catch {
+    d = { body: e.data ? e.data.text() : "" };
+  }
+  const title = typeof d.title === "string" ? d.title : "Signatur";
+  e.waitUntil(self.registration.showNotification(title, { body: typeof d.body === "string" ? d.body : "", tag: d.tag, icon: "/icon-192.png", badge: "/icon-192.png", data: { url: typeof d.url === "string" && d.url.startsWith("/") ? d.url : "/" } }));
+});
+
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const url = (e.notification.data && e.notification.data.url) || "/";
+  e.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+      for (const c of list) if ("focus" in c) return c.navigate(url).then((w) => (w ?? c).focus());
+      return self.clients.openWindow(url);
+    }),
   );
 });
