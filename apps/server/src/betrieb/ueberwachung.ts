@@ -57,12 +57,13 @@ export function pruefen(ctx: Ctx): Befund[] {
     const n = Number(f.n);
     out.push(n ? { key: "mail", stufe: "fehler", titel: "Mailversand", text: `${n} fehlgeschlagene Mail${n === 1 ? "" : "s"} in der letzten Stunde: ${String(f.e ?? "").slice(0, 200)}` } : { key: "mail", stufe: "ok", titel: "Mailversand", text: "Keine Fehler in der letzten Stunde." });
   }
-  // Fristen der Partien (läuft jede Minute)
+  // Fristen der Partien (läuft jede Minute; Lebenszeichen nach der echten Uhr)
   const l = ctx.lauf;
+  const real = Date.now();
   if (!ctx.cfg.jobs) out.push({ key: "fristen", stufe: "ok", titel: "Fristen der Partien", text: "Hintergrundläufe abgeschaltet (JOBS=0)." });
-  else if (l.fristenStart && now - l.fristenStart > 5 * MIN) out.push({ key: "fristen", stufe: "fehler", titel: "Fristen der Partien", text: `Der Lauf hängt seit ${Math.round((now - l.fristenStart) / MIN)} Minuten.` });
+  else if (l.fristenStart && real - l.fristenStart > 5 * MIN) out.push({ key: "fristen", stufe: "fehler", titel: "Fristen der Partien", text: `Der Lauf hängt seit ${Math.round((real - l.fristenStart) / MIN)} Minuten.` });
   else if (l.fristenFehler && (!l.fristenOk || l.fristenFehler.at > l.fristenOk)) out.push({ key: "fristen", stufe: "fehler", titel: "Fristen der Partien", text: l.fristenFehler.text });
-  else if (now - (l.fristenOk ?? ctx.startedAt) > 10 * MIN) out.push({ key: "fristen", stufe: "fehler", titel: "Fristen der Partien", text: "Seit über 10 Minuten kein erfolgreicher Lauf." });
+  else if (real - (l.fristenOk ?? ctx.startedAt) > 10 * MIN) out.push({ key: "fristen", stufe: "fehler", titel: "Fristen der Partien", text: "Seit über 10 Minuten kein erfolgreicher Lauf." });
   else out.push({ key: "fristen", stufe: "ok", titel: "Fristen der Partien", text: l.fristenOk ? "Letzter Lauf ohne Fehler." : "Erster Lauf steht noch aus." });
   // Datenbankgröße
   const mb = dbGroesse(ctx) / 1048576;
@@ -70,7 +71,7 @@ export function pruefen(ctx: Ctx): Befund[] {
   // Sicherung
   const last = Number(kvGet(ctx.db, "last_backup") ?? 0);
   const alter = last ? (now - last) / HOUR : null;
-  if (alter === null) out.push({ key: "sicherung", stufe: now - ctx.startedAt > 2 * HOUR && ctx.cfg.jobs ? "fehler" : "warnung", titel: "Sicherung", text: "Noch keine Sicherung angelegt." });
+  if (alter === null) out.push({ key: "sicherung", stufe: real - ctx.startedAt > 2 * HOUR && ctx.cfg.jobs ? "fehler" : "warnung", titel: "Sicherung", text: "Noch keine Sicherung angelegt." });
   else if (alter > SICHERUNG_MAX_H) out.push({ key: "sicherung", stufe: "fehler", titel: "Sicherung", text: `Letzte Sicherung vor ${Math.round(alter)} Stunden (Grenze ${SICHERUNG_MAX_H} h).` });
   else out.push({ key: "sicherung", stufe: "ok", titel: "Sicherung", text: `Letzte Sicherung vor ${Math.max(0, Math.round(alter))} Stunden.` });
   // Wächter auf dem Pi

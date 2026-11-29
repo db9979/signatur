@@ -127,6 +127,7 @@ export class Mailer {
   }
 
   private headers(m: OutMail): Record<string, string> {
+    if (m.kind === "betrieb") return { "Auto-Submitted": "auto-generated" }; // Meldungen an den Betreiber: nichts abzubestellen
     return { "List-Unsubscribe": `<${m.unsubscribeUrl}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click", "Auto-Submitted": "auto-generated" };
   }
 

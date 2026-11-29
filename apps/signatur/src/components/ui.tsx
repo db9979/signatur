@@ -56,6 +56,7 @@ export function Segmented<T extends string>(props: {
   compact?: boolean; // Aktionsleiste: kleine Knöpfe, Hinweis nur als Titel
   testId?: string;
   labelExtra?: ReactNode; // rechts neben der Überschrift (z. B. Batterie)
+  columns?: number; // Spalten je Zeile (Standard: alle in einer Zeile)
 }) {
   const c = props.compact;
   return (
@@ -64,7 +65,7 @@ export function Segmented<T extends string>(props: {
         <span>{props.label}</span>
         {props.labelExtra}
       </div>
-      <div className="grid gap-1" style={{ gridTemplateColumns: `repeat(${props.options.length}, minmax(0, 1fr))` }}>
+      <div className="grid gap-1" style={{ gridTemplateColumns: `repeat(${props.columns ?? props.options.length}, minmax(0, 1fr))` }}>
         {props.options.map((o) => {
           const on = o.value === props.value;
           return (

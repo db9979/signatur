@@ -179,13 +179,20 @@ await register(page, `maat${suffix}@example.org`, `Maat ${suffix}`, code);
 await shot(page, out, "mobil-3-konto", "Konto (Handy)");
 if ((await page.getByTestId("admin-oeffnen").count()) !== 0) fail("Admin-Knopf für einen Spieler sichtbar");
 
-// Tagesfahrt einreichen (fertige Fahrt aus dem Kern, Nachbesprechung im Spiel)
+// Tagesfahrt einreichen (fertige Fahrt aus dem Kern, Nachbesprechung im Spiel). Ab 0.8.1 zählt sie für die Tagesliste
+// nur mit dem Start-Token, das das Spiel beim Auslaufen angemeldet holt – hier nachgestellt, weil die Fahrt fertig geladen wird.
+await page.evaluate(async (day) => {
+  const r = await fetch("/api/fahrten/start", { method: "POST", headers: { "X-Signatur": "1", "Content-Type": "application/json" }, body: JSON.stringify({ art: "tages" }) });
+  const j = await r.json();
+  localStorage.setItem("signatur.starttoken.v1", JSON.stringify({ [day]: j.token }));
+}, game.daily);
 await page.getByTestId("zurueck").click(); // „◀ Start“ oben links im Konto
 await page.getByTestId("fortsetzen").click();
 await page.getByTestId("nachbesprechung").waitFor();
 await page.getByTestId("einreichen").click();
 await page.getByTestId("eingereicht").waitFor();
 if (!(await page.getByTestId("eingereicht").textContent()).includes("Punkte")) fail("Einreichen ohne Punkte");
+if (!/Tagesliste: Platz|Zählt für die Tagesliste/.test(await page.getByTestId("eingereicht").textContent())) fail("Tagesfahrt mit Start-Token zählt nicht für die Tagesliste");
 await page.getByTestId("eingereicht").scrollIntoViewIfNeeded();
 await page.screenshot({ path: `${out}/mobil-4-eingereicht.png` });
 await page.getByTestId("zur-bestenliste").click();

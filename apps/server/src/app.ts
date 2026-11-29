@@ -55,7 +55,7 @@ export function createApp(cfg: Config, opts: AppOptions = {}): { server: Server;
     limiter: new RateLimiter(opts.now),
     fails: new FailCounter(opts.now),
     lauf: { fristenOk: null, fristenFehler: null, fristenStart: null },
-    startedAt: clock(),
+    startedAt: Date.now(), // echte Uhr (Überwachung der Hintergrundläufe)
     mailer: new Mailer(db, cfg, signKey),
     push: new Push(db, cfg, loadVapid(cfg.dataDir), opts.pushSender),
     now: () => clock() + offset,

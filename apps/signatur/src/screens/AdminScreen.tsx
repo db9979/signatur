@@ -80,7 +80,7 @@ export function AdminScreen(props: { onBack: () => void; onView: (runId: number)
   return (
     <div className="mx-auto grid max-w-3xl gap-3 p-3" data-testid="admin">
       <SeitenKopf back={{ label: "Konto", onClick: props.onBack }} title="Admin-Bereich" />
-      <Segmented<Tab> label="Bereich" value={tab} onChange={setTab} compact testId="admin-tabs" options={TABS.map(({ value, label }) => ({ value, label }))} />
+      <Segmented<Tab> label="Bereich" value={tab} onChange={setTab} compact columns={4} testId="admin-tabs" options={TABS.map(({ value, label }) => ({ value, label }))} />
       {body}
     </div>
   );
