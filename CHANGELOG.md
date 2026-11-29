@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.5.1 (29.11.2026)
+- Fahrt ohne Seiten-Scrollen auf Handy, Tablet und PC; Karte am Handy etwa zwei Drittel des Bildschirms
+- Lageband mit Kette und wichtigster Warnung über der Karte, Auftrag als Plakette, Rückmeldung als kurze Einblendung
+- Schlanke Leiste unten; Details-Blatt schließt mit ✕, Wischen oder Antippen der Karte; Hinweise nur in den ersten Fahrten
+- PC: drei Spalten (Lage, Karte, Befehle), Tastenkürzel, Mausrad-Zoom, Kurzinfo beim Überfahren
+- Lagebrief, Ausrüstung, Nachbesprechung, Start und Auszeichnungen am PC mehrspaltig
+
 ## 0.5.0 (29.11.2026)
 - Server im Container (Node 22, SQLite im Volume ./data, tägliche Sicherung) ersetzt nginx
 - Konto: Registrierung mit Einladungscode, Bestätigungsmail, Passwort vergessen, Konto löschen; Solo bleibt ohne Konto
