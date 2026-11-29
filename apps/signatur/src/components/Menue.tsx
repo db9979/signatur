@@ -1,4 +1,4 @@
-// Menü hinter ☰: Navigation (Start, Laufbahn, Bestenliste, Auszeichnungen, Konto), Einstellungen (eigene Ansicht),
+// Menü hinter ☰: Navigation (Start, Laufbahn, Partien, Bestenliste, Auszeichnungen, Konto), Einstellungen (eigene Ansicht),
 // Hilfe (Einführung, Kurzanleitung, Tastenkürzel, Bedienhinweise, Anleitung als PDF) und abgesetzt „Fahrt abbrechen“
 // (mit Rückfrage). Unten Version und Speicherort.
 import { useState, type ReactNode } from "react";
@@ -9,7 +9,7 @@ import { BackLink, Confirm, Sheet } from "./ui.tsx";
 
 declare const __APP_VERSION__: string;
 
-export type MenuTarget = "start" | "laufbahn" | "bestenliste" | "auszeichnungen" | "konto";
+export type MenuTarget = "start" | "laufbahn" | "partien" | "bestenliste" | "auszeichnungen" | "konto";
 
 function Eintrag(p: { children: ReactNode; onClick: () => void; testId: string; current?: boolean; hint?: string }) {
   return (
@@ -83,6 +83,9 @@ export function Menu(p: {
               </Eintrag>
               <Eintrag onClick={() => nav("laufbahn")} testId="menue-laufbahn" current={p.screen === "laufbahn"}>
                 Laufbahn
+              </Eintrag>
+              <Eintrag onClick={() => nav("partien")} testId="menue-partien" current={p.screen === "partien"} hint="Jäger gegen Gejagten, mit Konto">
+                Partien
               </Eintrag>
               <Eintrag onClick={() => nav("bestenliste")} testId="menue-bestenliste" current={p.screen === "bestenliste"}>
                 Bestenliste

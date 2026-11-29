@@ -62,6 +62,8 @@ export function PlayScreen(props: {
   onResolved: (s: GameState) => void;
   sheetOpen?: boolean; // Einführung: Blatt von außen öffnen
   onSheet?: (open: boolean) => void;
+  onSubmit?: (o: Orders) => void; // 0.7.0 Partie: Befehle an den Server statt lokal auswerten
+  waiting?: string | null; // 0.7.0 Partie: abgegeben, „Warte auf Gegner“ (Ausführen gesperrt)
 }) {
   const { state: s } = props;
   const size = useGroesse();
@@ -203,12 +205,19 @@ export function PlayScreen(props: {
     if (h.patch?.refBearing !== undefined && h.patch.refBearing !== null) setFocusBump((f) => ({ n: f.n + 1, to: along(ship, h.patch?.refBearing ?? 0, HEX_W * 3) }));
     if (h.id === "land" || h.highlight) setFocusBump((f) => ({ n: f.n + 1, to: null }));
   };
-  const blocked = sub && battAfter < 0 ? "Batterie reicht nicht: auftauchen, schnorcheln oder langsamer fahren." : null;
+  const blocked = props.waiting ?? (sub && battAfter < 0 ? "Batterie reicht nicht: auftauchen, schnorcheln oder langsamer fahren." : null);
   const go = () => {
     if (blocked) return;
     const err = validateOrders(s, planned, RULES);
     if (err) {
       setError(err);
+      return;
+    }
+    if (props.onSubmit) {
+      props.onSubmit(planned);
+      setDest(null);
+      setSheet(false);
+      setPop(null);
       return;
     }
     const next = resolveTurn(s, planned, RULES);
