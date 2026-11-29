@@ -1,0 +1,249 @@
+/* Anleitung im Stil „Seekarte und Papier“: dezenter Papierton, Marinetinte, Siegelrot für Gefahr, Messing für Tipps.
+   Schriften wie im Spiel (Fraunces, IBM Plex Sans/Mono), im PDF eingebettet. Seiten: A4, von seiten.ts gefüllt. */
+@import "../../../apps/signatur/src/styles.css";
+
+@page {
+  size: A4;
+  margin: 0;
+}
+
+:root {
+  --a-papier: #fbf8f1;
+  --a-tinte: #14243a;
+  --a-tinte2: #4a5568;
+  --a-linie: #d9cfb8;
+  --a-see: #24507a;
+  --a-siegel: #a8321f;
+  --a-siegel-bg: #fbece7;
+  --a-messing: #7e5a1e;
+  --a-messing-rand: #a37f2c;
+  --a-messing-bg: #f6efdc;
+  --a-moos: #2f6b4f;
+  --a-moos-bg: #e9f2eb;
+  --a-see-bg: #e8eff6;
+}
+
+html,
+body {
+  background: #d8d2c4;
+  color: var(--a-tinte);
+  font-family: var(--font-sans);
+  hyphens: auto;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+#root {
+  padding: 0;
+}
+
+/* Fluss vor dem Umbruch: so breit wie der Satzspiegel, damit die Höhen stimmen */
+#fluss {
+  width: 174mm;
+  position: absolute;
+  left: -9999px;
+  top: 0;
+}
+
+.seiten {
+  display: grid;
+  justify-content: center;
+  gap: 8mm;
+  padding: 8mm 0;
+}
+@media print {
+  html,
+  body {
+    background: var(--a-papier);
+  }
+  .seiten {
+    display: block;
+    gap: 0;
+    padding: 0;
+  }
+}
+
+.seite {
+  position: relative;
+  width: 210mm;
+  height: 297mm;
+  overflow: hidden;
+  background: var(--a-papier);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.18);
+  break-after: page;
+  page-break-after: always;
+}
+@media print {
+  .seite {
+    box-shadow: none;
+  }
+}
+.seite:last-child {
+  break-after: auto;
+}
+.seite .kopf,
+.seite .fuss {
+  position: absolute;
+  left: 18mm;
+  right: 18mm;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 7.5pt;
+  color: var(--a-tinte2);
+  letter-spacing: 0.02em;
+}
+.seite .kopf {
+  top: 9mm;
+  border-bottom: 0.3mm solid var(--a-linie);
+  padding-bottom: 1.5mm;
+}
+.seite .kopf b {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  color: var(--a-tinte);
+  font-size: 8.5pt;
+}
+.seite .fuss {
+  bottom: 9mm;
+  border-top: 0.3mm solid var(--a-linie);
+  padding-top: 1.5mm;
+}
+.seite .fuss .nr {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  color: var(--a-tinte);
+  font-size: 8.5pt;
+}
+.seite .inhalt {
+  position: absolute;
+  top: 19mm;
+  bottom: 18mm;
+  left: 18mm;
+  right: 18mm;
+  overflow: hidden;
+}
+.seite.titel .kopf,
+.seite.titel .fuss,
+.seite.teil .kopf {
+  display: none;
+}
+
+/* Satz */
+.satz {
+  font-size: 9.6pt;
+  line-height: 1.48;
+}
+.satz > * {
+  margin: 0 0 2.6mm;
+}
+.satz p {
+  text-align: left;
+}
+.satz h1 {
+  font-family: var(--font-serif);
+  font-size: 22pt;
+  line-height: 1.1;
+  font-weight: 700;
+  margin: 2mm 0 2mm;
+  color: var(--a-tinte);
+}
+.satz h1 .nr {
+  display: block;
+  font-family: var(--font-sans);
+  font-size: 8.5pt;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--a-messing);
+  margin-bottom: 1.5mm;
+}
+.satz .vorspann {
+  font-size: 11pt;
+  line-height: 1.45;
+  color: var(--a-tinte2);
+  border-bottom: 0.4mm solid var(--a-messing-rand);
+  padding-bottom: 3mm;
+  margin-bottom: 4mm;
+}
+.satz h2 {
+  font-family: var(--font-serif);
+  font-size: 13.5pt;
+  font-weight: 600;
+  line-height: 1.2;
+  margin: 4.5mm 0 1.8mm;
+  color: var(--a-see);
+}
+.satz h3 {
+  font-size: 10.4pt;
+  font-weight: 600;
+  margin: 3mm 0 1.2mm;
+}
+.satz ul,
+.satz ol {
+  padding-left: 5mm;
+}
+.satz ul {
+  list-style: disc;
+}
+.satz ol {
+  list-style: decimal;
+}
+.satz li {
+  margin: 0 0 1mm;
+}
+.satz li::marker {
+  color: var(--a-messing);
+}
+.satz strong,
+.satz b {
+  font-weight: 600;
+}
+.satz dfn {
+  font-style: normal;
+  font-weight: 600;
+  border-bottom: 0.3mm dotted var(--a-see);
+}
+.satz code,
+.satz kbd,
+.satz .mono {
+  font-family: var(--font-mono);
+  font-size: 0.92em;
+  background: rgba(20, 36, 58, 0.06);
+  border-radius: 1mm;
+  padding: 0 0.8mm;
+}
+.satz kbd {
+  border: 0.25mm solid var(--a-linie);
+  background: #fff;
+}
+.satz a {
+  color: var(--a-see);
+  text-decoration: none;
+}
+
+/* Tabellen */
+.satz table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 8.6pt;
+  line-height: 1.35;
+}
+.satz th {
+  text-align: left;
+  font-weight: 600;
+  background: var(--a-see-bg);
+  border-bottom: 0.4mm solid var(--a-see);
+  padding: 1.2mm 1.6mm;
+}
+.satz td {
+  border-bottom: 0.25mm solid var(--a-linie);
+  padding: 1.1mm 1.6mm;
+  vertical-align: top;
+}
+.satz td.z,
+.satz th.z {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+

@@ -9,3 +9,7 @@ auto-deploy.log
 !.env.example
 data/
 .data/
+
+# Anleitung: Zwischenstände (Bilder, HTML-Fassung, abgeleitete Zahlen)
+docs/anleitung/ausgabe/
+docs/anleitung/src/generiert/

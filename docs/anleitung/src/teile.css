@@ -1,0 +1,360 @@
+/* Bausteine der Anleitung: Kästen, Bilder mit Markierungen, Einheiten, Verzeichnis, Titel- und Teilseiten. */
+/* Kästen */
+.kasten {
+  border-radius: 1.6mm;
+  padding: 2.4mm 3mm 2.4mm 3.4mm;
+  border-left: 1.4mm solid;
+  break-inside: avoid;
+}
+.kasten > :last-child {
+  margin-bottom: 0;
+}
+.kasten > * {
+  margin: 0 0 1.4mm;
+}
+.kasten .k-titel {
+  font-weight: 600;
+  font-size: 8pt;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-bottom: 1mm;
+}
+.kasten.tipp {
+  background: var(--a-messing-bg);
+  border-color: var(--a-messing-rand);
+}
+.kasten.tipp .k-titel {
+  color: var(--a-messing);
+}
+.kasten.warnung {
+  background: var(--a-siegel-bg);
+  border-color: var(--a-siegel);
+}
+.kasten.warnung .k-titel {
+  color: var(--a-siegel);
+}
+.kasten.beispiel {
+  background: var(--a-see-bg);
+  border-color: var(--a-see);
+}
+.kasten.beispiel .k-titel {
+  color: var(--a-see);
+}
+.kasten.merke {
+  background: var(--a-moos-bg);
+  border-color: var(--a-moos);
+}
+.kasten.merke .k-titel {
+  color: var(--a-moos);
+}
+
+/* Bilder */
+.bild {
+  margin: 1mm 0 3mm;
+  break-inside: avoid;
+}
+.bild .rahmen {
+  position: relative;
+  margin: 0 auto;
+  border: 0.3mm solid var(--a-linie);
+  border-radius: 1.6mm;
+  overflow: hidden;
+  background: #fff;
+}
+.bild img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.bild .marken {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.bild figcaption {
+  font-size: 8pt;
+  color: var(--a-tinte2);
+  margin-top: 1.2mm;
+  text-align: center;
+}
+.bild .fehlt {
+  display: grid;
+  place-items: center;
+  height: 40mm;
+  font-size: 8.5pt;
+  color: var(--a-tinte2);
+  background: repeating-linear-gradient(45deg, #fff 0 3mm, #f4efe4 3mm 6mm);
+}
+.bild-zeile {
+  display: grid;
+  gap: 4mm;
+  align-items: start;
+}
+.bild-mit-legende {
+  display: grid;
+  grid-template-columns: 62mm 1fr;
+  gap: 5mm;
+  align-items: start;
+  break-inside: avoid;
+}
+.legende {
+  list-style: none !important;
+  padding: 0 !important;
+  font-size: 8.8pt;
+  line-height: 1.38;
+}
+.legende li {
+  display: grid;
+  grid-template-columns: 5.2mm 1fr;
+  gap: 1.6mm;
+  margin-bottom: 1.4mm;
+}
+.legende .n,
+.marke-n {
+  display: inline-grid;
+  place-items: center;
+  width: 4.6mm;
+  height: 4.6mm;
+  border-radius: 50%;
+  background: var(--a-siegel);
+  color: #fff;
+  font-weight: 600;
+  font-size: 7.5pt;
+  line-height: 1;
+}
+.legende .n.leer {
+  background: var(--a-tinte2);
+}
+
+/* Einheiten und Schiffe */
+.einheit {
+  display: grid;
+  grid-template-columns: 30mm 1fr;
+  gap: 4mm;
+  border: 0.3mm solid var(--a-linie);
+  border-radius: 2mm;
+  padding: 3mm;
+  background: #fffdf8;
+  break-inside: avoid;
+}
+.einheit h3 {
+  margin: 0 0 0.6mm;
+  font-family: var(--font-serif);
+  font-size: 12pt;
+}
+.einheit .art {
+  color: var(--a-tinte2);
+  font-size: 8.5pt;
+  margin-bottom: 1.5mm;
+}
+.einheit .marken-reihe {
+  display: flex;
+  gap: 1.5mm;
+  justify-content: center;
+  font-size: 6.5pt;
+  color: var(--a-tinte2);
+  text-align: center;
+  margin-top: 1.5mm;
+}
+.einheit .marken-reihe svg {
+  width: 8mm;
+  height: 8mm;
+  display: block;
+  margin: 0 auto 0.4mm;
+}
+.einheit .gross {
+  width: 30mm;
+  height: 30mm;
+  border-radius: 2mm;
+  background: var(--sg-deep);
+}
+.einheit dl {
+  display: grid;
+  grid-template-columns: 19mm 1fr;
+  gap: 0.8mm 2mm;
+  font-size: 8.6pt;
+  margin: 0;
+}
+.einheit dt {
+  font-weight: 600;
+  color: var(--a-see);
+}
+.einheit dd {
+  margin: 0;
+}
+.einheit .hilft {
+  margin-top: 1.6mm;
+  background: var(--a-moos-bg);
+  border-radius: 1.2mm;
+  padding: 1.4mm 2mm;
+  font-size: 8.6pt;
+}
+.einheit .hilft ul {
+  margin: 0.4mm 0 0;
+  padding-left: 4mm;
+}
+.einheit .hilft li {
+  margin: 0;
+}
+
+/* Kette */
+.kette-grafik {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+/* Inhaltsverzeichnis */
+.verzeichnis {
+  list-style: none !important;
+  padding: 0 !important;
+}
+.verzeichnis li {
+  margin: 0;
+}
+.verzeichnis a {
+  display: flex;
+  align-items: baseline;
+  gap: 2mm;
+  color: var(--a-tinte);
+}
+.verzeichnis a .punkte {
+  flex: 1;
+  border-bottom: 0.3mm dotted var(--a-tinte2);
+  transform: translateY(-0.8mm);
+}
+.verzeichnis a .s {
+  font-family: var(--font-mono);
+  font-size: 0.95em;
+  min-width: 7mm;
+  text-align: right;
+}
+.verzeichnis .stufe1 {
+  font-weight: 600;
+  font-size: 10.4pt;
+  margin-top: 2.2mm;
+}
+.verzeichnis .stufe1 .knr {
+  color: var(--a-messing);
+  font-family: var(--font-mono);
+  min-width: 7mm;
+}
+.verzeichnis .stufe2 {
+  font-size: 8.8pt;
+  padding-left: 9mm;
+  color: var(--a-tinte2);
+}
+
+/* Titelseite und Teilseiten */
+.titelblatt {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  padding: 28mm 22mm 22mm;
+  background:
+    radial-gradient(circle at 80% 18%, rgba(36, 80, 122, 0.08), transparent 55%),
+    var(--a-papier);
+}
+.titelblatt .ober {
+  font-size: 9pt;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--a-messing);
+  font-weight: 600;
+}
+.titelblatt h1 {
+  font-family: var(--font-serif);
+  font-size: 54pt;
+  line-height: 1;
+  margin: 6mm 0 3mm;
+  font-weight: 700;
+}
+.titelblatt .unter {
+  font-size: 14pt;
+  color: var(--a-tinte2);
+  max-width: 130mm;
+}
+.titelblatt .mitte {
+  display: grid;
+  place-items: center;
+}
+.titelblatt .daten {
+  display: flex;
+  justify-content: space-between;
+  border-top: 0.5mm solid var(--a-messing-rand);
+  padding-top: 3mm;
+  font-size: 9.5pt;
+}
+.titelblatt .daten b {
+  font-family: var(--font-mono);
+  font-weight: 500;
+}
+.teilblatt {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  padding: 0 24mm;
+}
+.teilblatt .ober {
+  font-size: 9pt;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--a-messing);
+  font-weight: 600;
+}
+.teilblatt h1 {
+  font-family: var(--font-serif);
+  font-size: 34pt;
+  margin: 4mm 0;
+}
+
+/* Hilfsklassen */
+.zwei {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5mm;
+}
+.klein {
+  font-size: 8.4pt;
+  color: var(--a-tinte2);
+}
+.mitte {
+  text-align: center;
+}
+.schritte {
+  counter-reset: schritt;
+  list-style: none !important;
+  padding: 0 !important;
+}
+.schritte > li {
+  counter-increment: schritt;
+  position: relative;
+  padding-left: 9mm;
+  margin-bottom: 2mm;
+}
+.schritte > li::before {
+  content: counter(schritt);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 6mm;
+  height: 6mm;
+  border-radius: 50%;
+  background: var(--a-see);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-weight: 600;
+  font-size: 8.5pt;
+}
+.signatur-farbe {
+  display: inline-block;
+  width: 2.6mm;
+  height: 2.6mm;
+  border-radius: 0.6mm;
+  margin-right: 1mm;
+  vertical-align: baseline;
+}

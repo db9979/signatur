@@ -1,0 +1,5 @@
+{
+  "extends": "../../apps/signatur/tsconfig.json",
+  "compilerOptions": { "types": ["node", "vite/client"], "resolveJsonModule": true },
+  "include": ["src", "vite.config.ts", "../../apps/signatur/src/vite-env.d.ts"]
+}

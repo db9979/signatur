@@ -18,6 +18,18 @@ Handy zuerst, offline spielbar (PWA), eigenständig auslieferbar.
     npm run e2e       # Durchspieltest (Playwright)
     npm run server:dev   # Server mit Mails als Datei (.data/mails), nach npm run build
     npm run e2e:server   # Durchlauf gegen den Container (Konto, Bestenliste, Admin)
+    npm run anleitung    # Anleitung (PDF) neu erzeugen: Bilder aus dem Spiel, Zahlen aus den Regeln
+
+## Anleitung
+
+Die Spielanleitung (`apps/signatur/public/anleitung/signatur-anleitung.pdf`, im Spiel unter
+`/anleitung/signatur-anleitung.pdf`) entsteht vollständig automatisch: Kapitel als TSX unter `docs/anleitung/src/kapitel`,
+alle Zahlen aus `RULES`, Einheitenseiten aus denselben Daten wie die Bildkarten, Bildschirmfotos per Playwright aus dem
+gebauten Spiel (Handy und PC, feste Startwerte, Server mit `MAIL_MODE=datei`). **Vor jedem Release `npm run anleitung`**
+und das PDF mit einchecken – `npm test` schlägt fehl, wenn die Anleitung nicht zur Version in `package.json` passt.
+Nach Änderungen an der Oberfläche genügt ebenfalls `npm run anleitung`; fehlt ein Element, meldet das Skript die
+betroffene Markierung. Schneller: `--ohne-bau` (Spiel schon gebaut), `--ohne-bilder` (nur Text), `--nur start,fahrt`
+(nur diese Fotos). Die HTML-Fassung liegt danach in `docs/anleitung/ausgabe/html`.
 
 ## Ausliefern
 

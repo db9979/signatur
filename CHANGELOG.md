@@ -1,5 +1,12 @@
 # Änderungen
 
+Ablauf vor jedem Release: Version in `package.json` erhöhen, Eintrag hier, dann `npm run anleitung` (Anleitung als PDF
+neu erzeugen und mit einchecken – `npm test` prüft, dass sie zur Version passt).
+
+## Unveröffentlicht
+- Ausführliche Anleitung als PDF (im Menü und auf der Startseite verlinkt, offline verfügbar), automatisch aus Regeln und
+  Bildschirmfotos des Spiels erzeugt (`npm run anleitung`)
+
 ## 0.4.4 (29.11.2026)
 - Details-Blatt lässt sich oben mit „Ausblenden ✕“ und unten mit „Ausblenden ▾“ wieder schließen
 
