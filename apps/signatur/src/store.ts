@@ -7,12 +7,15 @@ export type Theme = "system" | "light" | "dark";
 export interface Settings {
   teaching: boolean; // Lehrmodus, standardmäßig aus
   theme: Theme;
+  sound: boolean; // Töne (WebAudio); klingen erst nach der ersten Berührung
+  vibration: boolean; // Vibration, wo das Gerät sie kann
+  introSeen: boolean; // Einführung gesehen oder übersprungen
 }
 
 const SETTINGS_KEY = "signatur.einstellungen.v1";
 const GAME_KEY = "signatur.stand.v1";
 
-export const DEFAULT_SETTINGS: Settings = { teaching: false, theme: "system" };
+export const DEFAULT_SETTINGS: Settings = { teaching: false, theme: "system", sound: true, vibration: true, introSeen: false };
 
 export function loadSettings(): Settings {
   try {
@@ -20,6 +23,9 @@ export function loadSettings(): Settings {
     return {
       teaching: raw.teaching === true,
       theme: raw.theme === "light" || raw.theme === "dark" ? raw.theme : "system",
+      sound: raw.sound !== false,
+      vibration: raw.vibration !== false,
+      introSeen: raw.introSeen === true,
     };
   } catch {
     return DEFAULT_SETTINGS;
