@@ -228,9 +228,9 @@ export function App() {
           onYard={() => setScreen("werft")}
           onHome={() => setScreen("start")}
           extra={
-            intro === null && submittable(game, legOf(game)) ? (
-              <SubmitCard key={`${game.seed}-${game.log.length}`} game={game} loggedIn={!!konto.user} onLogin={() => setScreen("konto")} onBoard={() => setScreen("bestenliste")} />
-            ) : null
+            intro === null && submittable(game, legOf(game))
+              ? (bar) => <SubmitCard key={`${game.seed}-${game.log.length}`} bar={bar} game={game} loggedIn={!!konto.user} onLogin={() => setScreen("konto")} onBoard={() => setScreen("bestenliste")} />
+              : undefined
           }
         />
       )}

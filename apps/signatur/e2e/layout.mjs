@@ -1,7 +1,8 @@
 // Anordnung je Bildschirmgröße: Fahrt ohne senkrechtes Seiten-Scrollen (Handy 390×844, Tablet 820×1180, PC 1280×720
 // und 1920×1080), kein waagerechtes Überlaufen, keine Konsolenfehler; Lageband, Blatt (Ausblenden, Karte antippen),
 // Tastenkürzel am PC (1–3, Q/W/E, Enter, Esc, ?). Bilder: Fahrt ruhig, mit Warnung, Blatt offen, U-Boot, Dunkel und
-// Nacht am Handy; Fahrt, Lagebrief, Ausrüstung, Nachbesprechung am PC; Fahrt am Tablet.
+// Nacht am Handy; Fahrt, Lagebrief, Ausrüstung, Nachbesprechung am PC (1280×720, 1920×1080, 1024×768, Handlungen der
+// Nachbesprechung ohne Scrollen sichtbar); Fahrt am Tablet.
 // Aufruf allein: npm run build && node e2e/layout.mjs [Bildordner]   (sonst aus durchspielen.mjs)
 import { spawn } from "node:child_process";
 import { mkdirSync } from "node:fs";
@@ -163,6 +164,15 @@ async function wide(browser, base, out, name, vp, full, theme = "light") {
   await page.getByTestId("zug-vor").click();
   await page.waitForTimeout(300);
   await snap(page, out, `${name}-nachbesprechung`, `${name} Nachbesprechung`);
+  // Handlungen der Nachbesprechung ohne Scrollen im ersten Bildschirm
+  for (const id of ["neue-fahrt", "nochmal", "teilen", "einreichen-zum-konto"]) {
+    const box = await page.getByTestId(id).boundingBox().catch(() => null);
+    if (!box) {
+      if (id !== "einreichen-zum-konto") fail(`${name}: Nachbesprechung ohne „${id}“`);
+      continue;
+    }
+    if (box.y < 0 || box.y + box.height > vp.height + 1) fail(`${name}: „${id}“ in der Nachbesprechung nicht im ersten Bildschirm`);
+  }
   if (errors.length) fail(`${name}: Konsolenfehler: ${errors.join(" | ")}`);
   await ctx.close();
 }
@@ -174,7 +184,7 @@ export async function layoutRuns(browser, base, out) {
   await wide(browser, base, out, "pc-1920x1080", { width: 1920, height: 1080 }, true);
   await wide(browser, base, out, "pc-1280x720-dunkel", { width: 1280, height: 720 }, false, "dark");
   await wide(browser, base, out, "tablet-820x1180", { width: 820, height: 1180 }, false);
-  await wide(browser, base, out, "tablet-1024x768", { width: 1024, height: 768 }, false);
+  await wide(browser, base, out, "pc-1024x768", { width: 1024, height: 768 }, true);
   console.log(`Anordnung: Handy, Tablet, PC ohne Seiten-Scrollen in der Fahrt – Bilder in ${out}`);
 }
 
