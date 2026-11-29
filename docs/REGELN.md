@@ -1330,3 +1330,60 @@ Kette Küste +2“) und die Trefferchance. Nach dem Zug: Meldungen `event.art` *
 (Kette vorher → nachher), **mine_gelegt**, **mine_detoniert**. Nachbesprechung und Gegnersicht zeigen jeden Einsatz mit
 Folgen (`Debrief.waffen`), die Lehren nennen teure Schüsse („Dein Seezielflugkörper in Zug 6 brachte die Küste auf
 Zuweisen“) und loben gebrochene Glieder.
+
+## 22. Mehrspieler 0.8.0: U-Boot gegen U-Jäger, Gemeinsam gegen die KI
+
+Umsetzung von VORLAGE-MEHRSPIELER 4 und 5 (dazu 6/6a/7/9). Mehrspieler-Regelversion `PARTIE.version` 2 (laufende
+0.7-Partien werden nachgerechnet und laufen bei gleichem Verlauf weiter). Zahlen in `partie-regeln.ts`.
+
+### 22.1 U-Boot gegen U-Jäger (`ujagd`)
+
+- Gejagter fährt **nur das U-Boot** (alle U-Boot-Regeln aus 15.7 und 21: Tiefe, Batterie, Schnorcheln, Torpedos,
+  Minen legen mit Ausrüstung). Missionen: **Durchbruch getaucht** (Mission Durchbruch) und **Lauschposten** in
+  Küstengewässern; auf **Offener See** (Grauwasser) **Durch die Sperrlinie** – die vorhandenen Regeln erlauben dort keine
+  andere Durchbruchsmission. Karte und Schwelle wie im Solo mit U-Boot.
+- Katalog des Jägers (Punkte 10/14/18, höchstens 2 gleiche, 3 Hex Abstand zum Start): U-Jagd-Fregatte 5 (Wasser),
+  U-Jagd-Hubschrauber 4 (Land, ab Zug 2 in der Luft), Seefernaufklärer 3 (Kartenrand, ab Zug 3; gegen das U-Boot mit
+  Sonarbojen/MAD auf Verdacht und 2 Leichttorpedos), Horchkette 2, Minenfeld 2, Küstenradar 2 (wirkt nur gegen
+  Aufgetaucht/Mast). Alle melden an die Küste.
+- Befehle (3 BP) wie 3.2, dazu: **Fregatte bewegen** (1 BP); **aktives Sonar** je Fregatte (0 BP) – findet nach Tiefe
+  (15.7) und verrät die Fregatte dem U-Boot mit Peilung und Entfernung (bis 8 Hex); **Tauchpunkt** des Hubschraubers
+  (1 BP, Sprung bis 4 Hex, ab Zug 2); **Bojenfeld** (1 BP): der Aufklärer fliegt zu einem Wasserfeld höchstens 2 Hex
+  entfernt und wirft Bojen ab, die dort 3 Züge (Abwurfzug mitgezählt) wie eine Horchkette hören (Akustik 2 Hex, die
+  Sprungschicht wirkt nicht); 2 Bojenfelder je Aufklärer; Bojen oder Kurs, nicht beides im selben Zug.
+- Frist des U-Boots: gleiche Tiefe, Schleichfahrt ohne Bewegung; reicht die Batterie nicht, schnorchelt es auf
+  Sehrohrtiefe bzw. taucht auf. Frist des Jägers: KI (wie 6).
+- Wertung wie 3.3; Bestenliste „U-Jäger“ und „U-Boot“ getrennt von „Jäger gegen Gejagten“.
+
+### 22.2 Gemeinsam gegen die KI (`gemeinsam`)
+
+- **Spielstand**: Der Kern rechnet je Spielstand ein Schiff. `GemeinsamStand` koppelt deshalb **zwei Fahrten** (je Rolle
+  eine) auf derselben Karte mit denselben Einheiten. Je Zug: erst der **Partner**, dann der **Geleitschutz**. Die KI
+  entscheidet einmal (im ersten Teil) über ein **gemeinsames Gegnerlagebild**: je Seite die heißere Kette beider Fahrten,
+  Kontakte beider; im zweiten Teil gelten dieselben Befehle (Einheiten stehen schon, Sensor- und Feuerbefehle bleiben).
+  Danach übernehmen beide Fahrten die Einheiten (Orte, Munition, Verluste). Die Küste führt **je Schiff eine eigene
+  Kette** (Entdeckung, Melden, Zuweisen, Abwehr rechnet jede Fahrt selbst). Eine Fahrt am Ziel oder versenkt wartet,
+  die andere fährt weiter.
+- **Rollen und Schiffe**: Geleitschutz Korvette/Fregatte. **Geleit**: der Geleitschutz fährt den Auftrag mit Versorger
+  (15.2, der Versorger folgt automatisch), der Partner fährt das **U-Boot als Vorpostenjäger** (Durchbruch). Den
+  Versorger als eigene Spielerrolle gibt es noch nicht. **Durchbruch zu zweit**: Partner Korvette, Fregatte oder
+  U-Boot. Offene See: Durchbruch = Sperrlinie. Beide wählen Schiff und Ausrüstung nach dem Lagebrief (keine Aufstellung –
+  die Küste stellt der Seed auf). Das U-Boot im Küstengewässer bekommt die Sprungschicht aus eigenem Unterseed.
+- **Datenlink** (Befehl je Zug, 0 KP): wer sendet, hat **Abstrahlung +1** (Signatur). Senden **beide**, sieht jeder im
+  nächsten Zug das Lagebild des anderen: dessen Marken (ohne Einheitenbezug – Waffen brauchen eigene Ortung), Peilungen
+  und Kontaktmeldungen (als „Datenlink – Partner: …“, sie zählen nicht zur eigenen Kette). U-Boot nur mit Mast
+  (Sehrohrtiefe oder aufgetaucht). Ohne Datenlink kennt jeder vom Partner nur Ort, Kurs, Rumpf, Tiefe, Fla-FK und Lage
+  des Versorgers.
+- **Fla-Schirm** (Befehl des Geleitschutzes, Standard an): liegen beide Schiffe am Ende ihrer Wege höchstens **2 Hex**
+  auseinander, stehen die Fla-FK des Geleitschutzes dem Partner bei der Abwehr zur Verfügung (erst die eigenen, dann die
+  des Geleitschutzes; verbrauchte fehlen ihm). Nicht, wenn der Partner im selben Zug selbst Luftabwehr schießt.
+- **Frist**: die KI fährt das Schiff des Säumigen leise Richtung Ziel (Schleich- bzw. Marschfahrt, Abstrahlung still,
+  U-Boot auf Sehrohrtiefe, schnorchelt bei schwacher Batterie; kein Feuer, kein Datenlink). Nach 3 verpassten Zügen gilt
+  die Partie als aufgegeben.
+- **Wertung gemeinsam**: Summe beider Fahrtwertungen (wie Solo). Beide am Ziel: volle Wertung, Sieg. Nur einer: halbe
+  Wertung – bei Durchbruch zu zweit Sieg, bei Geleit nicht (beide müssen ankommen). Aufgabe: beide ohne Sieg, der
+  Aufgebende 0, der andere die halbe eigene Fahrtwertung. Bestenliste „Gemeinsam“ (beide Rollen zusammen).
+- **Nachrichten**: Vorlagen (Gehe still, Störe Radar ###, Brauche Fla-Schutz, Komme zu dir, Halte Abstand, Kontakt in
+  Peilung ###, Warte auf dich, Datenlink an?) und Freitext. Der Server entfernt Steuer- und unsichtbare Zeichen, Links
+  und Adressen, verdeckt Sperrwörter und kürzt auf 200 Zeichen; angezeigt wird nur Text. Höchstens 10 Nachrichten je
+  10 Minuten und Partie, 60 je Stunde. Jede fremde Nachricht lässt sich melden; der Admin entfernt oder behält sie.
