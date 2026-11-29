@@ -15,7 +15,8 @@ import { placeUnits, unitList, type PlaceCtx } from "./placement.ts";
 import { makeCover } from "./cover.ts";
 import { newEscort } from "./escort.ts";
 import { chance } from "./rng.ts";
-import type { Difficulty, EquipKey, GameState, MissionKey, ShipClass, TheaterKey, Threat } from "./types.ts";
+import { quickAllowed, quickSize, quickTurns, trimUnits } from "./quick.ts";
+import type { Difficulty, EquipKey, GameMode, GameState, MissionKey, ShipClass, TheaterKey, Threat } from "./types.ts";
 
 /** Was aus einem Feldzug in die nächste Fahrt mitgenommen wird. */
 export interface Carry {
@@ -35,17 +36,18 @@ export interface ScenarioOptions {
   theater?: TheaterKey;
   carry?: Carry;
   daily?: string;
+  mode?: GameMode; // 0.6.0: Schnellfahrt
 }
 
 /** Ist die Mission für dieses Schiff und diesen Schauplatz erlaubt? */
-export function missionAllowed(cls: ShipClass, theater: TheaterKey, mission: MissionKey, R: Rules): boolean {
-  return R.missionsFor[cls].includes(mission) && R.missionsAt[theater].includes(mission);
+export function missionAllowed(cls: ShipClass, theater: TheaterKey, mission: MissionKey, R: Rules, mode?: GameMode): boolean {
+  return R.missionsFor[cls].includes(mission) && R.missionsAt[theater].includes(mission) && (mode !== "schnell" || quickAllowed(cls, theater, mission, R));
 }
 
 export function newScenario(opts: ScenarioOptions, R: Rules): GameState {
   const theater = opts.theater ?? "sund";
   const mission = opts.mission ?? "durchbruch";
-  if (!missionAllowed(opts.shipClass, theater, mission, R)) throw new Error(`Mission ${mission} ist hier nicht möglich.`);
+  if (!missionAllowed(opts.shipClass, theater, mission, R, opts.mode)) throw new Error(`Mission ${mission} ist hier nicht möglich.`);
   let last: GameState | null = null;
   for (let attempt = 0; attempt < 12; attempt++) {
     const s = build({ ...opts, theater, mission }, attempt ? `${opts.seed}#${attempt}` : opts.seed, R);
@@ -58,7 +60,8 @@ export function newScenario(opts: ScenarioOptions, R: Rules): GameState {
 function build(opts: ScenarioOptions & { theater: TheaterKey; mission: MissionKey }, seed: string, R: Rules): GameState {
   const rng = makeRng(seed);
   const { theater, mission } = opts;
-  const size = mapSize(theater, mission, opts.shipClass, R);
+  const quick = opts.mode === "schnell";
+  const size = quick ? quickSize(R) : mapSize(theater, mission, opts.shipClass, R);
   let map = generateTheater(rng, theater, size, mission, R);
   const objective = emptyObjective(mission, R);
   let gapSegment: Hex[] | null = null;
@@ -75,17 +78,24 @@ function build(opts: ScenarioOptions & { theater: TheaterKey; mission: MissionKe
   const scale = map.rows / 13;
   if (mission === "lauschposten") {
     const L = R.missions.lauschposten;
-    objective.target = pickTarget(rng, map, Math.round(L.minDist * scale), Math.round(L.maxDist * scale));
+    const [lo, hi] = quick ? R.schnell.lauschDist : [Math.round(L.minDist * scale), Math.round(L.maxDist * scale)];
+    objective.target = pickTarget(rng, map, lo, hi);
   }
   if (mission === "treffpunkt") {
     const T = R.missions.treffpunkt;
     objective.target = pickTarget(rng, map, Math.round(T.minDist * scale), Math.round(T.maxDist * scale));
   }
-  const turns = computeTurns(map, theater, objective, R);
+  const QR = quick ? { ...R, turnRule: { ...R.turnRule, min: R.schnell.turnsMin, max: R.schnell.turnsMax } } : R;
+  let turns = computeTurns(map, theater, objective, QR);
+  if (quick) {
+    turns = quickTurns(turns, R);
+    if (objective.meetTurn !== null && mission === "treffpunkt") objective.meetTurn = Math.min(objective.meetTurn, turns - R.missions.treffpunkt.window + 1);
+  }
   const envPlan = makeEnvPlan(rng, R);
   const env = envAt(envPlan, 1);
   const place: PlaceCtx = { cls: opts.shipClass, difficulty: opts.difficulty, theater, mission, turns };
-  const threats = placeUnits(rng, map, unitList(rng, place, R), place, R);
+  const units = unitList(rng, place, R);
+  const threats = placeUnits(rng, map, quick ? trimUnits(rng, units, mission, theater, R) : units, place, R);
   if (gapSegment && objective.gap) {
     const gap = objective.gap;
     threats.push({ id: "minenfeld-luecke", type: "minenfeld", side: "minen", pos: gapSegment[0] as Hex, alive: true, ammo: 0, active: true, dir: 1, row: 0, hexes: gapSegment.filter((h) => !same(h, gap)) });
@@ -139,6 +149,7 @@ function build(opts: ScenarioOptions & { theater: TheaterKey; mission: MissionKe
     layer,
     cover,
     ...(opts.daily ? { daily: opts.daily } : {}),
+    ...(quick ? { mode: "schnell" as const } : {}),
   };
   const brief = briefing(rng, map, threats, opts.difficulty, R, { place, missionLine: missionText(s0, R), extra });
   s0.forecast = makeForecast(rng, envPlan, R);
