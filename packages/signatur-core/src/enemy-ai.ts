@@ -47,17 +47,21 @@ export function chokepoints(m: GameMap): Hex[] {
   return best;
 }
 
-/** Bestes erreichbares Feld in Richtung Ziel (Schiffe über Wasser, U-Boote nur Tiefwasser), mit Mindestabstand. */
+/** Bestes erreichbares Feld in Richtung Ziel (Schiffe über Wasser, U-Boote nur Tiefwasser), mit Mindestabstand.
+ *  Gemessen wird der Wasserweg zum Ziel (sonst verirren sich Schiffe in Buchten). */
 function stepToward(u: EnemyUnitView, target: Hex, m: GameMap, keepAway: number, subOnly: boolean): Hex {
   if (u.speed <= 0) return u.pos;
-  const tree = bfs(subOnly ? { ...m, cells: m.cells.map((c) => (c === "tief" ? c : "land")) } : m, u.pos, u.speed);
+  const grid = subOnly ? { ...m, cells: m.cells.map((c) => (c === "tief" ? c : "land")) } : m;
+  const reach = bfs(grid, u.pos, u.speed);
+  const toTarget = bfs({ ...grid, cells: grid.cells.map((c, i) => (i === target.r * m.cols + target.c && c === "land" ? "tief" : c)) }, target);
+  const far = (h: Hex) => toTarget.get(key(h))?.d ?? dist(h, target) + 20;
   let best = u.pos;
-  let bestScore = Math.abs(dist(u.pos, target) - keepAway);
-  for (const [k, v] of tree) {
+  let bestScore = Math.abs(far(u.pos) - keepAway);
+  for (const [k, v] of reach) {
     if (v.d > u.speed) continue;
     const [c, r] = k.split(",").map(Number) as [number, number];
     const h = { c, r };
-    const sc = Math.abs(dist(h, target) - keepAway) + v.d * 0.01;
+    const sc = Math.abs(far(h) - keepAway) + v.d * 0.01;
     if (sc < bestScore) {
       best = h;
       bestScore = sc;

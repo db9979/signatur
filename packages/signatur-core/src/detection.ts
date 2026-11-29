@@ -224,6 +224,7 @@ export function rollUnit(
       const p = tg.parts[ch.sig];
       const active = ch.label === "Aktivsonar";
       if (p.value <= 0 && !active) continue;
+      if (ch.minValue && p.value < ch.minValue) continue;
       const causes = [`${ch.label}: ${SIG_NAMES[ch.sig]} ${p.base}`];
       for (const md of [...p.mods, ...p.envMods]) causes.push(`${md.label} ${md.delta > 0 ? "+" : ""}${md.delta}`);
       let value = p.value;

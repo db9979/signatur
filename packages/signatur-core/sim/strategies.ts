@@ -157,7 +157,7 @@ function costToGo(s: GameState, risk: Map<string, number>, weight: number): Map<
 export const kluger: Strategy = (s, R) => {
   const turnsLeft = turnsLeftOf(s, R);
   // Immer still: „Begrenzt“ wurde geprüft und ist schlechter, weil die Peilstation die Kette dann bis „Verfolgen“ treibt.
-  const base: Orders = fireOrders(s, { ...defaultOrders(), emission: "still", darken: s.night, irSuppression: true });
+  const base: Orders = fireOrders(s, { ...defaultOrders(), speed: bestSpeed(s, "marsch", R), emission: "still", darken: s.night, irSuppression: true });
   if (base.fightFire) base.irSuppression = false;
   const ov = missionOverride(s, base, R);
   if (ov) return ov;

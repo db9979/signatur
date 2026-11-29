@@ -95,6 +95,14 @@ function convoyRoute(rng: Rng, m: GameMap): { from: Hex; goal: Hex } | null {
     if (dist(from, goal) < m.cols - 4) continue;
     if (bfs(m, from).has(key(goal))) return { from, goal };
   }
+  // Schmale Schauplätze (Fjord): der Geleitzug läuft von Nord nach Süd durch die Rinne
+  const north = allHexes(m).filter((h) => h.r === 0 && isWater(m, h));
+  const south = allHexes(m).filter((h) => h.r === m.rows - 1 && isWater(m, h));
+  if (north.length && south.length) {
+    const from = pick(rng, north);
+    const goal = pick(rng, south);
+    if (bfs(m, from).has(key(goal))) return { from, goal };
+  }
   return null;
 }
 

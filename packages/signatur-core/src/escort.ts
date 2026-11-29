@@ -67,7 +67,7 @@ export function moveEscort(s: GameState, R: Rules): Hex[] {
 export function defendEscort(rng: Rng, ship: ShipState, e: EscortState, count: number, warning: Warning, R: Rules): { hits: number; lines: string[] } {
   let alive = count;
   const lines: string[] = [];
-  if (warning === "lang" && ship.flaFk > 0 && dist(ship.pos, e.pos) <= R.escort.flaCover) {
+  if ((warning === "lang" || (R.escort.flaNormal && warning === "normal")) && ship.flaFk > 0 && dist(ship.pos, e.pos) <= R.escort.flaCover) {
     let fired = 0;
     let killed = 0;
     for (let i = 0; i < alive; i++) {

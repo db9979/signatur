@@ -4,7 +4,7 @@ import type { Hex } from "./hex.ts";
 import { dist, key, same } from "./hex.ts";
 import { makeRng } from "./rng.ts";
 import type { Rules } from "./rules.ts";
-import { bfs, exitDistances, isWater, terrain } from "./map.ts";
+import { bfs, exitDistances, isWater, pathTo, terrain } from "./map.ts";
 import { newShip } from "./ship.ts";
 import { makeSides } from "./threats.ts";
 import { briefing } from "./brief.ts";
@@ -92,6 +92,15 @@ function build(opts: ScenarioOptions & { theater: TheaterKey; mission: MissionKe
     const pos = (gapSegment.find((h) => !same(h, gap)) ?? gap) as Hex;
     (threats[threats.length - 1] as Threat).pos = pos;
   }
+  if (mission === "abfangen") {
+    const convoy = threats.find((t) => t.variant === "geleitzug");
+    if (convoy?.goal) {
+      const route = pathTo(bfs(map, convoy.pos), convoy.goal) ?? [];
+      const mid = Math.floor(route.length / 2);
+      objective.target = route[mid] ?? convoy.pos;
+      objective.meetTurn = 1 + Math.ceil((mid + 1) / R.units.geleitzug.speed);
+    }
+  }
   const layer = opts.shipClass === "uboot" || theater === "offen" ? chance(rng, R.theaters[theater].layer) : false;
   const cover = theater === "offen" ? makeCover(rng, map, R) : null;
   const sat = threats.filter((t) => t.passes).flatMap((t) => (t.passes ?? []).map((p) => `Zug ${p.turn} über Spalte ${p.col} (±${R.open.satellite.halfWidth})`));
@@ -136,7 +145,8 @@ function build(opts: ScenarioOptions & { theater: TheaterKey; mission: MissionKe
   s0.brief = brief.text;
   s0.briefErrors = brief.errors;
   s0.marks = brief.marks;
-  if (objective.target) s0.marks.push({ id: "ziel", kind: "peilstation", label: mission === "treffpunkt" ? "Treffpunkt" : "Lauschposten", pos: objective.target, source: "ziel", turn: 0 });
+  if (objective.target)
+    s0.marks.push({ id: "ziel", kind: mission === "abfangen" ? "schnellboot" : "peilstation", label: mission === "treffpunkt" ? "Treffpunkt" : mission === "abfangen" ? "Geleitzug erwartet" : "Lauschposten", pos: objective.target, source: "ziel", turn: 0, ...(mission === "abfangen" ? { variant: "geleitzug" as const } : {}) });
   if (objective.gapHint) s0.marks.push({ id: "luecke", kind: "minenfeld", label: "Lücke?", pos: objective.gapHint, source: "ziel", turn: 0 });
   s0.messages = [{ turn: 0, level: "info", text: "Leinen los. Lagebrief beachten: Marken zeigen nur vermutete Orte, und nicht jede Angabe stimmt." }];
   if (mission === "abschuetteln") startShadowed(s0, R);

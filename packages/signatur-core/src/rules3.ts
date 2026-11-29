@@ -12,6 +12,7 @@ export interface Channel {
   distFactor?: number;
   surfaceSonar?: boolean;
   mod?: number; // Aufschlag auf den Signaturwert (MAD und Sonarbojen sind unschärfer)
+  minValue?: number; // wirkt erst ab diesem Signaturwert (Funkpeilung: nur freie Abstrahlung)
   datum?: boolean; // wirkt nur auf einen Verdacht: die Seite hat eine Ortung aus den letzten 2 Zügen (Bojen, MAD)
 }
 
@@ -28,13 +29,16 @@ export const STUFE3 = {
     abfangen: { name: "Geleitzug abfangen", turns: 12 },
     sperrlinie: { name: "Durch die Sperrlinie", turns: 16 },
     treffpunkt: { name: "Treffpunkt mit Versorger", turns: 16, window: 3, minDist: 9, maxDist: 12 },
-    abschuetteln: { name: "Abschütteln", turns: 10, zeroNeed: 2, startChain: 2 },
+    // Sim: zeroNeed 2 → 1; der Fühlungshalter muss nach 3 Zügen abdrehen (Treibstoff), die Ablösung kommt 3 Züge später
+    abschuetteln: { name: "Abschütteln", turns: 10, zeroNeed: 1, startChain: 2, shadowTurns: 3, reliefAfter: 3 },
   },
   /** Schwellen-Aufschlag je Mission, Schauplatz und Schiff (Stellschrauben der Simulation; + = schwerer zu finden). */
   thresholdMod: {
-    mission: { durchbruch: 0, lauschposten: 0, geleit: 0, minenluecke: 0, abfangen: 0, sperrlinie: 0, treffpunkt: 0, abschuetteln: 0 } as Record<MissionKey, number>,
-    theater: { sund: 0, fjord: 0, inselkette: 0, kueste: 0, offen: 0 } as Record<TheaterKey, number>,
-    uboot: 0,
+    // Sim: Lauschposten +2 (längere Fahrt, Stillliegen), Geleit +3 (zwei Ziele), Minenlücke +1, Abfangen +2, Treffpunkt +1, Abschütteln +3
+    mission: { durchbruch: 0, lauschposten: 2, geleit: 3, minenluecke: 1, abfangen: 2, sperrlinie: 0, treffpunkt: 1, abschuetteln: 3 } as Record<MissionKey, number>,
+    // Sim: Inselkette und Küste −1 (viele Wege bzw. offene Flanke machen es sonst zu leicht)
+    theater: { sund: 0, fjord: 0, inselkette: -1, kueste: -1, offen: 0 } as Record<TheaterKey, number>,
+    uboot: 1, // Sim: +1 (gegen das U-Boot arbeiten mehr Sensoren zusammen)
   },
   /** Zuganzahl: kürzester nötiger Weg ≈ pathShare der Marschreichweite (2 Hex je Zug), dazu feste Zusatzzüge
    *  (Lauschen). Sund/Durchbruch bleibt bei 12 Zügen. */
@@ -54,7 +58,8 @@ export const STUFE3 = {
     offen: ["sperrlinie", "treffpunkt", "abschuetteln", "geleit"],
   } as Record<TheaterKey, MissionKey[]>,
   // Versorger (3.1, Geleit)
-  escort: { hull: 7, speed: 2, radar: 5, ir: 3, akustik: 4, magnetik: 4, sicht: 5, abstrahlung: 1, ciws: 0.3, flaCover: 2 },
+  // Sim: Radar/Sicht 5 → 4, Nahbereich 0.3 → 0.45, Fla-FK des Schiffs schützen auch bei normaler Warnzeit
+  escort: { hull: 7, speed: 2, radar: 4, ir: 3, akustik: 4, magnetik: 4, sicht: 4, abstrahlung: 1, ciws: 0.45, flaCover: 2, flaNormal: true },
   // Schauplätze (15.3): kürzester Weg und Sprungschicht-Wahrscheinlichkeit
   // Größe 9 × 13 (Sund) bzw. 11 × 15; U-Boot und Geleit vergrößern (mapSize). minPath/maxPath gelten für 9 × 13 und
   // wachsen mit der Reihenzahl.
@@ -119,7 +124,7 @@ export const STUFE3 = {
       { sig: "radar", range: 5, los: true, label: "Radar" },
       { sig: "sicht", range: 4, los: true, label: "Sicht" },
     ]),
-    funkpeil: ch([{ sig: "abstrahlung", range: 20, los: false, label: "Funkpeilung", distFactor: 0.25 }]),
+    funkpeil: ch([{ sig: "abstrahlung", range: 20, los: false, label: "Funkpeilung", distFactor: 0.25, minValue: 5 }]),
     handel: ch([{ sig: "sicht", range: 3, los: true, label: "Sicht" }]),
   },
   /** Gegen Überwasserschiffe: neue Gegner wie verwandte alte (Hubschrauber wie Aufklärer, Fregatte wie Schnellboot). */
@@ -134,7 +139,7 @@ export const STUFE3 = {
     geleitzug: ch([{ sig: "sicht", range: 2, los: true, label: "Sicht" }]),
     satellit: ch([{ sig: "radar", range: 1, los: false, label: "Satellitenradar" }, { sig: "sicht", range: 1, los: false, label: "Satellitenoptik" }]),
     zerstoerer: ch([{ sig: "radar", range: 6, los: true, label: "Radar" }, { sig: "sicht", range: 4, los: true, label: "Sicht" }]),
-    funkpeil: ch([{ sig: "abstrahlung", range: 20, los: false, label: "Funkpeilung", distFactor: 0.25 }]),
+    funkpeil: ch([{ sig: "abstrahlung", range: 20, los: false, label: "Funkpeilung", distFactor: 0.25, minValue: 5 }]),
     handel: ch([{ sig: "sicht", range: 3, los: true, label: "Sicht" }]),
   },
   /** Gegner auf offener See je Schwierigkeit und Schiff; Missionen fügen hinzu (Sperrlinie: Horchkette, U-Boote). */

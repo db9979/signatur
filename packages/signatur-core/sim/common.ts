@@ -27,8 +27,8 @@ export function distField(s: GameState, goals: Hex[]): Map<string, number> {
 export function goalsOf(s: GameState): Hex[] {
   const o = s.objective;
   if (o?.mission === "abfangen" && !o.convoyHit) {
-    const m = s.marks.filter((x) => x.variant === "geleitzug").sort((a, b) => b.turn - a.turn)[0];
-    return m ? [m.pos] : [];
+    const m = s.marks.filter((x) => x.variant === "geleitzug" && x.source !== "ziel" && x.source !== "lagebrief" && x.turn >= s.turn - 2).sort((a, b) => b.turn - a.turn)[0];
+    return m ? [m.pos] : o.target ? [o.target] : [];
   }
   if (o?.mission === "abschuetteln") {
     // weg vom Aufklärer: die Ecke, die am weitesten von der jüngsten Fliegermarke liegt

@@ -96,8 +96,8 @@ export function pixel(h: Hex, size: number): { x: number; y: number } {
 export function hexAt(x: number, y: number, size: number): Hex {
   const q = ((SQRT3 / 3) * x - y / 3) / size;
   const r = ((2 / 3) * y) / size;
-  const c = cubeRound(q, -q - r, r);
-  return fromCube(c);
+  const h = fromCube(cubeRound(q, -q - r, r));
+  return { c: h.c + 0, r: h.r + 0 }; // −0 vermeiden
 }
 
 /** Kompasspeilung von a nach b in Grad (0 = Nord, 90 = Ost). */

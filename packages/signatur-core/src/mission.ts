@@ -127,7 +127,7 @@ export function objectiveHexes(s: GameState): Hex[] {
     case "abschuetteln":
       return [];
     case "abfangen":
-      return o.convoyHit ? [...row(0), ...row(s.map.rows - 1)] : [];
+      return o.convoyHit ? [...row(0), ...row(s.map.rows - 1)] : o.target ? [o.target] : [];
     case "geleit":
       return o.shipArrived ? [] : row(0);
     default:
@@ -164,13 +164,13 @@ export function missionText(s: GameState, R: Rules): string {
     case "minenluecke":
       return `Auftrag Minenlücke: Durchbruch durch die verminte Flachwasser-Durchfahrt; die Lücke wird bei ${at(o?.gapHint ?? null)} vermutet – ${n} Züge.`;
     case "abfangen":
-      return `Auftrag Geleitzug abfangen: Torpedotreffer auf den Geleitzug, danach Nord- oder Südrand erreichen – ${n} Züge.`;
+      return `Auftrag Geleitzug abfangen: der Geleitzug wird um Zug ${o?.meetTurn ?? "?"} bei ${at(o?.target ?? null)} erwartet. Torpedotreffer, danach Nord- oder Südrand erreichen – ${n} Züge.`;
     case "sperrlinie":
       return `Auftrag Durch die Sperrlinie: die Enge zwischen den Inseln wird belauscht und von U-Booten bestreift – Nordrand in ${n} Zügen.`;
     case "treffpunkt":
       return `Auftrag Treffpunkt: ab Zug ${o?.meetTurn ?? "?"} wartet der Versorger ${R.missions.treffpunkt.window} Züge auf ${at(o?.target ?? null)}; die Übergabe gelingt nur, wenn dich in dem Zug niemand erfasst.`;
     case "abschuetteln":
-      return `Auftrag Abschütteln: ein Aufklärer hat dich (Kette ${R.missions.abschuetteln.startChain}). Bring die Kette ${R.missions.abschuetteln.zeroNeed} Züge in Folge auf 0, bevor der Angriff kommt – ${n} Züge.`;
+      return `Auftrag Abschütteln: ein Aufklärer hat dich (Kette ${R.missions.abschuetteln.startChain}); nach ${R.missions.abschuetteln.shadowTurns} Zügen muss er abdrehen, die Ablösung kommt später. Bring die Kette bei allen auf 0, bevor der Angriff kommt – ${n} Züge.`;
     default:
       return `Auftrag: Durchbruch nach Norden in ${n} Zügen.`;
   }
@@ -194,9 +194,9 @@ export function objectiveTargets(s: GameState): { label: string; hexes: Hex[] }[
     case "treffpunkt":
       return o.target ? [{ label: o.meetTurn ? `Treffpunkt ab Zug ${o.meetTurn}` : "Treffpunkt", hexes: [o.target] }] : [];
     case "abfangen":
-      return o.convoyHit ? [{ label: "Absetzen Nord", hexes: row(0) }, { label: "Absetzen Süd", hexes: row(s.map.rows - 1) }] : [{ label: "Geleitzug finden", hexes: [] }];
+      return o.convoyHit ? [{ label: "Absetzen Nord", hexes: row(0) }, { label: "Absetzen Süd", hexes: row(s.map.rows - 1) }] : [{ label: "Geleitzug erwartet", hexes: o.target ? [o.target] : [] }];
     case "abschuetteln":
-      return [{ label: `Kette ${o.zeroTurns}/2 Züge auf 0`, hexes: [] }];
+      return [{ label: "Kette auf 0 bringen", hexes: [] }];
     default:
       return [];
   }

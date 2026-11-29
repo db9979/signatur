@@ -140,6 +140,17 @@ export function prepareEnemies(s: GameState, R: Rules): void {
       if (p) t.pos = { c: p.col, r: Math.floor(s.map.rows / 2) };
     } else if (t.variant === "ujagdheli") {
       if (!t.active && s.turn >= R.units.ujagdheli.fromTurn) t.active = true;
+    } else if (s.mission === "abschuetteln" && t.type === "aufklaerer" && t.id === s.threats.find((x) => x.type === "aufklaerer" && !x.variant)?.id) {
+      // Fühlungshalter: dreht nach shadowTurns ab, die Ablösung erscheint reliefAfter Züge später am Rand
+      const A = R.missions.abschuetteln;
+      if (s.turn === A.shadowTurns + 1) t.active = false;
+      if (s.turn === A.shadowTurns + 1 + A.reliefAfter) {
+        t.active = true;
+        t.pos = { c: t.pos.c < s.map.cols / 2 ? s.map.cols - 1 : 0, r: Math.floor(s.map.rows / 2) };
+        t.dir = t.pos.c === 0 ? 1 : -1;
+        t.row = t.pos.r;
+        t.justArrived = true;
+      }
     } else if (t.type === "aufklaerer" && !t.active && s.turn >= R.aircraft.fromTurn) {
       t.active = true;
       t.justArrived = true;
