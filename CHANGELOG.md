@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.4.3 (29.11.2026)
+- Neue Spielmarken: Silhouetten aller Einheiten von oben auf Papiermarken (Gegner rot, Neutrale grau, Eigene grün)
+- Vermutete Marken verwischt mit „?“, sichere klar; lebendig, wenn du ihre Aktivität kennst (Radar tastet, Sonar, Feuer, Fahrt, Flug, Überflug)
+- Bildkarten der Einheiten: was sie erkennt, Reichweite, Waffe, was hilft – in Fahrt, Lagebrief und Nachbesprechung
+- Eigene Schiffe als Draufsicht; U-Boot je nach Tiefe
+- Geleit: Am Ziel wird keine Bewegung mehr angeboten (vorher „Befehl abgelehnt“)
+
 ## 0.4.2 (29.11.2026)
 - Einstellungen zeigen die richtige Versionsnummer (aus der Projektversion statt 0.1.0)
 

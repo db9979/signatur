@@ -68,7 +68,12 @@ export function PlayScreen(props: {
   const measuresRef = useRef<HTMLDivElement | null>(null);
   const [unitCard, openUnit] = useUnitCard();
 
-  const paths = useMemo(() => movePaths(s, orders.speed, RULES, orders.depth), [s, orders.speed, orders.depth]);
+  // Geleit: Am Ziel wartet das eigene Schiff auf den Versorger – keine Bewegung anbieten (sonst lehnt der Kern ab)
+  const waitEscort = Boolean(s.escort && s.objective?.shipArrived);
+  const paths = useMemo(
+    () => (waitEscort ? new Map<string, Hex[]>() : movePaths(s, orders.speed, RULES, orders.depth)),
+    [s, orders.speed, orders.depth, waitEscort],
+  );
   const path = dest ? (paths.get(key(dest)) ?? []) : [];
   const planned: Orders = { ...orders, path };
   const end = path.length ? (path[path.length - 1] as Hex) : s.ship.pos;
@@ -140,7 +145,9 @@ export function PlayScreen(props: {
     props.onResolved(next);
   };
   const goLabel = `Zug ${s.turn} ausführen${path.length ? "" : " (liegen bleiben)"}`;
-  const hint = path.length
+  const hint = waitEscort
+    ? "Am Ziel: Du wartest auf den Versorger. Haltung einstellen, dann Zug ausführen."
+    : path.length
     ? `Ziel: ${path.length} Hex, Kurs ${Math.round(heading)}°. Nochmal antippen hebt auf.`
     : desktop
       ? "Ziel anklicken (hell markierte Felder). Ohne Ziel bleibt das Schiff liegen."
