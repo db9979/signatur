@@ -78,9 +78,10 @@ export function Segmented<T extends string>(props: {
               onClick={() => props.onChange(o.value)}
               className={`min-h-11 rounded-lg border px-0.5 py-1 leading-tight disabled:opacity-40 ${c ? "whitespace-nowrap px-0 text-[12px] tracking-tight [hyphens:none]" : "text-sm"} ${choiceLook(on)}`}
             >
-              <span className="flex items-center justify-center gap-1 font-semibold">
-                <Dot on={on} className={c ? "h-3 w-3" : ""} />
-                {o.label}
+              <span className={`flex min-w-0 items-center justify-center gap-1 font-semibold ${c ? "overflow-hidden text-ellipsis" : ""}`}>
+                {/* Aktionsleiste: kein Punkt – zu eng; gewählt erkennt man am Rahmen und am Grund */}
+                {!c && <Dot on={on} />}
+                <span className={c ? "min-w-0 truncate" : ""}>{o.label}</span>
               </span>
               {o.hint && !c && <span className="block text-[12px] text-ink2">{o.hint}</span>}
             </button>

@@ -31,7 +31,7 @@ export function useKopfHoehe(): void {
 }
 
 /** Sichtbare Höhe unter der Kopfzeile (ohne sichere Ränder): so hoch darf eine Seite ohne Seiten-Scrollen sein. */
-export const RESTHOEHE = "calc(100svh - var(--sg-head-h, 56px) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))";
+export const RESTHOEHE = "calc(100dvh - var(--sg-head-h, 56px) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))";
 
 /** Fester Fuß am unteren Rand der Seite (sticky) oder einer Spalte fester Höhe (`column`): Handlungsknöpfe bleiben
  *  sichtbar, der Inhalt scrollt darüber. */

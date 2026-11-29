@@ -3,6 +3,10 @@
 Ablauf vor jedem Release: Version in `package.json` erhöhen, Eintrag hier, dann `npm run anleitung` (Anleitung als PDF
 neu erzeugen und mit einchecken – `npm test` prüft, dass sie zur Version passt).
 
+## 0.6.2 (29.11.2026)
+- Handy: Knöpfe der Aktionsleiste ohne abgeschnittenen Text (kein Auswahlpunkt in der engen Leiste, gewählt am Rahmen erkennbar)
+- Handy: Fahrt nutzt die volle Bildschirmhöhe, auch als App vom Home-Bildschirm und bei eingeklappter Browserleiste
+
 ## 0.6.1 (29.11.2026)
 - Anleitung (PDF) für 0.6.0 aktualisiert: 84 Seiten, 101 Bilder; neu: Menü, Rückwege, Laufbahn, Lehren, Einsatzbefehl, Ereignisse, Schnellfahrt, Klang und Barrierefreiheit, Spielstand-Abgleich und Datenschutz
 
