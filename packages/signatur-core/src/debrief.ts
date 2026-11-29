@@ -4,9 +4,34 @@ import type { Rules } from "./rules.ts";
 import { RULES } from "./rules.ts";
 import type { Hex } from "./hex.ts";
 import { missionName, missionOf, turnsOf } from "./mission.ts";
-import type { AttackRecord, BriefError, ContactRecord, Env, EnvPhase, GameState, MineRecord, SideView, SigKey, Status, Threat } from "./types.ts";
+import { threatName } from "./units.ts";
+import { sideGoalResults, type SideGoalResult } from "./events.ts";
+import type { AttackRecord, BriefError, Ereignis, ContactRecord, Env, EnvPhase, GameState, MineRecord, SideView, SigKey, Status, Threat } from "./types.ts";
 
-export type Rank = "Schatten" | "Lotse" | "Kommandant" | "Entdeckt" | "Versenkt";
+export type Rank = "Schatten" | "Lotse" | "Kommandant" | "Entdeckt" | "Zu spät" | "Versenkt"; // „Zu spät“: 0.6.0, Zeit abgelaufen
+
+/** 0.6.0: was das Schiff versenkt hat (letzter Treffer). kette: Kettenstand dieser Seite in dem Zug (Minen: 0). */
+export interface SunkBy {
+  quelle: string; // z. B. „Flugkörperbatterie“, „Minenfeld“
+  art: AttackRecord["kind"];
+  zug: number;
+  kette: number;
+  threatId: string;
+}
+
+/** Was hat das Schiff versenkt? (null, wenn nicht gesunken) */
+export function sunkBy(s: GameState): SunkBy | null {
+  if (s.status !== "versenkt") return null;
+  for (let i = s.log.length - 1; i >= 0; i--) {
+    const t = s.log[i] as GameState["log"][number];
+    const a = [...t.attacks].reverse().find((x) => x.by !== "spieler" && x.hits > 0 && x.target !== "versorger");
+    if (!a) continue;
+    const th = s.threats.find((x) => x.id === a.by);
+    const side = th?.side ?? "kueste";
+    return { quelle: th ? threatName(th) : a.kind === "mine" ? "Minenfeld" : "unbekannt", art: a.kind, zug: t.turn, kette: side === "minen" ? 0 : (t.chains[side] ?? 0), threatId: a.by };
+  }
+  return null;
+}
 
 export interface ChainSeries {
   sideId: string;
@@ -35,6 +60,9 @@ export interface Debrief {
   phantoms: BriefError[];
   envPlan: EnvPhase[];
   mines: MineRecord[];
+  versenktDurch?: SunkBy; // 0.6.0: nur bei Status „versenkt“
+  sideGoals?: SideGoalResult[]; // 0.6.0: Nebenziele und Notrufe (ok = Bonus erhalten)
+  events?: Ereignis[]; // 0.6.0: alle Ereignisse der Fahrt (Nachbesprechung darf alles zeigen)
 }
 
 /** Ein Zug aus Gegnersicht: was die Sensoren gewürfelt haben, was gemeldet wurde und was jede Seite zu wissen glaubte. */
@@ -85,11 +113,15 @@ export function buildDebrief(s: GameState, R: Rules = RULES): Debrief {
   if (reached) {
     score.push({ label: "Ziel erreicht", points: R.score.goal });
     const n = turnsOf(s, R);
-    score.push({ label: `${n - turnsUsed} Züge übrig`, points: (n - turnsUsed) * R.score.perTurnLeft });
+    score.push({ label: `${n - turnsUsed} ${n - turnsUsed === 1 ? "Zug" : "Züge"} übrig`, points: (n - turnsUsed) * R.score.perTurnLeft });
   }
   if (s.status !== "versenkt") score.push({ label: `Rumpf ${s.ship.hull}`, points: s.ship.hull * R.score.perHull });
-  score.push({ label: `${quiet} Züge mit Kette 0`, points: quiet * R.score.perQuietTurn });
+  score.push({ label: `${quiet} ${quiet === 1 ? "Zug" : "Züge"} mit Kette 0`, points: quiet * R.score.perQuietTurn });
   if (s.ship.defenseUsed) score.push({ label: `${s.ship.defenseUsed} Abwehrmittel`, points: -s.ship.defenseUsed * R.score.perDefense });
+  // 0.6.0: Nebenziele und Notruf (zählen nicht zum Erfolg, nur zu den Punkten; nicht, wenn gesunken)
+  const side = sideGoalResults(s, R);
+  if (s.status !== "versenkt")
+    for (const g of side.filter((x) => x.ok)) score.push({ label: g.art === "notruf" ? `Seemannschaft: ${g.titel}` : `Nebenziel: ${g.titel}`, points: g.bonus });
   const total = score.reduce((a, b) => a + b.points, 0);
 
   const chains: ChainSeries[] = s.sides.map((side) => {
@@ -102,12 +134,17 @@ export function buildDebrief(s: GameState, R: Rules = RULES): Debrief {
   const hits = s.log.flatMap((t) => t.contacts.filter((c) => c.hit));
   const counts = new Map<SigKey, number>();
   for (const c of hits) counts.set(c.sig, (counts.get(c.sig) ?? 0) + 1);
+  // 0.6.0: Minentreffer verraten auch – mit der Signatur, die die Mine gezündet hat
+  const mineHits = s.log.flatMap((t) => t.mines.filter((m) => m.hit));
+  for (const m of mineHits) counts.set(m.sig, (counts.get(m.sig) ?? 0) + 1);
+  const all = hits.length + mineHits.length;
   const sigShares = [...counts.entries()]
-    .map(([sig, count]) => ({ sig, count, share: count / hits.length }))
+    .map(([sig, count]) => ({ sig, count, share: count / all }))
     .sort((a, b) => b.count - a.count);
 
   let rank: Rank;
   if (s.status === "versenkt") rank = "Versenkt";
+  else if (s.status === "zeit") rank = "Zu spät";
   else if (!reached) rank = "Entdeckt";
   else if (maxChain <= 1) rank = "Schatten";
   else if (s.ship.hits === 0 && s.log.every((t) => t.attacks.every((a) => a.by === "spieler"))) rank = "Lotse";
@@ -149,10 +186,12 @@ export function buildDebrief(s: GameState, R: Rules = RULES): Debrief {
     phantoms: s.briefErrors.filter((e) => e.kind === "zuviel"),
     envPlan: s.envPlan,
     mines: s.log.flatMap((t) => t.mines),
+    ...(s.status === "versenkt" && sunkBy(s) ? { versenktDurch: sunkBy(s) as SunkBy } : {}),
+    ...(s.ereignisse ? { sideGoals: side, events: s.ereignisse } : {}),
   };
 }
 
 /** Kurzer Text zum Teilen. */
 export function shareText(s: GameState, d: Debrief, R: Rules = RULES): string {
-  return `Signatur · ${missionName(missionOf(s), R)} · ${d.title} · ${d.turnsUsed} Züge · ${s.ship.hits} Treffer · Kette max. ${d.maxChain} · ${d.total} Punkte (${d.rank})`;
+  return `Signatur · ${missionName(missionOf(s), R)} · ${d.title} · ${d.turnsUsed} ${d.turnsUsed === 1 ? "Zug" : "Züge"} · ${s.ship.hits} Treffer · Kette max. ${d.maxChain} · ${d.total} Punkte (${d.rank})`;
 }

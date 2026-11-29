@@ -36,6 +36,7 @@ export interface CampaignState {
   ship: CampaignShip;
   yardPoints: number;
   results: FahrtErgebnis[];
+  ereignisse?: boolean; // 0.6.0: Fahrten mit Ereignissen
 }
 
 export interface CampaignOptions {
@@ -43,6 +44,7 @@ export interface CampaignOptions {
   shipClass: ShipClass;
   legs?: number; // 4–6 (R.campaign); fehlt: aus dem Seed
   equipment?: EquipKey[]; // Erstausstattung (10 Punkte, frei)
+  ereignisse?: boolean; // 0.6.0: Fahrten mit Ereignissen (Standard aus)
 }
 
 /** Schwierigkeit je Fahrt: erstes Drittel leicht, dann normal, die letzte(n) schwer. */
@@ -88,6 +90,7 @@ export function newCampaign(o: CampaignOptions, R: Rules = RULES): CampaignState
     },
     yardPoints: 0,
     results: [],
+    ...(o.ereignisse ? { ereignisse: true } : {}),
   };
 }
 
@@ -96,7 +99,7 @@ export function campaignGame(c: CampaignState, R: Rules = RULES): GameState {
   if (c.status !== "werft") throw new Error("Der Feldzug ist beendet.");
   const leg = c.legs[c.index] as CampaignLeg;
   const sh = c.ship;
-  return newGame(
+  const g = newGame(
     {
       seed: leg.seed,
       difficulty: leg.difficulty,
@@ -104,9 +107,12 @@ export function campaignGame(c: CampaignState, R: Rules = RULES): GameState {
       mission: leg.mission,
       theater: leg.theater,
       carry: { hull: sh.hull, flaFk: sh.flaFk, decoys: sh.decoys, equipment: sh.equipment, torpedoes: sh.torpedoes, noiseDecoys: sh.noiseDecoys },
+      ...(c.ereignisse ? { ereignisse: true } : {}),
     },
     R,
   );
+  g.feldzug = c.seed;
+  return g;
 }
 
 /** Werftpunkte für eine Fahrt. */

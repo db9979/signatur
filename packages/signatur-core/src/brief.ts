@@ -66,19 +66,24 @@ export function briefing(
   for (let i = 0; i < R.brief.errors[diff]; i++) {
     const real = items.filter((x) => x.threatId);
     if (real.length > 1 && chance(rng, 0.5)) {
-      const gone = pick(rng, real);
+      // 0.6.0 (Spieltest): Minen verschweigt der Lagebrief nie – trifft die Wahl ein Minenfeld, fehlt die nächste
+      // andere Einheit (kein zusätzlicher Wurf, damit alle anderen Lagen gleich bleiben)
+      let gone = pick(rng, real);
+      if (gone.type === "minenfeld") gone = real.find((x) => x.type !== "minenfeld") ?? gone;
       items.splice(items.indexOf(gone), 1);
       errors.push({ kind: "fehlt", type: gone.type, threatId: gone.threatId, pos: null });
     } else if (ctx) {
       const pool = ctx.place.cls === "uboot" ? (["kuestenradar", "aufklaerer", "ujagdfregatte", "minenfeld", "horchkette"] as const) : (["kuestenradar", "schnellboot", "fischer", "minenfeld", "aufklaerer"] as const);
-      const k = pick(rng, pool);
+      const k0 = pick(rng, pool);
+      const k = k0 === "minenfeld" ? (ctx.place.cls === "uboot" ? "aufklaerer" : "fischer") : k0; // 0.6.0: keine erfundenen Minen
       const fake = placeUnits(rng, m, [k], ctx.place, R)[0];
       const { type, variant } = splitUnit(k);
       const pos = !fake || type === "aufklaerer" ? null : fuzz(rng, m, fake.pos, fuzzRadius(type, R), WATER_TYPES.includes(type) ? true : null);
       items.push({ type, ...(variant ? { variant } : {}), pos, threatId: null });
       errors.push({ kind: "zuviel", type, threatId: null, pos });
     } else {
-      const type = pick(rng, phantomPool(diff));
+      const t0 = pick(rng, phantomPool(diff));
+      const type: ThreatType = t0 === "minenfeld" ? "fischer" : t0; // 0.6.0: keine erfundenen Minen
       const fake = placeThreats(rng, m, [type], R)[0] as Threat;
       const pos = type === "aufklaerer" ? null : fuzz(rng, m, fake.pos, fuzzRadius(type, R), WATER_TYPES.includes(type) ? true : null);
       items.push({ type, pos, threatId: null });
@@ -127,7 +132,7 @@ function briefText(types: ThreatType[], R: Rules, cls?: ShipClass): string[] {
   else if (cls !== "uboot") text.push("Keine Flugkörperbatterie gemeldet.");
   if (count("uboot")) text.push(`${n(count("uboot"), "Ein U-Boot", "U-Boote")} im Tiefwasser vermutet; Flachwasser meidet es.`);
   if (count("schnellboot"))
-    text.push(`Schnellboot auf Streife: sieht und ortet ${R.sensors.schnellboot.range} Hex, Flugkörper ${R.fastBoat.range} Hex. Das Bordgeschütz kann es ausschalten.`);
+    text.push(`Schnellboot auf Streife: sieht und ortet ${R.sensors.schnellboot.range} Hex, Flugkörper ${R.fastBoat.range} Hex.${cls === "uboot" ? "" : " Das Bordgeschütz kann es ausschalten."}`);
   if (count("fischer")) text.push(`Küstenfischer im Flachwasser: sehen ${R.sensors.fischer.range} Hex und melden alles – nicht immer richtig.`);
   if (count("minenfeld")) text.push("Minen im Flachwasser vermutet; Entmagnetisierung und Schleichfahrt helfen.");
   if (count("aufklaerer")) text.push(`Seefernaufklärer ab Zug ${R.aircraft.fromTurn} erwartet.`);

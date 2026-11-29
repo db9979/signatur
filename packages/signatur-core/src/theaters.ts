@@ -174,7 +174,7 @@ function buildOpen(rng: Rng, size: MapSize, mission: MissionKey): GameMap {
   const eng = new Set<string>();
   if (mission === "sperrlinie") {
     const r = Math.round(rows * 0.45) + int(rng, -1, 1);
-    const gap = int(rng, 3, cols - 6);
+    const gap = int(rng, Math.min(3, cols - 5), Math.max(Math.min(3, cols - 5), cols - 6));
     for (let c = 0; c < cols; c++) {
       if (c >= gap && c < gap + 3) {
         eng.add(`${c},${r}`);

@@ -11,6 +11,7 @@ import { isPositional } from "./chain.ts";
 import { envOf } from "./env.ts";
 import { turnsOf } from "./mission.ts";
 import { isAir, unitKey, unitSpeed } from "./units.ts";
+import type { UnitKey } from "./types.ts";
 import type { Cover, Difficulty, Env, GameMap, GameState, MissionKey, ShipClass, Side, TheaterKey, Threat, ThreatType, ThreatVariant } from "./types.ts";
 
 export interface EnemyUnitView {
@@ -55,6 +56,8 @@ export interface EnemyView {
   sides: EnemySideView[];
   /** Eigene Sensorergebnisse der letzten 3 Züge; pos nur bei Ortung (auch Fehlmeldungen und Frachter). */
   contacts: { turn: number; threatId: string; hit: boolean; pos: Hex | null }[];
+  /** 0.6.0: eigene Verstärkung, die noch nicht da ist (erscheint ab `turn` am Nordrand als neue Einheit in `units`). */
+  reinforcements?: { turn: number; unit: UnitKey }[];
 }
 
 export interface EnemyOrders {
@@ -69,7 +72,9 @@ export type EnemyController = (view: EnemyView, rng: Rng, R: Rules) => EnemyOrde
 
 export function enemyView(s: GameState, R: Rules): EnemyView {
   const open = s.theater === "offen";
+  const coming = (s.ereignisse ?? []).filter((e) => e.art === "verstaerkung" && !e.threatId && e.stand !== "entfallen").map((e) => ({ turn: e.wirksam, unit: e.einheit ?? ("schnellboot" as UnitKey) }));
   return {
+    ...(coming.length ? { reinforcements: coming } : {}),
     turn: s.turn,
     turns: turnsOf(s, R),
     map: s.map,
