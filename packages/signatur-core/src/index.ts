@@ -35,4 +35,5 @@ export * from "./lessons.ts";
 export * from "./events.ts";
 export { planEvents, reinforcementSpawns } from "./events-plan.ts";
 export * from "./order.ts";
+export * from "./career.ts";
 export * from "./quick.ts";

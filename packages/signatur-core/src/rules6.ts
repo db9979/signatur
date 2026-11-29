@@ -40,12 +40,12 @@ export const STUFE6 = {
     // Sim: Schwellen aus der Laufbahn-Simulation (Vorlage: 0/1500/4000/8000/14000/22000/35000)
     ranks: [
       { key: "faehnrich", name: "Fähnrich zur See", xp: 0 },
-      { key: "leutnant", name: "Leutnant zur See", xp: 1500 },
-      { key: "kapitaenleutnant", name: "Kapitänleutnant", xp: 4000 },
-      { key: "korvettenkapitaen", name: "Korvettenkapitän", xp: 8000 },
-      { key: "fregattenkapitaen", name: "Fregattenkapitän", xp: 14000 },
-      { key: "kapitaenzursee", name: "Kapitän zur See", xp: 22000 },
-      { key: "flottillenadmiral", name: "Flottillenadmiral", xp: 35000 },
+      { key: "leutnant", name: "Leutnant zur See", xp: 2500 },
+      { key: "kapitaenleutnant", name: "Kapitänleutnant", xp: 8000 },
+      { key: "korvettenkapitaen", name: "Korvettenkapitän", xp: 15000 },
+      { key: "fregattenkapitaen", name: "Fregattenkapitän", xp: 25000 },
+      { key: "kapitaenzursee", name: "Kapitän zur See", xp: 38000 },
+      { key: "flottillenadmiral", name: "Flottillenadmiral", xp: 55000 },
     ],
     firstBonus: 200, // erstmals bestandene Mission, Schauplatz, Schiff (je)
     dailyBonus: 100, // Tagesfahrt
