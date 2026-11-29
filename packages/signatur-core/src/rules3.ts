@@ -195,6 +195,6 @@ export const STUFE3 = {
     classes: ["korvette", "fregatte", "uboot"] as ShipClass[],
     // Wochentag 0 = Sonntag
     difficulty: ["schwer", "leicht", "normal", "normal", "leicht", "normal", "schwer"] as Difficulty[],
-    theaters: ["sund", "fjord", "inselkette", "kueste"] as TheaterKey[],
+    theaters: ["sund", "fjord", "inselkette", "kueste", "offen"] as TheaterKey[],
   },
 };

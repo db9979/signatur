@@ -27,3 +27,6 @@ export * from "./enemy.ts";
 export * from "./enemy-ai.ts";
 export * from "./attacks.ts";
 export type { Channel } from "./rules3.ts";
+export * from "./daily.ts";
+export * from "./awards.ts";
+export * from "./campaign.ts";
