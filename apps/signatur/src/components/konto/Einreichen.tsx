@@ -1,11 +1,13 @@
 // Nachbesprechung: Ergebnis für die Bestenliste einreichen (nur mit Konto). Der Server spielt die Fahrt nach.
-// `bar`: knapp ohne Karte für die feste Aktionsleiste der Nachbesprechung am PC.
+// `bar`: knapp ohne Karte für die feste Aktionsleiste der Nachbesprechung am PC. „Zur Bestenliste“ öffnet die passende
+// Liste (Tagesfahrt → Heute, sonst Ewig mit Mission/Schiff/Stufe/Schauplatz der Fahrt) und hebt die Fahrt hervor.
 import { useState } from "react";
 import type { GameState } from "../../core.ts";
 import { AWARDS } from "../../core.ts";
 import { post } from "../../konto/api.ts";
 import { submissionOf } from "../../konto/einreichen.ts";
 import { Button, Card } from "../ui.tsx";
+import { ansichtFuerFahrt, zeigeInBestenliste } from "../seiten/bestenlisteAnsicht.ts";
 
 interface Result {
   runId: number;
@@ -50,7 +52,15 @@ export function SubmitCard(props: { game: GameState; loggedIn: boolean; onLogin:
       </p>
       {daily && <p className="text-sm">{res.counts ? (res.place ? `Tagesliste: Platz ${res.place}.` : "Zählt für die Tagesliste.") : "Für die Tagesliste zählt nur dein erster Versuch; diese Fahrt zählt für die Bestwerte."}</p>}
       {!!res.newAwards?.length && <p className="text-sm">Neu im Konto: {res.newAwards.map((k) => AWARDS.find((a) => a.key === k)?.name ?? k).join(", ")}</p>}
-      <Button kind="ghost" onClick={props.onBoard} testId="zur-bestenliste">
+      <Button
+        kind="ghost"
+        onClick={() => {
+          const g = props.game;
+          zeigeInBestenliste(ansichtFuerFahrt({ daily, counts: res.counts, mission: g.mission ?? "durchbruch", schiff: g.ship.cls, stufe: g.difficulty, schauplatz: g.theater ?? "sund" }), res.runId);
+          props.onBoard();
+        }}
+        testId="zur-bestenliste"
+      >
         Zur Bestenliste
       </Button>
     </div>

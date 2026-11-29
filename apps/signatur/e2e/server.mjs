@@ -174,7 +174,7 @@ await shot(page, out, "mobil-3-konto", "Konto (Handy)");
 if ((await page.getByTestId("admin-oeffnen").count()) !== 0) fail("Admin-Knopf für einen Spieler sichtbar");
 
 // Tagesfahrt einreichen (fertige Fahrt aus dem Kern, Nachbesprechung im Spiel)
-await page.getByRole("button", { name: "Zum Start" }).click();
+await page.getByTestId("zurueck").click(); // „◀ Start“ oben links im Konto
 await page.getByTestId("fortsetzen").click();
 await page.getByTestId("nachbesprechung").waitFor();
 await page.getByTestId("einreichen").click();
@@ -184,6 +184,8 @@ await page.getByTestId("eingereicht").scrollIntoViewIfNeeded();
 await page.screenshot({ path: `${out}/mobil-4-eingereicht.png` });
 await page.getByTestId("zur-bestenliste").click();
 await page.getByTestId("bestenliste-eintraege").waitFor();
+if ((await page.locator('[data-testid="eintrag"][data-eigen="1"]').count()) < 1) fail("Bestenliste: eigener Eintrag nach dem Einreichen nicht markiert");
+if ((await page.locator('[data-testid="eintrag"][data-neu="1"]').count()) !== 1) fail("Bestenliste: eingereichte Fahrt nicht hervorgehoben");
 await shot(page, out, "mobil-5-bestenliste", "Bestenliste (Handy)");
 await page.getByTestId("ansehen").first().click();
 await page.getByTestId("eigene-sicht").waitFor();
