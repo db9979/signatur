@@ -30,6 +30,8 @@ export function unitList(rng: Rng, c: PlaceCtx, R: Rules): UnitKey[] {
     if (!list.includes("horchkette")) list.push("horchkette");
     list.push("uboot");
     if (c.difficulty !== "leicht" && list.filter((u) => u === "uboot").length < 2) list.push("uboot");
+    // Sim: gegen das U-Boot bewacht ab Normal ein zweiter Verband die Enge (sonst fehlen Schützen gegen das aufgetauchte Boot)
+    if (sub && c.difficulty !== "leicht") list.push("zerstoerer");
   }
   if (c.mission === "abschuetteln" && !list.includes("aufklaerer")) list.push("aufklaerer");
   // Sim: im Fjord ein Küstenradar weniger (die Felswände bündeln die Sicht; die Peilstation steht dafür mit Blick in die Rinne)
@@ -135,8 +137,9 @@ export function placeUnits(rng: Rng, m: GameMap, list: UnitKey[], c: PlaceCtx, R
         break;
       }
       case "peilstation": {
-        if (c.theater === "fjord") {
-          // Sim: im Fjord steht die Peilstation an der Felswand mit Blick in die Rinne (sonst hört sie hinter Fels nichts)
+        if (c.theater === "fjord" || c.theater === "kueste") {
+          // Sim: im Fjord und an der Küste steht die Peilstation am Ufer mit freiem Blick über das Fahrwasser (sonst hört sie
+          // hinter Fels nichts) – bestraft vor allem das freie Radar des Rennfahrers
           const cands = coast.filter((h) => h.r <= f(9) && dist(h, m.start) >= 4 && free(h, 2)).map((h) => ({ item: h, w: Math.max(1, coverage(m, h, 9) - 6) ** 2 }));
           pos = cands.length ? weighted(rng, cands) : null;
         } else pos = choose(land.filter((h) => h.r <= f(7) && free(h, 2)), []);

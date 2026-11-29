@@ -94,7 +94,12 @@ function legacyGame(opts: NewGameOptions, R: Rules): GameState {
 /** Entdeckungsschwelle: Schwierigkeit, Stufe 3 dazu Aufschläge je Mission, Schauplatz und U-Boot. */
 export function threshold(s: GameState, R: Rules = RULES): number {
   const M = R.thresholdMod;
-  return R.threshold[s.difficulty] + M.mission[s.mission ?? "durchbruch"] + M.theater[s.theater ?? "sund"] + (s.ship.cls === "uboot" ? M.uboot + M.ubootTheater[s.theater ?? "sund"] : 0);
+  const mission = s.mission ?? "durchbruch";
+  const theater = s.theater ?? "sund";
+  const sub = s.ship.cls === "uboot";
+  let t = R.threshold[s.difficulty] + M.mission[mission] + M.theater[theater] + (sub ? M.uboot + M.ubootTheater[theater] : 0);
+  for (const x of M.special) if ((!x.cls || x.cls === (sub ? "uboot" : "schiff")) && (!x.theater || x.theater === theater) && (!x.mission || x.mission === mission)) t += x.mod;
+  return t;
 }
 
 /** Höchstzahl Hex für einen Weg: Äußerste Fahrt nur im Tiefwasser (sonst höchstens Marschfahrt). */

@@ -60,11 +60,11 @@ test("Tagesfahrt: Ergebnistext zum Teilen mit Kettenbalken", () => {
   assert.equal(chainBars(s).length, s.log.length);
 });
 
-test("Feldzug: 5–8 Fahrten, steigende Schwierigkeit, Schaden bleibt, Werftpunkte, Endwertung, JSON", () => {
+test("Feldzug: 4–6 Fahrten, steigende Schwierigkeit, Schaden bleibt, Werftpunkte, Endwertung, JSON", () => {
   assert.deepEqual([0, 1, 2, 3, 4].map((i) => legDifficulty(i, 5)), ["leicht", "leicht", "normal", "normal", "schwer"]);
   for (let i = 0; i < 10; i++) {
     const c = newCampaign({ seed: `c${i}`, shipClass: i % 2 ? "uboot" : "korvette" });
-    assert.ok(c.legs.length >= 5 && c.legs.length <= 8);
+    assert.ok(c.legs.length >= RULES.campaign.minLegs && c.legs.length <= RULES.campaign.maxLegs);
     assert.ok(c.legs.every((l) => RULES.missionsFor[c.shipClass].includes(l.mission) && RULES.missionsAt[l.theater].includes(l.mission)));
   }
   let c = newCampaign({ seed: "fz", shipClass: "fregatte", legs: 5, equipment: ["ram", "abgas", "tkPlus"] });

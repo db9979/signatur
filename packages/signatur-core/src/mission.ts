@@ -68,7 +68,8 @@ export function carveMineGap(rng: Rng, m: GameMap): { map: GameMap; segment: Hex
     const segment = cols.sort((a, b) => a - b).map((c) => ({ c, r: p.r }));
     // Sim: die Lücke muss von Süd nach Nord direkt befahrbar sein (sonst führt der einzige Weg über ein vermintes Feld)
     const through = segment.filter((h) => neighbors(h).some((n) => n.r < h.r && isWater(map, n)) && neighbors(h).some((n) => n.r > h.r && isWater(map, n)));
-    return { map, segment, gap: pick(rng, through.length ? through : segment) };
+    if (!through.length) continue;
+    return { map, segment, gap: pick(rng, through) };
   }
   return null;
 }

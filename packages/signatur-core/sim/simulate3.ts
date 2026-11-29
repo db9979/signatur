@@ -42,7 +42,10 @@ export function campaignSim(cls: ShipClass, name: string, n: number, R: Rules = 
     while (c.status === "werft") {
       const repair = Math.min(c.yardPoints, c.ship.hullMax - c.ship.hull);
       const rest = c.yardPoints - repair;
-      c = applyYard(c, cls === "uboot" ? { repair, torpedoes: Math.min(rest, 1), gtk: Math.max(0, Math.min(rest - 1, 2)) } : { repair, decoys: Math.min(rest, 2), fla: Math.max(0, Math.min(rest - 2, 2)) }, R);
+      // Rest ganz ausgeben (Sim: früher höchstens 2 + 2, der Rest verfiel ungenutzt): Täuschkörper und Fla-FK bzw.
+      // Geräuschtäuschkörper und Torpedos, je zur Hälfte
+      const half = Math.ceil(rest / 2);
+      c = applyYard(c, cls === "uboot" ? { repair, gtk: half, torpedoes: rest - half } : { repair, decoys: half, fla: rest - half }, R);
       let g = campaignGame(c, R);
       while (g.status === "laufend") g = resolveTurn(g, strat(g, R), R);
       c = finishLeg(c, g, R);
