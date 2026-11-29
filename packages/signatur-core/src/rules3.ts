@@ -194,7 +194,7 @@ export const STUFE3 = {
     noiseDecoys: 0,
     gtkPlus: 3,
     evade: { aeusserste: 0.3, gtk: 0.35, layer: 0.3, max: 0.9 }, // Sim: Täuschkörper 0.4 → 0.35; Ausweichen nur getaucht
-    damage: { leicht: 4, schwer: 5, mine: 3, missile: 3 }, // 0.6.0: Mine 4 → 3 // Sim: 3/4 → 4/5 (ein Torpedotreffer ist fast immer das Ende)
+    damage: { leicht: 4, schwer: 5, mine: 4, missile: 3 }, // 0.6.0: Mine bleibt 4 (Rumpf 5 übersteht eine; mit 3 stieg Minenlücke Vorsichtiger auf 72–89 %) // Sim: 3/4 → 4/5 (ein Torpedotreffer ist fast immer das Ende)
     sonar: { range: 4, surfaced: 3, antenne: 2 },
     periscope: 2,
     anechoic: -1,

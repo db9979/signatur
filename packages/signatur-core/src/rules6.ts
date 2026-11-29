@@ -26,14 +26,18 @@ export const STUFE6 = {
     turnsMax: 10,
     threatsMin: 3,
     threatsMax: 4,
+    /** Sim 11.5: je Schwierigkeit Anzahl Bedrohungen und Mindestzahl Schützen (sonst war Schwer leichter als Normal). */
+    byDifficulty: { leicht: { min: 3, max: 3, shooters: 1 }, normal: { min: 3, max: 4, shooters: 1 }, schwer: { min: 4, max: 4, shooters: 2 } } as Record<Difficulty, { min: number; max: number; shooters: number }>,
     minPath: 9, // kürzester Weg auf 7 × 11
     maxPath: 13,
     thresholdMod: -2, // Sim: Aufschlag auf die Schwelle (weniger Gegner → schärfere Sensoren)
     missionMod: { durchbruch: 0, lauschposten: 1, geleit: 1, minenluecke: 0, abfangen: -2, sperrlinie: 0, treffpunkt: 0, abschuetteln: 2 } as Record<MissionKey, number>,
+    difficultyMod: { leicht: 1, normal: 0, schwer: 0 } as Record<Difficulty, number>, // Sim: hebt Leicht −1 (Schiffe) in der Schnellfahrt auf
     theaterMod: { sund: 0, fjord: -1, inselkette: 0, kueste: 0, offen: 0 } as Record<TheaterKey, number>,
     lauschDist: [4, 5] as [number, number], // Lauschposten: Zielfeld 4–5 Hex Weg vom Start
     /** Missionen, die auf der kleinen Karte nicht sinnvoll sind (je Schiff). */
-    excluded: { korvette: [], fregatte: [], uboot: [] } as Record<ShipClass, MissionKey[]>,
+    // Sim 11.5: Sperrlinie auf 7 Spalten ist zu kurz (Rennfahrer 60–92 %) – in der Schnellfahrt nicht angeboten
+    excluded: { korvette: ["sperrlinie"], fregatte: ["sperrlinie"], uboot: ["sperrlinie"] } as Record<ShipClass, MissionKey[]>,
   },
   // Laufbahn (REGELN 17)
   laufbahn: {

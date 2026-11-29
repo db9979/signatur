@@ -149,10 +149,15 @@ bei Einfahrt, wenn **2W6 + max(Magnetik, Akustik) ≥ 9**.
 |---|---|
 | Flugkörper | −3 |
 | Torpedo | −5 |
-| Mine | −4 |
+| Mine | −3 (0.6.0, Spieltest; vorher −4: Korvette 6 → 2 und sofort nur Schleichfahrt); eigenes U-Boot weiter −4 |
 
 Jeder Treffer: **Feuer an Bord** (IR +2, Sicht +1) bis zur Brandbekämpfung (2 KP). Rumpf ≤ ⅓: Höchstfahrt
 Schleich. Rumpf 0: gesunken.
+
+**Minen fair (0.6.0):** Minen liegen nur im Flachwasser (auf der Karte gekennzeichnet). Nach einem Minentreffer gelten
+die flachen Nachbarfelder als vermint – Marke „Minen?“ (`Mark.verdacht`, Quelle `mine`) und Meldung (`event.art`
+„mine“, `quelle` „Minenverdacht“, `hex`). Der Lagebrief verschweigt und erfindet **nie** Minenfelder (seine Fehler
+betreffen andere Einheiten). Der Minentreffer trägt `AttackRecord.detail` mit `schaden`.
 
 ## 8. Vor dem Auslaufen: Lagebrief und Ausrüstung
 
@@ -194,7 +199,7 @@ Schleich. Rumpf 0: gesunken.
 - **Kettenverlauf** als Linie über die 12 Züge, höchster Stand markiert.
 - **Welche Signatur hat dich verraten?** Anteil je Signatur an allen Kontakten.
 - Wertung: Ziel erreicht 500, je übriger Zug 30, je Rumpfpunkt 40, je Zug mit Kette 0 20, Abzug je abgefeuertem
-  Abwehrmittel 5. Rang: Schatten / Lotse / Kommandant / Entdeckt / Versenkt.
+  Abwehrmittel 5. Rang: Schatten / Lotse / Kommandant / Entdeckt / **Zu spät** (0.6.0: Zeit abgelaufen) / Versenkt.
 - **Tagesfahrt**: täglicher Seed, gleiche Fahrt für alle; Ergebnis als kurzer Text zum Teilen
   („Signatur 29.11. · Durchbruch · 10 Züge · 0 Treffer · Kette max. 2“).
 - **Lehrmodus** (standardmäßig **aus**, zuschaltbar): zeigt bei jedem Wurf die Wahrscheinlichkeit („Küstenradar findet dich mit 42 %“).
@@ -641,6 +646,163 @@ Vorsichtiger 15–25 %. „Vorher“ ist der Stand von 11.3, vollständig neu ge
 - **Leicht**: Rennfahrer überall ≤ 72 (Fregatte Sperrlinie 72); Kluger unter 90 bei Fregatte Treffpunkt 89, U-Boot
   Minenlücke 81–87, Abfangen Inselkette/Küste 79–80, Sperrlinie 87.
 
+### 11.5 Ergebnis der Simulation (0.6.0: Ereignisse, Schnellfahrt, Spieltest, Laufbahn, 29.11.2026)
+
+Aufruf: `node sim/simulate060.ts --seeds 1000 --diff alle --art ereignisse` (bzw. `--art schnell`, `--art ohne`),
+parallel auf 15 Prozessen, gleiche Seeds `sim-0 …` wie 11.4; feste Haltungen `node sim/haltung.ts`, Laufbahn
+`node sim/laufbahn.ts`. Ergebnisdatei: `sim/ergebnis-060.txt`. Die Spielweisen kennen weder Nebenziele noch Notrufe
+(Nebenziele zählen nicht zum Erfolg); bei einem Ausfall passt `fitOrders` ihre Befehle an.
+
+- **Ohne Ereignisse** waren alle Fahrten vor den Spieltest-Änderungen bitgleich zu 11.4 (geprüft: alle Normal-Felder,
+  1000 Seeds) – die Ereignisse ziehen aus einem eigenen Unterseed. Die Tabellen unten enthalten Ereignisse **und** die
+  Spieltest-Änderungen.
+- **Mit Ereignissen**: **67 %** der Fahrten haben mindestens ein Ereignis, **Ø 0,83** je Fahrt (Schnellfahrt 60 %, Ø 0,60).
+  Die Zielquoten bleiben: Abweichungen zu 11.4 meist ±2 Punkte (neuer Befehl +1 Zug gleicht den Umweg aus, die
+  Verstärkung kommt spät, Wetter und Ausfälle sind angekündigt).
+- **Spieltest-Änderungen** (Abschnitt 20) wirken sichtbar an zwei Stellen: **Minenlücke, Korvette** (Mine 4 → 3: der
+  Treffer lähmt nicht mehr) Vorsichtiger 49–54 → 61–71 %, Kluger unverändert; **Leicht mit Schiffen** (Schwelle −1)
+  Vorsichtiger ≈ −12 Punkte, Rennfahrer ≈ −10, Kluger ≈ −3.
+- Das U-Boot behält Minenschaden 4 (mit 3 stieg dort der Vorsichtige auf 72–89 %).
+
+**Korvette, Normal** (vorher → nachher)
+
+| Mission | Sund | Fjord | Inselkette | Küste | Offene See |
+|---|---|---|---|---|---|
+| durchbruch | 13/51/79 → **14/52/80** | 19/53/89 → **19/53/90** | 21/52/82 → **21/51/82** | 15/57/81 → **14/57/83** | – |
+| lauschposten | 0/60/78 → **0/60/77** | 0/73/84 → **0/73/86** | 0/62/78 → **0/62/80** | **0/56/83** | – |
+| geleit | 18/50/81 → **18/50/82** | 8/61/83 → **8/59/83** | 20/51/75 → **20/50/74** | 17/57/76 → **18/58/78** | 20/50/70 → **22/50/70** |
+| minenluecke | 13/51/85 → **19/61/85** | 10/54/90 → **14/67/91** | 16/49/80 → **22/62/79** | 9/50/86 → **14/71/86** | – |
+| sperrlinie | – | – | – | – | 30/51/76 → **29/50/75** |
+| treffpunkt | – | – | – | – | 2/74/76 → **3/74/74** |
+| abschuetteln | – | – | – | – | 14/65/74 → **14/63/75** |
+
+**Fregatte, Normal** (vorher → nachher)
+
+| Mission | Sund | Fjord | Inselkette | Küste | Offene See |
+|---|---|---|---|---|---|
+| durchbruch | **17/52/76** | 23/54/88 → **22/52/89** | 24/55/80 → **24/55/79** | 25/55/81 → **24/55/81** | – |
+| lauschposten | 0/50/70 → **0/50/69** | **0/69/80** | 0/53/67 → **0/54/68** | **0/49/74** | – |
+| geleit | 22/62/79 → **22/61/80** | 12/68/80 → **11/66/80** | 31/61/74 → **32/62/75** | 22/69/75 → **23/70/75** | 29/61/75 → **31/60/72** |
+| minenluecke | 22/61/85 → **23/61/82** | 16/66/92 → **16/64/91** | 25/65/80 → **24/64/74** | 18/70/87 → **19/69/85** | – |
+| sperrlinie | – | – | – | – | 38/54/79 → **37/53/78** |
+| treffpunkt | – | – | – | – | 3/67/71 → **3/64/71** |
+| abschuetteln | – | – | – | – | 9/57/70 → **10/58/70** |
+
+**U-Boot, Normal** (vorher → nachher)
+
+| Mission | Sund | Fjord | Inselkette | Küste | Offene See |
+|---|---|---|---|---|---|
+| durchbruch | 6/53/66 → **5/53/65** | 13/69/85 → **12/68/83** | 18/80/76 → **17/78/75** | 18/68/86 → **16/67/84** | – |
+| lauschposten | 0/75/75 → **0/75/76** | 0/84/81 → **0/84/82** | 0/66/66 → **0/65/64** | 0/64/91 → **0/65/91** | – |
+| minenluecke | 5/56/70 → **5/55/69** | 6/68/76 → **6/67/74** | 11/77/75 → **11/75/74** | 7/66/71 → **6/66/70** | – |
+| abfangen | 17/59/73 → **16/58/73** | **10/59/86** | 20/59/72 → **18/57/71** | 31/56/74 → **29/56/74** | – |
+| sperrlinie | – | – | – | – | 29/76/84 → **26/75/84** |
+| treffpunkt | – | – | – | – | 19/72/85 → **19/70/84** |
+| abschuetteln | – | – | – | – | 5/70/68 → **5/69/68** |
+
+**Korvette, Leicht** (vorher → nachher)
+
+| Mission | Sund | Fjord | Inselkette | Küste | Offene See |
+|---|---|---|---|---|---|
+| durchbruch | 41/84/96 → **31/71/94** | 43/81/98 → **33/65/98** | 46/82/97 → **40/72/96** | 33/87/98 → **25/73/95** | – |
+| lauschposten | 0/90/97 → **0/77/91** | 0/92/96 → **0/80/90** | 0/89/97 → **0/77/91** | 0/87/96 → **0/71/92** | – |
+| geleit | 54/88/98 → **38/73/96** | 33/87/97 → **22/69/91** | 46/82/96 → **35/68/92** | 38/87/97 → **28/75/93** | 66/86/94 → **62/77/87** |
+| minenluecke | 39/77/97 → **39/79/95** | 30/73/97 → **33/74/96** | 39/76/94 → **42/81/90** | 29/76/96 → **28/85/93** | – |
+| sperrlinie | – | – | – | – | 67/84/93 → **64/75/89** |
+| treffpunkt | – | – | – | – | 23/91/94 → **11/87/87** |
+| abschuetteln | – | – | – | – | 60/95/95 → **34/86/89** |
+
+**Fregatte, Leicht** (vorher → nachher)
+
+| Mission | Sund | Fjord | Inselkette | Küste | Offene See |
+|---|---|---|---|---|---|
+| durchbruch | 46/84/97 → **37/72/94** | 49/81/98 → **43/66/96** | 51/85/98 → **44/72/94** | 45/87/98 → **35/73/94** | – |
+| lauschposten | 0/85/95 → **0/74/88** | 0/88/95 → **0/78/87** | 0/86/95 → **0/72/86** | 0/82/95 → **0/64/87** | – |
+| geleit | 59/91/97 → **45/80/95** | 39/89/96 → **31/73/92** | 54/87/96 → **44/78/92** | 46/91/97 → **36/81/94** | 71/89/94 → **67/83/88** |
+| minenluecke | 53/86/99 → **42/80/95** | 48/86/98 → **38/73/95** | 56/92/96 → **46/80/86** | 48/94/97 → **35/84/93** | – |
+| sperrlinie | – | – | – | – | 72/85/94 → **70/77/92** |
+| treffpunkt | – | – | – | – | 22/85/89 → **9/80/84** |
+| abschuetteln | – | – | – | – | 55/93/96 → **30/82/87** |
+
+Leicht/Schwer aller Schiffe und das U-Boot Leicht/Schwer stehen vollständig in `sim/ergebnis-060.txt`; U-Boot und
+Schwer weichen höchstens ±3 Punkte von 11.4 ab (Ausnahme Korvette Minenlücke Schwer, Vorsichtiger +5 bis +10).
+
+**Schnellfahrt** (500 Seeds je Feld, mit Ereignissen; Schwelle −2 und Aufschläge aus Abschnitt 18, Bedrohungen je
+Schwierigkeit 3 / 3–4 / 4 mit 1 / 1 / 2 Schützen). Erste Versuche: ohne Schwellenaufschlag Vorsichtiger 60–95 %, Kluger
+76–100 %; Schwer war leichter als Normal (gleich viele, zufällig gekürzte Gegner); Sperrlinie Rennfahrer 82–100 %
+(auf 7 Spalten zu kurz) – sie ist in der Schnellfahrt gesperrt.
+
+**Korvette, Normal**
+
+| Mission | Sund | Fjord | Inselkette | Küste | Offene See |
+|---|---|---|---|---|---|
+| durchbruch | 29/56/88 | 46/56/87 | 35/57/78 | 23/59/81 | – |
+| lauschposten | 0/83/92 | 0/50/63 | 0/65/77 | 0/57/76 | – |
+| geleit | 31/70/85 | 13/52/78 | 29/57/77 | 20/63/84 | 6/70/83 |
+| minenluecke | 29/58/82 | 30/56/80 | 31/60/68 | 16/63/72 | – |
+| treffpunkt | – | – | – | – | 0/79/78 |
+| abschuetteln | – | – | – | – | 7/69/83 |
+
+**Fregatte, Normal**
+
+| Mission | Sund | Fjord | Inselkette | Küste | Offene See |
+|---|---|---|---|---|---|
+| durchbruch | 35/63/88 | 53/59/91 | 40/62/81 | 34/62/85 | – |
+| lauschposten | 0/80/89 | 0/47/58 | 0/57/69 | 0/51/70 | – |
+| geleit | 43/74/89 | 25/66/83 | 44/69/80 | 33/73/85 | 13/76/85 |
+| minenluecke | 34/65/85 | 37/58/86 | 37/67/71 | 21/62/77 | – |
+| treffpunkt | – | – | – | – | 0/66/71 |
+| abschuetteln | – | – | – | – | 5/64/78 |
+
+**U-Boot, Normal**
+
+| Mission | Sund | Fjord | Inselkette | Küste | Offene See |
+|---|---|---|---|---|---|
+| durchbruch | 25/78/78 | 48/74/85 | 44/83/80 | 35/85/84 | – |
+| lauschposten | 0/94/89 | 0/58/70 | 0/76/78 | 0/74/90 | – |
+| minenluecke | 14/60/69 | 24/72/65 | 33/80/72 | 20/79/61 | – |
+| abfangen | 36/69/86 | 44/68/89 | 55/82/96 | 53/82/93 | – |
+| treffpunkt | – | – | – | – | 22/67/85 |
+| abschuetteln | – | – | – | – | 2/62/66 |
+
+Abweichungen Schnellfahrt (offen, begründet): der **Rennfahrer** liegt meist über 20 % (Durchbruch 23–53 %, U-Boot
+Abfangen bis 55 %): auf 7 × 11 ist der Weg kurz und es fehlen Gegner, die das freie Radar bestrafen; die Peilstation
+bleibt deshalb immer erhalten. **Fjord**: Rennfahrer 46–53 % fast gleichauf mit dem Vorsichtigen (schmale gerade Rinne).
+**U-Boot**: Vorsichtiger oft 74–94 % (Lauschposten Sund 94). **Minenlücke** Inselkette/Küste Kluger 61–77 unter 75.
+Leicht und Schwer siehe Ergebnisdatei (Schwer liegt jetzt durchweg unter Normal, Leicht meist darüber; Fjord Leicht Vorsichtiger 46–52 darunter).
+
+**Feste Haltungen** (Korvette, Sund, Durchbruch, 500 Seeds; Erfolg / versenkt / Zeit / Schatten in %):
+
+| Haltung | Normal | Leicht |
+|---|---|---|
+| Äußerste + Still | 52 / 48 / 0 / 3 | 72 / 28 / 0 / 12 |
+| Äußerste + Begrenzt | 38 / 61 / 0 / 1 | 62 / 38 / 0 / 7 |
+| Marsch + Still | 62 / 38 / 0 / 9 | 79 / 21 / 0 / 24 |
+| Marsch + Begrenzt | 50 / 50 / 0 / 4 | 69 / 31 / 0 / 9 |
+| Schleich + Still | 0 / 57 / 43 / 0 | 0 / 38 / 62 / 0 |
+| Schleich + Begrenzt | 0 / 81 / 19 / 0 | 0 / 62 / 38 / 0 |
+| Rennfahrer | 13 / 87 / 0 / 0 | 30 / 70 / 0 / 3 |
+| Vorsichtiger | 52 / 47 / 0 / 4 | 70 / 30 / 0 / 8 |
+| Kluger | **80** / 19 / 1 / 12 | **94** / 5 / 1 / 30 |
+
+Äußerste + Still ist in der Simulation **28 Punkte schlechter als der Kluge** und schlechter als Marsch + Still (der
+Spieltest mit 4 von 6 Siegen war eine kleine Stichprobe mit menschlicher Wegwahl). Reine Schleichfahrt schafft die
+Strecke nie (12 Züge für 15–19 Hex) – die Zuganzahl ist bewusst so knapp: Schleichfahrt lohnt abschnittsweise in
+Sensorreichweite (der Kluge nutzt sie dort). Auf Leicht gab Marsch + Still vorher **42 %** Schatten bei 90 % Erfolg;
+mit Schwelle −1 sind es 24 % bei 79 % (Rennfahrer Leicht 30–70 % ≤ 70).
+
+**Laufbahn** (40 Laufbahnen je Spielweise à 100 Fahrten; Vorschlag „Nächste Fahrt“, jede fünfte Fahrt Tagesfahrt, mit
+Ereignissen; Median der Fahrten bis zum Dienstgrad):
+
+| Spielweise | Ø Erfahrung je Fahrt | Leutnant | Kapitänleutnant | Korvettenkapitän | Fregattenkapitän | Kapitän zur See | Flottillenadmiral |
+|---|---|---|---|---|---|---|---|
+| Vorsichtiger | 643 | 3 | 12 | 23 | 38 | 59 | 85 |
+| Kluger | 787 | 2 | 9 | 17 | 29 | 45 | 67 |
+
+Mit den Vorlageschwellen (1 500 / 4 000 / 8 000 / 14 000 / 22 000 / 35 000) lag Kapitänleutnant bei 3–4 Fahrten und
+Kapitän zur See bei 25–32 – deshalb die neuen Schwellen 2 500 / 8 000 / 15 000 / 25 000 / 38 000 / 55 000 (Abschnitt 17):
+ein durchschnittlich guter Spieler wird nach etwa **10 Fahrten Kapitänleutnant** und nach etwa **50 Kapitän zur See**.
+
 ## 12. Technik
 
 - `packages/signatur-core`: Regeln als reine Funktionen, Zufall aus Seed (deterministisch), Tests mit `node --test`,
@@ -885,3 +1047,191 @@ Skalenboden, und Fahrt, Tiefe und Schicht machen keinen Unterschied. Fahrt wirkt
 - `AttackRecord.detail` (optional): Anzahl, Warnzeit, je Flugkörper Fla/Täuschkörper/Nahbereich/Treffer (null = Stufe
   nicht eingesetzt), Torpedo-Abwehrchance, Fehlziel, Treffer, Schaden, Ziel.
 - Meldungstexte der Stufe 2 bleiben unverändert.
+- 0.6.0: neue `art`-Werte **befehl** (Einsatzbefehl Zug 0, neuer Befehl), **ereignis** (Verstärkung-Warnpeilung, Notruf,
+  technischer Ausfall, Reparatur, Wetterwarnung), **nebenziel** (angekündigt; erfüllt `ok: true`, verfehlt `ok: false`;
+  auch die Notruf-Bergung), **tastet** (ESM hört einen Sender, der dich in diesem Zug **nicht** erfasst hat – Hinweis,
+  kein Kontakt; vorher „peilung“). Neue Felder `ereignis` (EreignisArt) und `ereignisId`. **Kettensprung**: springt eine
+  Kette in einem Zug um 2 oder mehr, kommt eine Meldung `art` **kettensprung** mit `kette` (neuer Stand, kein Deckel wie bei
+„kette“) und `quelle` (die
+  Sensoren), Text z. B. „KETTE: Die Küste springt von unbekannt auf Melden – Meldung von Peilstation, den du nicht
+  hören konntest.“ Alle Meldungen des versenkenden Zugs tragen ein `event` (auch Folgezeilen eines Anflugs und „Das
+  Schiff sinkt“).
+
+### 15.10 Schnittstelle 0.6.0 (für die Oberfläche)
+
+Alles ist rückwärtskompatibel: neue Felder optional, alte Spielstände und Ergebnisse bleiben gültig; ohne die neuen
+Optionen entsteht jede Fahrt wie bisher (Ausnahme: die Regeländerungen aus dem Spieltest, Abschnitt 20).
+
+**newGame(opts, R)** – neue Optionen in `NewGameOptions`:
+- `ereignisse?: boolean` – Ereignisse planen und Einsatzbefehl als erste Meldung (Zug 0, `art` „befehl“). Standard
+  **aus** (alte Fahrten bleiben nachspielbar). Empfehlung: an für freie Fahrt, Schnellfahrt und Feldzug, aus für die
+  Einführung. Die Tagesfahrt (`newDailyGame`) bleibt unverändert ohne Ereignisse.
+- `mode?: "schnell"` – Schnellfahrt (Abschnitt 18).
+- `intro?: boolean` – Einführung (keine Auszeichnungen, nicht in Statistik/Bestwerten, zählt aber für die Laufbahn).
+- Feldzug: `newCampaign({ …, ereignisse?: boolean })`, `CampaignState.ereignisse?`; `campaignGame` setzt
+  `GameState.feldzug` (Seed des Feldzugs).
+
+**GameState** (neu, optional): `mode?: "schnell"`, `ereignisse?: Ereignis[]` (enthält **auch noch nicht angekündigte**
+Ereignisse = wahre Lage; anzeigen nur über `knownEvents(s)`), `feldzug?: string`, `intro?: boolean`.
+`ShipState.ausfall?: { art: "radar" | "fahrt"; rest: number }` (aktiver Ausfall; `rest` = noch betroffene Züge
+einschließlich des nächsten). `Objective.exitCols?: [number, number]` (neuer Befehl: Ausfahrt nur zwischen diesen
+Spalten). `Mark.verdacht?: boolean` („Minen?“). `Orders.repair?: boolean` (Reparatur, 2 KP).
+
+**Ereignis**: `{ id, art, zug, wirksam, bekannt, stand, titel, ziel?, spalten?, nebenziel?, threatId?, einheit?, bis?,
+bonus?, ausfall?, wetter? }`; `art` ∈ neuer_befehl, nebenziel, verstaerkung, notruf, ausfall, wetter; `stand` ∈ geplant,
+laeuft, erfuellt, verfehlt, entfallen, vorbei; `zug` = Ankündigung am Ende dieses Zugs (0 = mit dem Einsatzbefehl);
+`ziel` = Hex für eine Marke auf der Karte (neues Zielfeld, Nebenziel-Marke, Notruf-Ort, Ankunft der Verstärkung).
+
+**Funktionen**:
+
+| Funktion | Ergebnis |
+|---|---|
+| `orderText(s, R)` | `{ zeitgruppe, namen: { schiff, rufname, stab, ort, ziel, deckname }, lage, auftrag, durchfuehrung, besonderes: string[] }` – jederzeit aufrufbar |
+| `orderNames(s, R)` | nur Namen und Zeitgruppe |
+| `orderMessage(s, R)` | Einsatzbefehl als Meldung (Zug 0) |
+| `knownEvents(s)` | angekündigte Ereignisse (Spielerwissen) |
+| `sideGoalResults(s, R)` | `{ id, art: "nebenziel"\|"notruf", titel, zug, ok, offen, bonus }[]` – maßgeblich, auch nach der Fahrt |
+| `eventBonus(s, R)` | Bonuspunkte (0, wenn versenkt) |
+| `fitOrders(s, o)` | Befehle an einen Ausfall anpassen (Äußerste → Marsch, frei → begrenzt) |
+| `lessonsFor(s, R)` | `{ lehren: Lehre[] (≤ 3), lob: Lehre }`, `Lehre = { art, zug, text, hilfe, wirkung, hex? }` |
+| `careerFrom(results, R)` | `Career = { xp, rank: RankInfo, missing, rides, passed: { missions, theaters, ships }, log: XpEntry[] }` |
+| `rankOf(xp, R)` | `RankInfo = { index, key, name, xp, next: { name, xp } \| null }` |
+| `unlocked(career, { allesFreischalten? }, R)` | `{ ships, theaters, missions, difficulties, modes, ubootTheaters, badge }` |
+| `unlockedAt(rankIndex, R)` | dasselbe für einen Dienstgrad |
+| `isUnlocked(career, { shipClass, theater, mission, difficulty, mode? }, { allesFreischalten? }, R)` | boolean; `mode` ∈ normal, schnell, feldzug, tagesfahrt (immer true) |
+| `resultMode(r)` | Spielart eines Ergebnisses (tagesfahrt / feldzug / schnell / normal) |
+| `nextRideSuggestion(career, results, R, { allesFreischalten? })` | `{ shipClass, theater, mission, difficulty, mode, art: knapp\|neu\|offen\|steigern\|tagesfahrt, grund }`; bei `art` „tagesfahrt“ die Tagesfahrt über `dailyConfig` starten |
+| `missionAllowed(cls, theater, mission, R, mode?)` | prüft mit `mode` „schnell“ auch die Schnellfahrt |
+| `isQuick(s)`, `quickSize(R)`, `quickTurns(n, R)`, `quickAllowed(…)`, `trimUnits(…)` | Schnellfahrt-Bausteine |
+| `sunkBy(s)` | `SunkBy = { quelle, art, zug, kette, threatId }` oder null |
+| `planEvents(s, R)`, `reinforcementSpawns(s, R)`, `chainJump(…)`, `suspectMines(…)` | Bausteine (Kern, Tests) |
+
+**Debrief** (neu, optional): `versenktDurch?: SunkBy`, `sideGoals?: SideGoalResult[]`, `events?: Ereignis[]` (alle,
+auch unangekündigte). Wertungszeilen „Nebenziel: …“ (+150) und „Seemannschaft: …“ (+200) in `score`/`total`. Rang
+neu „Zu spät“. `sigShares` zählt Minentreffer mit (Signatur, die die Mine zündete).
+
+**FahrtErgebnis** (neu, optional): `mode?`, `feldzug?`, `intro?`, `versenktDurch?`, `ereignisse?: boolean`,
+`events?: EreignisArt[]`, `sideGoals?: { art, titel, ok, bonus }[]`, `bonus?` (in `score` enthalten). Zum Nachspielen
+einer Fahrt `mode` und `ereignisse` an `newGame` weitergeben.
+
+**EnemyView** (neu, optional): `reinforcements?: { turn, unit }[]` – eigene Verstärkung, die noch kommt; ab ihrem Zug
+steht sie als Einheit in `units`.
+
+**Auszeichnungen**: `awardsFor(r)` gestuft (`AWARD_GROUPS`: Schatten vor Ohne einen Schuss vor Unversehrt), höchstens
+`MAX_AWARDS` = 3 je Fahrt (Missions-Auszeichnungen zuerst), Einführung keine; `bestValues`/`statistics` überspringen die
+Einführung.
+
+## 16. Einsatzbefehl und Ereignisse (0.6.0)
+
+### 16.1 Einsatzbefehl
+
+`orderText(state)`: kurzer Befehl im Funkspruch-Stil mit **Zeitgruppe** (`TTHHMMZ MON`, Tagesfahrt mit ihrem Datum),
+erfundenen **Namen** aus dem Startwert (Schiffsname, U-Boot-Nummer, Rufzeichen, Stab, Zielort, Deckname der Operation;
+Seegebiet = Ortsname des Schauplatzes). **Lage**: vermutete Gegner aus dem Lagebrief (Marken und Textzeilen, **mit**
+dessen Fehlern), Wetter beim Auslaufen laut Vorhersage. **Auftrag**: Auftragstext der Mission (spiegelt einen neuen
+Befehl wider). **Durchführung**: ein Hinweis aus Schiff, Mission und Lagebrief. **Besonderes**: Nebenziel, wenn es mit
+dem Befehl kommt, und vage Andeutungen geplanter Ereignisse („Mit Verstärkung des Gegners ist zu rechnen.“). Nie die
+wahre Lage. Texte ohne Feldkoordinaten: Ziele sind Marken auf der Karte, im Text mit Peilung und Entfernung in Hex.
+
+### 16.2 Ereignisse
+
+Je Fahrt aus einem eigenen Unterseed (`seed|ereignisse|Schiff|Schauplatz|Mission|Schwierigkeit|Art`), damit Karte,
+Gegner und Würfelverlauf gleich bleiben: **0 / 1 / 2 Ereignisse mit 30 / 45 / 25 %**, Leicht und Schnellfahrt 0 / 1 mit
+40 / 60 %. Art gewichtet ohne Wiederholung (neuer Befehl 1, Nebenziel 1,2, Verstärkung 1, Notruf 0,8, Ausfall 1, Wetter
+1), wirksam ab Zug 3 bis Zuganzahl − 3, zwei Ereignisse mindestens 2 Züge auseinander. Angekündigt am Ende des Zugs
+vor der Wirkung als Funkspruch (`Message.event`, siehe 15.9).
+
+| Ereignis | Wirkung (Endwerte) | Gültigkeitsprüfung beim Erzeugen |
+|---|---|---|
+| **Neuer Befehl** | Lauschposten/Treffpunkt: Zielfeld ≤ 2 Hex verlegt (Marke „ziel“ wandert); Durchbruch, Minenlücke, Sperrlinie: Ausfahrt nur im Abschnitt ±1 Spalte (`exitCols`); jeweils **+1 Zug** (Treffpunkt: Zug X +1) | Weg höchstens 2 Hex länger, Zielfeld erreichbar und nicht Flachwasser; Minenlücke über die Lücke gerechnet; passt er beim Eintreffen nicht mehr (Lauschposten schon am Ziel, Treffpunkt zu spät), entfällt er still |
+| **Nebenziel** (freiwillig, **+150**) | „markierte Stelle selbst aufklären“ (eigene Sichtung der Einheit), „Fischer an der Marke unbemerkt passieren“ (≤ 2 Hex, nie von ihm erfasst; nur Schiffe), „3 Züge Funkstille in Folge“ (Fenster 6 Züge; U-Boot: getaucht zählt) | nur Einheiten mit Lagebrief-Marke ≤ 2 Hex; 50 % mit dem Einsatzbefehl (ab Zug 1) |
+| **Verstärkung** | Schnellboot (U-Boot: U-Jagd-Fregatte; offene See: Zerstörer) erscheint ab Zug X am Nordrand, möglichst weit vom Schiff (≥ 4 Hex); **2 Züge vorher** Warnpeilung (Meldung mit Peilung, Peilstrahl „Verband“) | Ankunftsfelder (Reihe 0–1, kein Flachwasser, ≥ 6 Hex vom Start) |
+| **Notruf** (freiwillig, **+200** „Seemannschaft“) | Handelsschiff in Not 2–3 Hex neben dem erwarteten Weg; Bergung = Zug ≤ 1 Hex am Ort beenden mit höchstens 1 Hex Fahrt, bis 4 Züge nach der Ankündigung; im Bergungszug **Sicht +2** | Ort erreichbar, kein Flachwasser |
+| **Technischer Ausfall** | Radar 2 Züge aus (Abstrahlung höchstens begrenzt, kein eigenes Radarbild) **oder** Höchstfahrt Marsch 2 Züge; **Reparatur 2 KP** (`Orders.repair`, wirkt ab dem nächsten Zug) | – |
+| **Wetterumschwung** | Wetter ab Zug X (Seegang, Dunst, Überreichweite oder klar, anders als geplant), **2 Züge vorher** angekündigt | – |
+
+Bonus zählt zu Punkten und Erfahrung, **nicht** zum Erfolg und nicht, wenn das Schiff sinkt. `sideGoalResults` ist
+maßgeblich (der `stand` im Ereignis wird während der Fahrt nachgeführt; endet die Fahrt im selben Zug, steht dort noch
+„laeuft“).
+
+## 17. Laufbahn (0.6.0)
+
+Reine Funktionen über der Liste der Fahrtergebnisse (älteste zuerst); bestehende Spieler bekommen die Erfahrung aus den
+gespeicherten Ergebnissen nachberechnet. **Erfahrung** = Punkte der Fahrt (mindestens 0) + **200** je erstmals
+bestandener Mission, Schauplatz und Schiff + **100** je Tagesfahrt. **Schnellfahrt**: halbe Punkte, keine
+Erstbestanden-Boni (Abweichung von der Vorlage: sonst brächte die kurze Fahrt doppelt so schnell Erfahrung).
+Mit „Alles freischalten“ gespielte, noch gesperrte Inhalte bringen **keine** Erfahrung (Prüfung mit dem Dienstgrad
+vor der Fahrt). Tagesfahrt ist immer offen und zählt voll. Die **Einführung zählt als erste Fahrt** (als Ergebnis mit
+`intro: true` in die Liste). Feldzug-Etappen zählen, sobald der Feldzug freigeschaltet ist und das Schiff fährt.
+
+| Dienstgrad | Erfahrung (Vorlage) | Schaltet frei |
+|---|---|---|
+| Fähnrich zur See | 0 | Korvette, Sund, Durchbruch, Leicht/Normal, Schnellfahrt, Tagesfahrt |
+| Leutnant zur See | **2 500** (1 500) | Lauschposten, Fjord, Schwer |
+| Kapitänleutnant | **8 000** (4 000) | Fregatte, Minenlücke, Küste |
+| Korvettenkapitän | **15 000** (8 000) | Geleit, Inselkette, Feldzug |
+| Fregattenkapitän | **25 000** (14 000) | U-Boot (zunächst Sund und Fjord), Geleitzug abfangen |
+| Kapitän zur See | **38 000** (22 000) | Offene See mit Sperrlinie, Treffpunkt, Abschütteln; U-Boot überall |
+| Flottillenadmiral | **55 000** (35 000) | Auszeichnung und eigenes Abzeichen (`badge`) |
+
+Schwellen aus der Laufbahn-Simulation (11.5): mit den Vorlagewerten erreichte ein durchschnittlich guter Spieler
+Kapitänleutnant schon nach 3–4 Fahrten und Kapitän zur See nach 25–32.
+
+**Nächste Fahrt** (`nextRideSuggestion`): 1. letzte normale Fahrt knapp gescheitert (Zeit, Versorger verloren oder
+in den letzten 3 Zügen gesunken) und seither nicht bestanden → „Knapp gescheitert …– noch einmal!“; 2. neu
+freigeschaltet und noch nie gespielt (Schiff, Schauplatz, Mission) → „Neu freigeschaltet: …“; 3. noch nicht bestanden
+(wenigste Versuche zuerst) → „Noch nicht bestanden: …“; 4. alles auf Normal bestanden → Schwer; sonst Tagesfahrt.
+Schwierigkeit Leicht, bis drei Fahrten bestanden sind, danach Normal.
+
+## 18. Schnellfahrt (0.6.0)
+
+`newGame({ …, mode: "schnell" })`: Karte **7 × 11** je Schauplatz (gleiche Bauart, kleiner Ausschnitt), Zuganzahl nach
+der Regel aus 15.2, aber **8–10 Züge**; Lauschposten-Zielfeld 4–5 Hex vom Start; **3–4 Bedrohungen** (Zerstörer zählt mit
+Hubschrauber doppelt): gestrichen wird zufällig, es bleiben Einheiten der Mission (Geleitzug, Sperrlinie: Horchkette
+und ein U-Boot, Abschütteln: der Fühlungshalter), auf offener See der erste Zerstörer, außer bei der Sperrlinie die
+erste Peilstation/Funkpeilung und mindestens ein Schütze. Anzahl je Schwierigkeit (Sim 11.5): Leicht 3 (1 Schütze),
+Normal 3–4 (1), Schwer 4 (mindestens 2 Schützen). Alle Schiffe; **Sperrlinie nicht** (`R.schnell.excluded`, auf 7
+Spalten zu kurz; `missionAllowed(…, "schnell")` liefert false). **Schwelle** (Sim 11.5): −2, dazu Lauschposten +1,
+Geleit +1, Abschütteln +2, Abfangen −2, Fjord −1; Schiffe auf Leicht +1 (hebt das Leicht −1 aus Abschnitt 20 auf). Eigene Bestenliste
+„Schnell“ über `FahrtErgebnis.mode`. Tagesfahrt unverändert.
+
+## 19. Lehren aus der Fahrt (0.6.0)
+
+`lessonsFor(state)`: höchstens **drei Lehren** und **ein Lob**, nach Wirkung geordnet (Kontakte + Kettenschritte bzw.
+Treffer der Ursache), jede mit Zug (für „Zug ansehen“), Text, Hilfe und – wo sinnvoll – Ort (`hex`, wahre Lage, nur
+in der Nachbesprechung). Nur aus Fahrtprotokoll und Regeln.
+
+| Lehre (`art`) | erkannt, wenn | Wirkung |
+|---|---|---|
+| abstrahlung | Abstrahlung frei (oder Störsender) und ein Peilsensor hatte dich in diesen Zügen | Kontakte + Kettenschritte |
+| fahrt | Äußerste Fahrt und Akustik-Kontakte | Kontakte + Kettenschritte |
+| breitseite | Kontakt bei Breitseite (Radar/Sicht) zu einem Sensor mit bekanntem Ort (Lagebrief-Marke ≤ 2 Hex oder frühere eigene Sichtung) | Kontakte + Kettenschritte |
+| haken | Kette ≥ 3 (Meldung), im nächsten Zug Angriff ohne Haken | 2 + 3 je Treffer |
+| abwehr | Täuschkörper eingesetzt bei Radar ≥ 4 (mit Chance bei Radar 2 zum Vergleich) | Fehlschläge + 3 je Treffer |
+| uboot | eigenes U-Boot erfasst beim Schnorcheln oder aufgetaucht (Hinweis auf Sprungschicht, wenn vorhanden) | Kontakte + Kettenschritte |
+| lagebrief | im Lagebrief fehlende Einheit hatte dich oder griff an | Kontakte + 2 je Angriff + 3 je Treffer |
+| zeit | Zeit abgelaufen: Schleichfahrt/Liegen (zu Beginn) und fehlende Hex | 8 + solche Züge |
+| mine | Minentreffer (Fahrstufe, Entmagnetisierung) | 4 je Treffer |
+| nacht | nachts gesehen, nicht abgedunkelt | Kontakte |
+| warnzeit | Abstrahlung still, kurze Warnzeit, Treffer | 3 je Treffer |
+| fischer | Fischer/Handelsschiff meldete dich | Kontakte |
+
+Lob (`art`): schatten (erfüllt, nie über Kette 1), haken_gut, abwehr_gut, ruhig (mind. die Hälfte der Züge ohne Kette),
+spuernase, eilig (≥ 3 Züge Rest), unversehrt, nebenziel; sonst „durchgehalten“.
+
+## 20. Spieltest 0.6.0: Änderungen
+
+- **Minen**: Schaden 4 → **3** für Schiffe (U-Boot bleibt 4: mit 3 stieg Minenlücke Vorsichtiger auf 72–89 %); „Minen?“-Verdacht nach einem Treffer; Lagebrief-Fehler nie bei
+  Minen (Abschnitt 7.1). Der Kluge der Simulation meidet Felder mit Minenmarke (auch Verdacht).
+- **Leicht mit Schiffen: Schwelle −1** (`thresholdMod.special`, Sim 11.5): stures Geradeausfahren mit Marsch und Stille
+  gab in 42 % „Schatten“ (Korvette, Sund) – jetzt 1–2 echte Gefahrenmomente. Damit ändert sich auch Sund/Durchbruch
+  Leicht der Stufe 2.
+- **Haltungen** (Sim 11.5, `sim/haltung.ts`): Äußerste mit Stille ist in der Simulation deutlich schlechter als der
+  Kluge; reine Schleichfahrt schafft die Strecke nie (Zuganzahl ≈ Weg / 1,4 Hex) – sie lohnt nur abschnittsweise.
+- **Tödlicher Treffer** vollständig im letzten Logeintrag, alle Meldungen mit `event`; `versenktDurch`.
+- **Texte**: keine Feldkoordinaten, U-Boot-Lagebrief ohne Bordgeschütz, Einzahl/Mehrzahl, Rang „Zu spät“.
+- **Auszeichnungen** gestuft, höchstens 3, Einführung ausgenommen; „Spürnase“ nur durch eigene Aufklärung (gehörtes
+  Aktivsonar zählt nicht).
+- **Eigenes Radar** bei Abstrahlung still: keine Radarsichtung mehr (vorher bei Entfernung 0, z. B. Flugzeug über dem
+  Schiff, Bordhubschrauber).
+- **Kette**: Sprung um ≥ 2 erklärt; ESM ohne Kontakt als „tastet“.

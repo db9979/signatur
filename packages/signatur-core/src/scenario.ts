@@ -95,7 +95,7 @@ function build(opts: ScenarioOptions & { theater: TheaterKey; mission: MissionKe
   const env = envAt(envPlan, 1);
   const place: PlaceCtx = { cls: opts.shipClass, difficulty: opts.difficulty, theater, mission, turns };
   const units = unitList(rng, place, R);
-  const threats = placeUnits(rng, map, quick ? trimUnits(rng, units, mission, theater, R) : units, place, R);
+  const threats = placeUnits(rng, map, quick ? trimUnits(rng, units, mission, theater, R, opts.difficulty) : units, place, R);
   if (gapSegment && objective.gap) {
     const gap = objective.gap;
     threats.push({ id: "minenfeld-luecke", type: "minenfeld", side: "minen", pos: gapSegment[0] as Hex, alive: true, ammo: 0, active: true, dir: 1, row: 0, hexes: gapSegment.filter((h) => !same(h, gap)) });

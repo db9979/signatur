@@ -113,7 +113,7 @@ export function threshold(s: GameState, R: Rules = RULES): number {
   const theater = s.theater ?? "sund";
   const sub = s.ship.cls === "uboot";
   let t = R.threshold[s.difficulty] + M.mission[mission] + M.theater[theater] + (sub ? M.uboot + M.ubootTheater[theater] : 0);
-  if (s.mode === "schnell") t += R.schnell.thresholdMod + R.schnell.missionMod[mission] + R.schnell.theaterMod[theater];
+  if (s.mode === "schnell") t += R.schnell.thresholdMod + R.schnell.missionMod[mission] + R.schnell.theaterMod[theater] + (sub ? 0 : R.schnell.difficultyMod[s.difficulty]);
   for (const x of M.special) if ((!x.cls || x.cls === (sub ? "uboot" : "schiff")) && (!x.theater || x.theater === theater) && (!x.mission || x.mission === mission) && (!x.difficulty || x.difficulty === s.difficulty)) t += x.mod;
   return t;
 }
