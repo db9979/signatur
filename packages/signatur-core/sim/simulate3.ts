@@ -3,13 +3,16 @@
 // [--theater …] [--mission …] [--feldzug 200]
 import type { Difficulty, EquipKey, GameState, MissionKey, Rules, ShipClass, TheaterKey } from "../src/index.ts";
 import { RULES, applyEquipment, applyYard, campaignGame, finishLeg, newCampaign, newGame, resolveTurn, THEATER_KEYS } from "../src/index.ts";
-import { LOADOUTS, STRATEGIES, type Strategy } from "./strategies.ts";
-import { UBOOT_LOADOUTS, UBOOT_STRATEGIES } from "./strategies-uboot.ts";
+import { LOADOUTS, MINE_LOADOUT, STRATEGIES, type Strategy } from "./strategies.ts";
+import { UBOOT_LOADOUTS, UBOOT_MINE_LOADOUT, UBOOT_STRATEGIES } from "./strategies-uboot.ts";
 
 export function strategiesFor(cls: ShipClass): Record<string, Strategy> {
   return cls === "uboot" ? UBOOT_STRATEGIES : STRATEGIES;
 }
-export function loadoutFor(cls: ShipClass, name: string): EquipKey[] {
+/** Ausrüstung je Spielweise; der Kluge wählt in der Minenlücke passend zur Mission (Lagebrief kennt sie) – die
+ *  Fregatte (Rumpf 8) übersteht einen Minentreffer und behält ihre Täuschkörper. */
+export function loadoutFor(cls: ShipClass, name: string, mission?: MissionKey): EquipKey[] {
+  if (name === "Kluger" && mission === "minenluecke" && cls !== "fregatte") return cls === "uboot" ? UBOOT_MINE_LOADOUT : MINE_LOADOUT;
   return (cls === "uboot" ? UBOOT_LOADOUTS : LOADOUTS)[name] ?? [];
 }
 
@@ -21,7 +24,7 @@ export function play(seed: string, diff: Difficulty, cls: ShipClass, mission: Mi
 
 export function rate(diff: Difficulty, cls: ShipClass, mission: MissionKey, theater: TheaterKey, name: string, seeds: number, R: Rules = RULES): number {
   const strat = strategiesFor(cls)[name] as Strategy;
-  const eq = loadoutFor(cls, name);
+  const eq = loadoutFor(cls, name, mission);
   let ok = 0;
   for (let i = 0; i < seeds; i++) if (play(`sim-${i}`, diff, cls, mission, theater, strat, eq, R).status === "durchbruch") ok++;
   return ok / seeds;
@@ -39,7 +42,10 @@ export function campaignSim(cls: ShipClass, name: string, n: number, R: Rules = 
     while (c.status === "werft") {
       const repair = Math.min(c.yardPoints, c.ship.hullMax - c.ship.hull);
       const rest = c.yardPoints - repair;
-      c = applyYard(c, cls === "uboot" ? { repair, torpedoes: Math.min(rest, 1), gtk: Math.max(0, Math.min(rest - 1, 2)) } : { repair, decoys: Math.min(rest, 2), fla: Math.max(0, Math.min(rest - 2, 2)) }, R);
+      // Rest ganz ausgeben (Sim: früher höchstens 2 + 2, der Rest verfiel ungenutzt): Täuschkörper und Fla-FK bzw.
+      // Geräuschtäuschkörper und Torpedos, je zur Hälfte
+      const half = Math.ceil(rest / 2);
+      c = applyYard(c, cls === "uboot" ? { repair, gtk: half, torpedoes: rest - half } : { repair, decoys: half, fla: rest - half }, R);
       let g = campaignGame(c, R);
       while (g.status === "laufend") g = resolveTurn(g, strat(g, R), R);
       c = finishLeg(c, g, R);

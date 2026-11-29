@@ -1,86 +1,93 @@
-Signatur Stufe 3 – 80 Seeds je Feld (Erfolg in %: Rennfahrer / Vorsichtiger / Kluger)
+Signatur Stufe 3 (Nachstimmung 11.4) – 1000 Seeds je Feld (Erfolg in %: Rennfahrer / Vorsichtiger / Kluger)
+Spalten: Sund, Fjord, Inselkette, Küste, Offene See
 
-== Korvette, leicht ==
-Mission          Sund           Fjord          Inselkette     Küste          Offene See    
-durchbruch        40/ 81/ 94     63/ 81/ 98     48/ 80/ 93     50/ 89/ 99    –             
-lauschposten       0/ 94/ 99      0/ 93/ 98      0/ 74/ 84      0/ 98/100    –             
-geleit            53/ 84/ 98     56/ 89/ 99     48/ 85/ 91     41/ 95/ 98     83/ 90/ 93   
-minenluecke       50/ 73/ 85     28/ 59/ 74     25/ 73/ 75     43/ 78/ 85    –             
-sperrlinie       –              –              –              –               83/ 89/ 96   
-treffpunkt       –              –              –              –               36/ 98/ 96   
-abschuetteln     –              –              –              –               68/ 95/ 90   
-Signatur Stufe 3 – 150 Seeds je Feld (Erfolg in %: Rennfahrer / Vorsichtiger / Kluger)
+korvette normal
+durchbruch     13/51/79    19/53/89    21/52/82    15/57/81    –          
+minenluecke    13/51/85    10/54/90    16/49/80    9/50/86     –          
+geleit         18/50/81    8/61/83     20/51/75    17/57/76    20/50/70   
+lauschposten   0/60/78     0/73/84     0/62/78     0/56/83     –          
+abschuetteln   –           –           –           –           14/65/74   
+sperrlinie     –           –           –           –           30/51/76   
+treffpunkt     –           –           –           –           2/74/76    
 
-== Korvette, normal ==
-Mission          Sund           Fjord          Inselkette     Küste          Offene See    
-durchbruch        14/ 51/ 85     29/ 44/ 85     22/ 50/ 77     23/ 66/ 83    –             
-lauschposten       0/ 57/ 79      0/ 61/ 81      0/ 33/ 56      0/ 69/ 83    –             
-geleit            21/ 49/ 87     13/ 39/ 66     21/ 57/ 73     27/ 59/ 77     20/ 54/ 53   
-minenluecke        5/ 43/ 69      9/ 33/ 61     11/ 40/ 71     19/ 51/ 75    –             
-sperrlinie       –              –              –              –               31/ 49/ 75   
-treffpunkt       –              –              –              –                3/ 76/ 74   
-abschuetteln     –              –              –              –               14/ 66/ 64   
-Signatur Stufe 3 – 80 Seeds je Feld (Erfolg in %: Rennfahrer / Vorsichtiger / Kluger)
+korvette leicht
+durchbruch     41/84/96    43/81/98    46/82/97    33/87/98    –          
+minenluecke    39/77/97    30/73/97    39/76/94    29/76/96    –          
+lauschposten   0/90/97     0/92/96     0/89/97     0/87/96     –          
+geleit         54/88/98    33/87/97    46/82/96    38/87/97    66/86/94   
+abschuetteln   –           –           –           –           60/95/95   
+sperrlinie     –           –           –           –           67/84/93   
+treffpunkt     –           –           –           –           23/91/94   
 
-== Korvette, schwer ==
-Mission          Sund           Fjord          Inselkette     Küste          Offene See    
-durchbruch         3/ 23/ 49     29/ 21/ 61      6/ 24/ 61     13/ 29/ 56    –             
-lauschposten       0/ 28/ 40      0/ 35/ 49      0/ 13/ 31      0/ 25/ 46    –             
-geleit            13/ 25/ 45      1/ 21/ 36     11/ 28/ 45     13/ 33/ 41     15/ 28/ 44   
-minenluecke        8/ 18/ 49      3/ 15/ 43      4/ 19/ 34      5/ 39/ 46    –             
-sperrlinie       –              –              –              –               26/ 31/ 71   
-treffpunkt       –              –              –              –                0/ 40/ 54   
-abschuetteln     –              –              –              –                3/ 36/ 28   
-Signatur Stufe 3 – 150 Seeds je Feld (Erfolg in %: Rennfahrer / Vorsichtiger / Kluger)
+korvette schwer
+durchbruch     6/22/50     12/19/67    10/27/62    8/24/48     –          
+lauschposten   0/26/44     0/37/57     0/23/46     0/22/50     –          
+minenluecke    5/24/58     6/20/68     7/26/52     4/27/54     –          
+geleit         7/21/48     3/22/43     11/24/41    6/26/40     16/34/48   
+sperrlinie     –           –           –           –           31/39/64   
+abschuetteln   –           –           –           –           3/32/42    
+treffpunkt     –           –           –           –           1/49/61    
 
-== Fregatte, normal ==
-Mission          Sund           Fjord          Inselkette     Küste          Offene See    
-durchbruch        15/ 56/ 80     35/ 43/ 82     24/ 58/ 77     33/ 63/ 83    –             
-lauschposten       0/ 51/ 66      0/ 51/ 63      0/ 33/ 49      0/ 56/ 73    –             
-geleit            21/ 63/ 81     17/ 54/ 62     32/ 69/ 77     31/ 72/ 80     20/ 61/ 53   
-minenluecke       14/ 59/ 86     19/ 51/ 85     22/ 65/ 87     27/ 70/ 85    –             
-sperrlinie       –              –              –              –               37/ 58/ 80   
-treffpunkt       –              –              –              –                5/ 68/ 58   
-abschuetteln     –              –              –              –               10/ 56/ 52   
-Signatur Stufe 3 – 150 Seeds je Feld (Erfolg in %: Rennfahrer / Vorsichtiger / Kluger)
+fregatte normal
+durchbruch     17/52/76    23/54/88    24/55/80    25/55/81    –          
+lauschposten   0/50/70     0/69/80     0/53/67     0/49/74     –          
+minenluecke    22/61/85    16/66/92    25/65/80    18/70/87    –          
+geleit         22/62/79    12/68/80    31/61/74    22/69/75    29/61/75   
+abschuetteln   –           –           –           –           9/57/70    
+sperrlinie     –           –           –           –           38/54/79   
+treffpunkt     –           –           –           –           3/67/71    
 
-== U-Boot, leicht ==
-Mission          Sund           Fjord          Inselkette     Küste          Offene See    
-durchbruch        27/ 87/ 94     40/ 98/ 97     45/ 96/ 95     35/ 89/ 98    –             
-lauschposten       0/ 97/ 98      0/ 97/ 99      0/ 95/ 91      0/ 89/ 99    –             
-minenluecke       14/ 67/ 57     25/ 73/ 46     27/ 91/ 72     25/ 83/ 62    –             
-abfangen          43/ 79/ 46     49/ 78/ 83     37/ 56/  8     49/ 65/ 27    –             
-sperrlinie       –              –              –              –               65/ 88/ 88   
-treffpunkt       –              –              –              –               52/ 81/ 96   
-abschuetteln     –              –              –              –               35/ 79/ 59   
-Signatur Stufe 3 – 150 Seeds je Feld (Erfolg in %: Rennfahrer / Vorsichtiger / Kluger)
+fregatte leicht
+durchbruch     46/84/97    49/81/98    51/85/98    45/87/98    –          
+lauschposten   0/85/95     0/88/95     0/86/95     0/82/95     –          
+minenluecke    53/86/99    48/86/98    56/92/96    48/94/97    –          
+geleit         59/91/97    39/89/96    54/87/96    46/91/97    71/89/94   
+abschuetteln   –           –           –           –           55/93/96   
+sperrlinie     –           –           –           –           72/85/94   
+treffpunkt     –           –           –           –           22/85/89   
 
-== U-Boot, normal ==
-Mission          Sund           Fjord          Inselkette     Küste          Offene See    
-durchbruch         9/ 47/ 68     19/ 71/ 87     19/ 88/ 84     23/ 68/ 77    –             
-lauschposten       0/ 74/ 74      0/ 83/ 83      0/ 69/ 69      0/ 64/ 91    –             
-minenluecke        3/ 49/ 49      5/ 62/ 41      6/ 76/ 65     12/ 67/ 52    –             
-abfangen          17/ 67/ 43     24/ 67/ 74     13/ 51/  5     32/ 49/ 25    –             
-sperrlinie       –              –              –              –               66/ 78/ 85   
-treffpunkt       –              –              –              –               34/ 83/ 92   
-abschuetteln     –              –              –              –               12/ 48/ 40   
-Signatur Stufe 3 – 150 Seeds je Feld (Erfolg in %: Rennfahrer / Vorsichtiger / Kluger)
+fregatte schwer
+durchbruch     9/25/46     14/22/70    13/32/62    16/28/52    –          
+lauschposten   0/23/37     0/37/53     0/20/35     0/21/44     –          
+minenluecke    8/33/59     10/28/72    11/35/54    9/37/60     –          
+geleit         11/33/47    5/31/43     18/34/47    10/36/41    23/43/56   
+sperrlinie     –           –           –           –           38/45/71   
+abschuetteln   –           –           –           –           2/24/39    
+treffpunkt     –           –           –           –           1/46/60    
 
-== U-Boot, schwer ==
-Mission          Sund           Fjord          Inselkette     Küste          Offene See    
-durchbruch         1/ 23/ 33      7/ 39/ 64     10/ 55/ 54     19/ 47/ 64    –             
-lauschposten       0/ 39/ 44      0/ 55/ 58      0/ 23/ 30      0/ 30/ 78    –             
-minenluecke        1/ 20/ 30      3/ 22/ 32      3/ 51/ 50      5/ 42/ 41    –             
-abfangen          15/ 54/ 41      5/ 49/ 68      5/ 37/  5     27/ 44/ 25    –             
-sperrlinie       –              –              –              –               53/ 82/ 77   
-treffpunkt       –              –              –              –               27/ 68/ 78   
-abschuetteln     –              –              –              –                2/ 17/ 10   
-/private/tmp/claude-501/-Users-db-tidefront/16cb6440-5002-429d-a864-e7dfdf7b1967/scratchpad/fz-uboot.txt:Feldzug U-Boot Rennfahrer  : Ø 1.6 Fahrten, Ø 0.4 erfüllt, 0 % überstanden, Ø 442 Punkte
-/private/tmp/claude-501/-Users-db-tidefront/16cb6440-5002-429d-a864-e7dfdf7b1967/scratchpad/fz-uboot.txt:Feldzug U-Boot Vorsichtiger: Ø 4.2 Fahrten, Ø 3.0 erfüllt, 15 % überstanden, Ø 2969 Punkte
-/private/tmp/claude-501/-Users-db-tidefront/16cb6440-5002-429d-a864-e7dfdf7b1967/scratchpad/fz-uboot.txt:Feldzug U-Boot Kluger      : Ø 5.2 Fahrten, Ø 3.5 erfüllt, 35 % überstanden, Ø 3664 Punkte
-/private/tmp/claude-501/-Users-db-tidefront/16cb6440-5002-429d-a864-e7dfdf7b1967/scratchpad/fz-korvette.txt:Feldzug Korvette Rennfahrer  : Ø 2.0 Fahrten, Ø 0.7 erfüllt, 0 % überstanden, Ø 775 Punkte
-/private/tmp/claude-501/-Users-db-tidefront/16cb6440-5002-429d-a864-e7dfdf7b1967/scratchpad/fz-korvette.txt:Feldzug Korvette Vorsichtiger: Ø 4.0 Fahrten, Ø 2.9 erfüllt, 8 % überstanden, Ø 2741 Punkte
-/private/tmp/claude-501/-Users-db-tidefront/16cb6440-5002-429d-a864-e7dfdf7b1967/scratchpad/fz-korvette.txt:Feldzug Korvette Kluger      : Ø 5.2 Fahrten, Ø 4.1 erfüllt, 27 % überstanden, Ø 3968 Punkte
-/private/tmp/claude-501/-Users-db-tidefront/16cb6440-5002-429d-a864-e7dfdf7b1967/scratchpad/fz-fregatte.txt:Feldzug Fregatte Rennfahrer  : Ø 2.2 Fahrten, Ø 0.9 erfüllt, 0 % überstanden, Ø 984 Punkte
-/private/tmp/claude-501/-Users-db-tidefront/16cb6440-5002-429d-a864-e7dfdf7b1967/scratchpad/fz-fregatte.txt:Feldzug Fregatte Vorsichtiger: Ø 3.9 Fahrten, Ø 2.8 erfüllt, 9 % überstanden, Ø 2808 Punkte
-/private/tmp/claude-501/-Users-db-tidefront/16cb6440-5002-429d-a864-e7dfdf7b1967/scratchpad/fz-fregatte.txt:Feldzug Fregatte Kluger      : Ø 5.2 Fahrten, Ø 4.1 erfüllt, 31 % überstanden, Ø 4182 Punkte
+uboot normal
+durchbruch     6/53/66     13/69/85    18/80/76    18/68/86    –          
+lauschposten   0/75/75     0/84/81     0/66/66     0/64/91     –          
+minenluecke    5/56/70     6/68/76     11/77/75    7/66/71     –          
+abfangen       17/59/73    10/59/86    20/59/72    31/56/74    –          
+sperrlinie     –           –           –           –           29/76/84   
+abschuetteln   –           –           –           –           5/70/68    
+treffpunkt     –           –           –           –           19/72/85   
+
+uboot leicht
+durchbruch     24/91/93    32/93/98    41/96/95    26/89/98    –          
+lauschposten   0/96/95     0/97/96     0/94/92     0/90/99     –          
+minenluecke    21/71/86    24/83/87    33/92/85    14/85/81    –          
+abfangen       31/76/89    27/74/91    40/68/79    43/63/80    –          
+sperrlinie     –           –           –           –           36/85/87   
+abschuetteln   –           –           –           –           18/92/91   
+treffpunkt     –           –           –           –           24/82/92   
+
+uboot schwer
+durchbruch     2/21/40     9/40/66     11/49/50    13/47/69    –          
+lauschposten   0/40/41     0/52/54     0/25/28     0/31/78     –          
+minenluecke    2/25/40     3/39/51     6/48/50     4/41/55     –          
+abfangen       10/36/50    3/37/77     10/41/57    22/43/64    –          
+sperrlinie     –           –           –           –           30/76/82   
+treffpunkt     –           –           –           –           18/67/75   
+abschuetteln   –           –           –           –           0/35/34    
+
+Feldzug korvette Rennfahrer  : Ø 1.8 Fahrten, Ø 0.5 erfüllt, 0 % überstanden, Ø 562 Punkte (1000 Feldzüge)
+Feldzug fregatte Rennfahrer  : Ø 2.0 Fahrten, Ø 0.7 erfüllt, 1 % überstanden, Ø 755 Punkte (1000 Feldzüge)
+Feldzug uboot Rennfahrer  : Ø 1.4 Fahrten, Ø 0.3 erfüllt, 0 % überstanden, Ø 333 Punkte (1000 Feldzüge)
+Feldzug korvette Vorsichtiger: Ø 3.5 Fahrten, Ø 2.5 erfüllt, 16 % überstanden, Ø 2330 Punkte (1000 Feldzüge)
+Feldzug fregatte Vorsichtiger: Ø 3.6 Fahrten, Ø 2.6 erfüllt, 17 % überstanden, Ø 2541 Punkte (1000 Feldzüge)
+Feldzug uboot Vorsichtiger: Ø 3.6 Fahrten, Ø 2.6 erfüllt, 19 % überstanden, Ø 2543 Punkte (1000 Feldzüge)
+Feldzug korvette Kluger      : Ø 4.5 Fahrten, Ø 3.7 erfüllt, 47 % überstanden, Ø 3514 Punkte (1000 Feldzüge)
+Feldzug fregatte Kluger      : Ø 4.4 Fahrten, Ø 3.6 erfüllt, 48 % überstanden, Ø 3704 Punkte (1000 Feldzüge)
+Feldzug uboot Kluger      : Ø 4.2 Fahrten, Ø 3.3 erfüllt, 39 % überstanden, Ø 3201 Punkte (1000 Feldzüge)

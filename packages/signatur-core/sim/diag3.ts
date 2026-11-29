@@ -6,7 +6,7 @@ const [name = "Kluger", cls = "uboot", th = "sund", mi = "durchbruch", diff = "n
 const end: Record<string, number> = {};
 const by: Record<string, number> = {};
 for (let i = 0; i < Number(n); i++) {
-  const s = play(`sim-${i}`, diff as Difficulty, cls as ShipClass, mi as MissionKey, th as TheaterKey, strategiesFor(cls as ShipClass)[name]!, loadoutFor(cls as ShipClass, name));
+  const s = play(`sim-${i}`, diff as Difficulty, cls as ShipClass, mi as MissionKey, th as TheaterKey, strategiesFor(cls as ShipClass)[name]!, loadoutFor(cls as ShipClass, name, mi as MissionKey));
   end[`${s.status}`] = (end[s.status] ?? 0) + 1;
   for (const t of s.log) for (const a of t.attacks) if (a.by !== "spieler") by[`${a.by.replace(/-\d+b?$/, "")}:${a.kind}:${a.hits}`] = (by[`${a.by.replace(/-\d+b?$/, "")}:${a.kind}:${a.hits}`] ?? 0) + 1;
   for (const t of s.log) for (const c of t.contacts) if (c.hit) by[`kontakt ${c.threatId.replace(/-\d+b?$/, "")} ${c.channel ?? c.sig}`] = (by[`kontakt ${c.threatId.replace(/-\d+b?$/, "")} ${c.channel ?? c.sig}`] ?? 0) + 1;

@@ -30,8 +30,12 @@ export function unitList(rng: Rng, c: PlaceCtx, R: Rules): UnitKey[] {
     if (!list.includes("horchkette")) list.push("horchkette");
     list.push("uboot");
     if (c.difficulty !== "leicht" && list.filter((u) => u === "uboot").length < 2) list.push("uboot");
+    // Sim: gegen das U-Boot bewacht ab Normal ein zweiter Verband die Enge (sonst fehlen Schützen gegen das aufgetauchte Boot)
+    if (sub && c.difficulty !== "leicht") list.push("zerstoerer");
   }
   if (c.mission === "abschuetteln" && !list.includes("aufklaerer")) list.push("aufklaerer");
+  // Sim: im Fjord ein Küstenradar weniger (die Felswände bündeln die Sicht; die Peilstation steht dafür mit Blick in die Rinne)
+  if (c.theater === "fjord" && !sub && list.filter((u) => u === "kuestenradar").length >= 2) list.splice(list.indexOf("kuestenradar"), 1, "peilstation");
   if (c.mission === "minenluecke") return list.filter((u) => u !== "minenfeld");
   return list;
 }
@@ -80,9 +84,11 @@ function mineHexes(rng: Rng, m: GameMap, used: Hex[], R: Rules): Hex[] | null {
 }
 
 /** Geleitzug: von einem Rand quer zum anderen, auf einer Reihe im nördlichen Teil, die durchgehend befahrbar ist. */
-function convoyRoute(rng: Rng, m: GameMap): { from: Hex; goal: Hex } | null {
+function convoyRoute(rng: Rng, m: GameMap, theater: TheaterKey): { from: Hex; goal: Hex } | null {
   const rows: number[] = [];
-  for (let r = Math.round(m.rows * 0.2); r <= Math.round(m.rows * 0.5); r++) rows.push(r);
+  // Sim: in der Inselkette zwischen den ersten beiden Riegeln (freies Tiefwasser) statt dicht an den Inseln entlang
+  const [lo, hi] = theater === "inselkette" ? [Math.round(m.rows * 0.25) + 2, Math.round(m.rows * 0.5) - 2] : [Math.round(m.rows * 0.2), Math.round(m.rows * 0.5)];
+  for (let r = lo; r <= hi; r++) rows.push(r);
   for (let i = 0; i < 12; i++) {
     const r = pick(rng, rows);
     const west = chance(rng, 0.5);
@@ -132,9 +138,15 @@ export function placeUnits(rng: Rng, m: GameMap, list: UnitKey[], c: PlaceCtx, R
         pos = cands.length ? weighted(rng, cands) : null;
         break;
       }
-      case "peilstation":
-        pos = choose(land.filter((h) => h.r <= f(7) && free(h, 2)), []);
+      case "peilstation": {
+        if (c.theater === "fjord" || c.theater === "kueste") {
+          // Sim: im Fjord und an der Küste steht die Peilstation am Ufer mit freiem Blick über das Fahrwasser (sonst hört sie
+          // hinter Fels nichts) – bestraft vor allem das freie Radar des Rennfahrers
+          const cands = coast.filter((h) => h.r <= f(9) && dist(h, m.start) >= 4 && free(h, 2)).map((h) => ({ item: h, w: Math.max(1, coverage(m, h, 9) - 6) ** 2 }));
+          pos = cands.length ? weighted(rng, cands) : null;
+        } else pos = choose(land.filter((h) => h.r <= f(7) && free(h, 2)), []);
         break;
+      }
       case "batterie":
         pos = choose(land.filter((h) => h.r <= f(6) && free(h, 2)), []);
         break;
@@ -173,7 +185,7 @@ export function placeUnits(rng: Rng, m: GameMap, list: UnitKey[], c: PlaceCtx, R
         pos = hexes ? (hexes[Math.floor(hexes.length / 2)] as Hex) : null;
         break;
       case "geleitzug": {
-        const route = convoyRoute(rng, m);
+        const route = convoyRoute(rng, m, c.theater);
         pos = route?.from ?? null;
         goal = route?.goal;
         break;

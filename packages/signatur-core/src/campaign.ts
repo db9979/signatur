@@ -1,4 +1,4 @@
-// Feldzug (Abschnitt 15.5): 5–8 Fahrten hintereinander. Schaden, Vorräte und Ausrüstung bleiben; zwischen den
+// Feldzug (Abschnitt 15.5): 4–6 Fahrten hintereinander. Schaden, Vorräte und Ausrüstung bleiben; zwischen den
 // Fahrten gibt es Werftpunkte für Reparatur, Nachladen und Ausrüstung. Zustand ist reines JSON.
 import type { Rules } from "./rules.ts";
 import { RULES } from "./rules.ts";
@@ -41,7 +41,7 @@ export interface CampaignState {
 export interface CampaignOptions {
   seed: string;
   shipClass: ShipClass;
-  legs?: number; // 5–8; fehlt: aus dem Seed
+  legs?: number; // 4–6 (R.campaign); fehlt: aus dem Seed
   equipment?: EquipKey[]; // Erstausstattung (10 Punkte, frei)
 }
 

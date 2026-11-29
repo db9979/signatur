@@ -41,6 +41,14 @@ export const STUFE3 = {
     uboot: 1, // Sim: +1 (gegen das U-Boot arbeiten mehr Sensoren zusammen)
     // Sim: U-Boot je Schauplatz – Inselkette +1 (viel Flachwasser, kaum „Tief“), Küste −1, Offene See −2 (viel Tiefwasser)
     ubootTheater: { sund: 0, fjord: 0, inselkette: 1, kueste: -1, offen: -2 } as Record<TheaterKey, number>,
+    /** Einzelne Felder (Schiffsart × Schauplatz × Mission), wo die allgemeinen Aufschläge nicht passen (Sim, 11.4). */
+    special: [
+      { cls: "schiff", theater: "inselkette", mission: "lauschposten", mod: 1 }, // Sim: Zielfeld oft zwischen den Riegeln, Rückweg lang
+      { cls: "uboot", theater: "offen", mission: "abschuetteln", mod: 1 },
+      { cls: "uboot", theater: "sund", mission: "abfangen", mod: -1 }, // Sim: vorher Vorsichtiger 71 %, Kluger 84 % – zu leicht
+      { cls: "uboot", theater: "fjord", mission: "abfangen", mod: -1 }, // Sim: vorher 69 / 91 %
+      { cls: "uboot", theater: "offen", mission: "treffpunkt", mod: -1 }, // Sim: vorher 81 / 87 % // Sim: Frachter halten die Kette am Leben, gerade wenn das Boot tief ist
+    ] as { cls?: "schiff" | "uboot"; theater?: TheaterKey; mission?: MissionKey; mod: number }[],
   },
   /** Zuganzahl: kürzester nötiger Weg ≈ pathShare der Marschreichweite (2 Hex je Zug), dazu feste Zusatzzüge
    *  (Lauschen). Sund/Durchbruch bleibt bei 12 Zügen. */
@@ -146,17 +154,19 @@ export const STUFE3 = {
   },
   /** Gegner auf offener See je Schwierigkeit und Schiff; Missionen fügen hinzu (Sperrlinie: Horchkette, U-Boote). */
   openDifficulty: {
-    leicht: { base: units(["satellit", "aufklaerer", "funkpeil", "handel"]), extra: units(["zerstoerer", "handel"]) },
+    // Sim: Leicht – Zerstörer in jeder zweiten Lage (vorher jeder vierten; ohne ihn fehlt ein Schütze: Rennfahrer 82–86 %)
+    leicht: { base: units(["satellit", "aufklaerer", "funkpeil", "handel"]), extra: units(["zerstoerer"]) },
     normal: { base: units(["satellit", "aufklaerer", "funkpeil", "handel", "zerstoerer"]), extra: units(["uboot", "aufklaerer", "handel"]) },
     schwer: {
       base: units(["satellit", "satellit", "aufklaerer", "funkpeil", "handel", "zerstoerer", "uboot"]),
       extra: units(["aufklaerer", "zerstoerer", "uboot"]),
     },
   },
+  // Sim: Funkpeilung auch gegen das U-Boot (hört nur freie Abstrahlung – also nur das aufgetauchte Boot mit Radar)
   openSubDifficulty: {
-    leicht: { base: units(["satellit", "aufklaerer", "zerstoerer"]), extra: units(["handel", "uboot"]) },
-    normal: { base: units(["satellit", "aufklaerer", "zerstoerer", "uboot"]), extra: units(["aufklaerer", "handel", "horchkette"]) },
-    schwer: { base: units(["satellit", "aufklaerer", "aufklaerer", "zerstoerer", "uboot", "uboot"]), extra: units(["zerstoerer", "horchkette"]) },
+    leicht: { base: units(["satellit", "aufklaerer", "zerstoerer", "funkpeil"]), extra: units(["handel", "uboot"]) },
+    normal: { base: units(["satellit", "aufklaerer", "zerstoerer", "uboot", "funkpeil"]), extra: units(["aufklaerer", "handel", "horchkette"]) },
+    schwer: { base: units(["satellit", "aufklaerer", "aufklaerer", "zerstoerer", "uboot", "uboot", "funkpeil"]), extra: units(["zerstoerer", "horchkette"]) },
   },
   /** Aktivsonar der Fregatte (und des Hubschraubers): Wert nach Tiefe statt Akustik. */
   activeSonar: { range: 4, aufgetaucht: 5, sehrohr: 4, tief: 3, unterSchicht: 1, heardAt: 8 }, // Sim: 6/5/4/2 → 5/4/3/1
@@ -202,8 +212,10 @@ export const STUFE3 = {
   },
   // Feldzug (15.5)
   campaign: {
-    minLegs: 5,
-    maxLegs: 8,
+    // Sim: 5–8 → 4–6 Fahrten. Ein Feldzug überlebt man nur, wenn man jede Fahrt übersteht (Produkt); bei 5–8 Fahrten
+    // überstand der Vorsichtige kaum 1 von 10, der Kluge gut jeder Dritte – mit 4–6 Fahrten liegen beide im Ziel
+    minLegs: 4,
+    maxLegs: 6,
     points: { base: 3, success: 4, lotse: 1, schatten: 2 },
     costs: { hull: 1, fla: 2, decoy: 1, torpedo: 2, gtk: 1 }, // fla/torpedo: Stück je Werftpunkt
     bonus: { perSuccess: 200, survived: 300 },
