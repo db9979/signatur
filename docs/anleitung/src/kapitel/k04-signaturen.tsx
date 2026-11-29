@@ -141,7 +141,7 @@ export function K04Signaturen() {
       </Merke>
       <Tipp titel="Lehrmodus">
         <p>
-          Im Lehrmodus (Einstellungen) zeigt die Risiko-Vorschau die Wahrscheinlichkeit jedes Sensors in Prozent. Ohne Lehrmodus siehst du nur „gering“, „mittel“ oder „hoch“. In der Nachbesprechung stehen die Prozente immer dabei (<Verweis ziel="nachbesprechung">Kapitel 13</Verweis>).
+          Im Lehrmodus (Menü → Einstellungen) zeigt die Risiko-Vorschau die Wahrscheinlichkeit jedes Sensors in Prozent. Ohne Lehrmodus siehst du nur „gering“, „mittel“ oder „hoch“. In der Nachbesprechung stehen die Prozente immer dabei (<Verweis ziel="nachbesprechung">Kapitel 13</Verweis>).
         </p>
       </Tipp>
       <Bild name="risiko" breite={110} unter="Risiko-Vorschau: welcher Sensor dich im nächsten Zug wahrscheinlich bemerkt." />

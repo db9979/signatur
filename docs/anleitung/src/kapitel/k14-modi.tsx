@@ -1,14 +1,68 @@
 import { Bild, BildZeile, H2, Kapitel, Merke, Tipp } from "../bausteine.tsx";
-import { AWARDS, R, STUFE_NAMEN, missionName, theaterName } from "../daten.ts";
+import { AWARDS, R, STUFE_NAMEN, missionName, sgn, theaterName } from "../daten.ts";
 
 const D = R.daily;
 const C = R.campaign;
+const L = R.laufbahn;
+const S = R.schnell;
+const zahl = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f");
+const MODUS: Record<string, string> = { normal: "freie Fahrt", schnell: "Schnellfahrt", tagesfahrt: "Tagesfahrt", feldzug: "Feldzug" };
+
+/** Freischaltungen eines Dienstgrads als Text (aus RULES.laufbahn). */
+function frei(i: number): string {
+  const u = L.unlocks[i]!;
+  const teile = [
+    ...u.ships.map((k) => (k === "uboot" ? `U-Boot (zunächst ${(Object.keys(L.ubootTheatersFrom) as (keyof typeof L.ubootTheatersFrom)[]).filter((t) => L.ubootTheatersFrom[t] === i).map(theaterName).join(" und ")})` : R.classes[k].name)),
+    ...u.theaters.map(theaterName),
+    ...u.missions.map(missionName),
+    ...u.difficulties.map((d) => STUFE_NAMEN[d]),
+    ...u.modes.map((m) => MODUS[m] ?? m),
+  ];
+  if (u.ships.length === 0 && Object.values(L.ubootTheatersFrom).some((v) => v === i) && !L.unlocks.slice(0, i).every((x) => !x.ships.includes("uboot"))) teile.push("U-Boot überall");
+  if (i === L.ranks.length - 1) teile.push("eigenes Abzeichen und Auszeichnung");
+  return teile.join(", ") || "–";
+}
+
 const TAGE = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
 
 export function K14Modi() {
   const woche = [1, 2, 3, 4, 5, 6, 0];
   return (
-    <Kapitel id="modi" nr={14} titel="Tagesfahrt, Feldzug und Auszeichnungen" vorspann="Neben der freien Fahrt gibt es drei Dinge, die dich länger beschäftigen: jeden Tag eine neue Fahrt für alle, Feldzüge mit einem Schiff über mehrere Fahrten und Auszeichnungen für besondere Leistungen.">
+    <Kapitel id="modi" nr={14} titel="Laufbahn, Schnellfahrt, Tagesfahrt, Feldzug, Auszeichnungen" vorspann="Neben der freien Fahrt gibt es einiges, das dich länger beschäftigt: eine Laufbahn vom Fähnrich zum Flottillenadmiral, die kurze Schnellfahrt, jeden Tag eine neue Fahrt für alle, Feldzüge mit einem Schiff über mehrere Fahrten und Auszeichnungen für besondere Leistungen.">
+      <H2 id="modi-laufbahn">Laufbahn und Dienstgrade</H2>
+      <p>
+        Jede Fahrt bringt <b>Erfahrung</b>: die Punkte der Fahrt, dazu +{L.firstBonus} für jede Mission, jeden Schauplatz und jedes Schiff, die du zum ersten Mal bestehst, und +{L.dailyBonus} für jede Tagesfahrt. Die Schnellfahrt bringt die Hälfte der Punkte und keine Erstbestanden-Zuschläge. Auch die Einführung zählt als erste Fahrt. Mit genug Erfahrung steigst du im <b>Dienstgrad</b> auf – und jeder Dienstgrad schaltet Neues frei:
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>Dienstgrad</th>
+            <th className="z">Erfahrung</th>
+            <th>schaltet frei</th>
+          </tr>
+        </thead>
+        <tbody>
+          {L.ranks.map((r, i) => (
+            <tr key={r.key}>
+              <td>
+                <b>{r.name}</b>
+              </td>
+              <td className="z">{zahl(r.xp)}</td>
+              <td>{frei(i)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p>
+        Gesperrte Inhalte tragen auf der Startseite ein Schloss mit dem Dienstgrad, ab dem sie offen sind. Die Karte <b>Laufbahn</b> auf der Startseite zeigt deinen Dienstgrad, den Balken bis zum nächsten und schlägt die <b>nächste Fahrt</b> vor: erst eine knapp gescheiterte Fahrt zum Wiederholen, dann neu Freigeschaltetes, dann noch nicht Bestandenes; bis drei Fahrten bestanden sind auf Leicht, danach auf Normal. Die Seite <b>Laufbahn</b> (Menü) zeigt alle Dienstgrade, die Erfahrung deiner letzten Fahrten und den Schalter <b>Alles freischalten</b>: Damit kannst du sofort alles spielen – gesperrte Inhalte bringen dann aber keine Erfahrung.
+      </p>
+      <Bild name="laufbahn-handy" legende={{ zurueck: "Rückweg zum Start.", dienstgrad: "Dein Dienstgrad, Fahrten und Erfahrung.", balken: "Erfahrung bis zum nächsten Dienstgrad.", leiter: "Alle Dienstgrade mit Schwelle und Freischaltungen; der jetzige ist hervorgehoben." }} />
+
+      <H2 id="modi-schnell">Schnellfahrt</H2>
+      <p>
+        Für zwischendurch: Unter „Freie Fahrt“ wählst du <b>Schnellfahrt</b> statt „Normale Fahrt“. Die Karte ist nur {S.cols}×{S.rows} Felder groß, die Fahrt dauert {S.turnsMin}–{S.turnsMax} Züge, und es gibt {S.threatsMin}–{S.threatsMax} Bedrohungen (Leicht {S.byDifficulty.leicht.min}, Normal {S.byDifficulty.normal.min}–{S.byDifficulty.normal.max}, Schwer {S.byDifficulty.schwer.min} mit mindestens {S.byDifficulty.schwer.shooters} Schützen). Weil weniger Gegner da sind, sehen die Sensoren schärfer (Schwelle {sgn(S.thresholdMod)}). Alle Schiffe und Missionen außer {missionName("sperrlinie")} sind möglich; auf Leicht gibt es höchstens ein Ereignis. Die Bestenliste hat für die Schnellfahrt eine eigene Wertung „Schnell“.
+      </p>
+
       <H2 id="modi-tag">Tagesfahrt</H2>
       <p>
         Jeden Tag gibt es genau eine Tagesfahrt – für alle Spieler dieselbe. Der Tag wechselt um Mitternacht deutscher Zeit. Schiff und Schauplatz wechseln jeden Tag reihum ({D.classes.map((c) => R.classes[c].name).join(" → ")}; {D.theaters.map(theaterName).join(" → ")}), die Mission wird aus den passenden gezogen. Die Schwierigkeit hängt vom Wochentag ab:

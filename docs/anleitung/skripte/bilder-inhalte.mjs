@@ -14,7 +14,7 @@ export async function ubootbilder(album, browser, base) {
       const { ctx, page } = await album.geraet(browser, vp);
       await page.goto(base);
       await freieFahrt(page, { ship: "uboot", theater: "kueste", mission: "durchbruch", seed: "Tide-421" });
-      if (suf === "handy") await album.foto(page, "uboot-lagebrief-handy", { marks: [["text", T("lagebrief-text")]] });
+      if (suf === "handy") await album.foto(page, "uboot-lagebrief-handy", { oben: T("zurueck"), marks: [["text", T("lagebrief-text")]] });
       await page.getByTestId("zur-ausruestung").click();
       for (const k of ["ubAnechoic", "ubBatterie", "ubGtk", "ubSchnorchel"]) await page.getByTestId(`ausruestung-${k}`).click();
       if (suf === "handy") await album.foto(page, "uboot-ausruestung-handy", { marks: [["punkte", T("punkte-frei")]] });
@@ -71,7 +71,11 @@ export async function offenbilder(album, browser, base) {
       const { ctx, page } = await album.geraet(browser, vp);
       await page.goto(base);
       await freieFahrt(page, { ship: "korvette", theater: "offen", mission: "sperrlinie", seed: "Dünung-512" });
-      await album.foto(page, `offen-lagebrief-${suf}`, { voll: suf === "pc", marks: [["plan", T("satellitenplan")], ["karte", T("karte")]] });
+      if (suf === "handy") await album.foto(page, "offen-lagebrief-handy", { oben: T("satellitenplan"), marks: [["plan", T("satellitenplan")]] });
+      else {
+        await album.foto(page, "offen-lagebrief-pc", { voll: true, marks: [["karte", T("karte")], ["text", T("lagebrief-text")]] });
+        await album.foto(page, "satellitenplan", { element: T("satellitenplan") });
+      }
       await page.getByTestId("zur-ausruestung").click();
       await page.getByTestId("auslaufen").click();
       await page.getByTestId("zug-ausfuehren").waitFor();
@@ -81,10 +85,16 @@ export async function offenbilder(album, browser, base) {
           ["frachter", T("frachter")],
           ["weg", T("schifffahrtsweg")],
           ["schall", T("schallbereich")],
-          ["auftrag", T("auftrag")],
-          ["plan", T("satellitenplan")],
+          ["auftrag", T(suf === "handy" ? "auftrag-plakette" : "auftrag")],
+          ...(suf === "handy" ? [] : [["plan", T("satellitenplan")]]),
         ],
       });
+      if (suf === "handy") {
+        await page.getByTestId("auftrag-plakette").click();
+        await page.getByTestId("auftrag-tafel").waitFor();
+        await album.foto(page, "offen-auftrag-handy", { marks: [["auftrag", T("auftrag")], ["plan", T("satellitenplan")]] });
+        await page.getByTestId("tafel-schliessen").click();
+      }
       if (suf === "pc") {
         for (let t = 1; t <= 16; t++) {
           if (await page.getByTestId("nachbesprechung").count()) break;

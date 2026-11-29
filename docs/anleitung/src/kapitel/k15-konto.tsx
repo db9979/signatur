@@ -2,7 +2,7 @@ import { Bild, BildZeile, H2, Kapitel, Merke, Tipp, Warnung } from "../bausteine
 
 export function K15Konto() {
   return (
-    <Kapitel id="konto" nr={15} titel="Konto, Bestenliste, Freunde, E-Mail" vorspann="Zum Spielen brauchst du kein Konto – Solo läuft ganz ohne Anmeldung und offline. Ein Konto brauchst du nur für die Bestenliste, Freunde und Benachrichtigungen.">
+    <Kapitel id="konto" nr={15} titel="Konto, Bestenliste, Freunde, E-Mail" vorspann="Zum Spielen brauchst du kein Konto – Solo läuft ganz ohne Anmeldung und offline. Ein Konto brauchst du für die Bestenliste, Freunde und Benachrichtigungen – und damit dein Spielstand auf allen deinen Geräten weitergeht.">
       <H2 id="konto-registrieren">Registrieren</H2>
       <p>
         Ein Konto bekommst du nur mit einem <b>Einladungscode</b> – frag den Betreiber deines Spiels oder einen Mitspieler, der einen hat. Unter <b>Anmelden → Registrieren</b> gibst du deine E-Mail-Anschrift, einen <b>Kapitänsnamen</b> (er erscheint in der Bestenliste und muss eindeutig sein), ein Passwort und den Code ein.
@@ -11,16 +11,19 @@ export function K15Konto() {
       <ol className="schritte">
         <li>Nach dem Absenden kommt eine <b>Bestätigungsmail</b>. Tippe auf den Link darin.</li>
         <li>Das Spiel öffnet sich und meldet „bestätigt“. Danach meldest du dich mit E-Mail und Passwort an.</li>
-        <li>Beim ersten Anmelden kannst du deine bisherigen Solo-Ergebnisse und Auszeichnungen aus diesem Browser ins Konto übernehmen.</li>
+        <li>Beim ersten Anmelden wird dein Spielstand aus diesem Browser mit dem Konto abgeglichen (siehe unten).</li>
       </ol>
       <Tipp titel="Passwort vergessen?">
         <p>Unter „Passwort vergessen“ bekommst du einen Link per Mail, mit dem du ein neues Passwort setzt. Ein geändertes Passwort meldet alle anderen Geräte ab.</p>
       </Tipp>
 
       <H2 id="konto-seite">Die Kontoseite</H2>
-      <Bild name="konto-handy" legende={{ name: "Dein Kapitänsname.", bestenliste: "Zur Bestenliste.", abmelden: "Abmelden (Zugang)." }} />
+      <Bild name="konto-handy" legende={{ name: "Dein Kapitänsname.", bestenliste: "Zur Bestenliste.", abgleich: "Spielstand: dieses Gerät, letzter Abgleich, „Jetzt abgleichen“.", abmelden: "Abmelden (Zugang)." }} />
       <p>Auf der Kontoseite findest du außerdem:</p>
       <ul>
+        <li>
+          <b>Spielstand:</b> Abgleich mit dem Konto und der Datenschutzhinweis (siehe unten).
+        </li>
         <li>
           <b>Benachrichtigungen:</b> je Art getrennt für E-Mail und Push (Mitteilung aufs Handy) an- und abschaltbar.
         </li>
@@ -42,6 +45,33 @@ export function K15Konto() {
         <p>Push-Mitteilungen kommen auch bei geschlossenem Spiel an, wenn du es zum Home-Bildschirm hinzugefügt und Mitteilungen erlaubt hast. Mit „Test“ prüfst du, ob es klappt. Benachrichtigungen wie „Du bist dran“ kommen mit den Briefwechsel-Partien einer späteren Version.</p>
       </Tipp>
 
+      <H2 id="konto-abgleich">Spielstand auf allen Geräten</H2>
+      <p>
+        Bist du angemeldet, gleicht das Spiel deinen Spielstand mit dem Konto ab: laufende Fahrt, Feldzug, Ergebnisse, Auszeichnungen, Laufbahn und Einstellungen. So fährst du am Handy los und am PC weiter. Abgeglichen wird beim Öffnen, regelmäßig im Hintergrund, sobald nach einer Funkstille wieder Netz da ist, und mit <b>Jetzt abgleichen</b>. Ohne Netz spielst du einfach weiter; alles wird lokal gespeichert und später abgeglichen.
+      </p>
+      <Bild name="konto-abgleich" legende={{ jetzt: "Sofort abgleichen. Darüber: dieses Gerät und der letzte Abgleich." }} breite={70} />
+      <ul>
+        <li>Ergebnisse und Auszeichnungen werden zusammengeführt – es geht nichts verloren.</li>
+        <li>Bei Laufbahn und Einstellungen gewinnt der neuere Stand.</li>
+        <li>
+          Ging dieselbe laufende Fahrt (oder derselbe Feldzug) auf zwei Geräten verschieden weiter, fragt das Spiel <b>„Stand von … übernehmen?“</b> und nennt das andere Gerät und die Zeiten. Du wählst „Übernehmen“ oder „Diesen Stand behalten“; der nicht gewählte Stand wird auf allen Geräten ersetzt.
+        </li>
+        <li>Abmelden lässt alles auf diesem Gerät, wie es ist – nur der Abgleich hört auf.</li>
+      </ul>
+
+      <H2 id="konto-spieldaten">Spieldaten und Datenschutz</H2>
+      <p>
+        Unabhängig vom Konto schickt Signatur nach jeder Fahrt ein paar <b>anonyme Spieldaten</b>: Version und Regelversion, Art der Fahrt, Schiff, Stufe, Mission, Schauplatz, Ergebnis, Züge, ob abgebrochen, höchste Kette, Punkte und den Tag. Nicht dabei sind Konto, IP-Adresse, Befehle und Startwert – niemand kann eine Fahrt einer Person zuordnen. Die Daten helfen, Missionen fair einzustellen: Der Betreiber vergleicht sie mit der Simulation (Anhang A). Ohne Netz werden sie gesammelt und später geschickt.
+      </p>
+      <p>
+        Beim ersten Start erklärt ein Hinweis das Ganze („Einverstanden“, „Mehr erfahren“, „Abschalten“). Abschalten kannst du jederzeit in den Einstellungen unter <b>Daten</b>; gesammelte, noch nicht gesendete Daten werden dann verworfen.
+      </p>
+      <BildZeile>
+        <Bild name="spieldaten-hinweis-handy" legende={{ hinweis: "Hinweis beim ersten Start.", ok: "Einverstanden.", mehr: "Mehr erfahren: was genau gesammelt wird.", aus: "Abschalten." }} />
+        <Bild name="einstellungen-daten-handy" legende={{ spieldaten: "Spieldaten teilen an oder aus; darunter „Datenschutz – mehr erfahren“." }} />
+      </BildZeile>
+      <Bild name="datenschutz-handy" unter="Datenschutz: was Spieldaten und Konto speichern." breite={90} />
+
       <H2 id="konto-einreichen">Fahrten einreichen</H2>
       <p>
         Nach einer <b>Tagesfahrt</b> oder einer Fahrt mit festem Startwert bietet die Nachbesprechung „Einreichen“ an. Eingereicht wird nicht deine Punktzahl, sondern der Startwert mit allen Befehlen: Der Server spielt die Fahrt selbst nach und wertet sie. Schummeln ist so nicht möglich.
@@ -61,6 +91,9 @@ export function K15Konto() {
         </li>
         <li>
           <b>Ewig:</b> Bestwerte je Mission, Schiff und Schwierigkeit (filterbar).
+        </li>
+        <li>
+          <b>Spielart</b> (Filter): alle, nur normale Fahrten oder nur „Schnell“ für die Schnellfahrt.
         </li>
         <li>
           <b>Kreis:</b> alle Spieler oder nur deine Freunde.

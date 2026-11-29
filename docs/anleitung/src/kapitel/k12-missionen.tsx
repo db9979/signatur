@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
-import { Bild, H2, Kapitel, Tipp } from "../bausteine.tsx";
+import { Bild, BildZeile, H2, Kapitel, Tipp } from "../bausteine.tsx";
 import { FELDER, MISSION_KEYS, R, THEATER_KEYS, felderVon, missionName, orteFuer, pct, schiffeFuer, sgn, spanne, theaterName, type MissionKey, type TheaterKey } from "../daten.ts";
 
 const M = R.missions;
 const E = R.escort;
+const EV = R.ereignisse;
 
 const ZIEL: Record<MissionKey, ReactNode> = {
   durchbruch: <>Vom Südrand bis zum Nordrand der Karte.</>,
@@ -144,6 +145,73 @@ export function K12Missionen() {
       <Bild name="lauschposten-pc" legende={{ ziel: "Zielfeld des Lauschpostens.", auftrag: "Auftrag mit verbleibenden Zügen.", stand: "Wie viele stille Züge schon gelungen sind." }} />
       <Bild name="geleit-pc" legende={{ versorger: "Der Versorger folgt deiner Spur.", schiff: "Dein Schiff.", stand: "Rumpf des Versorgers." }} />
       <Bild name="minenluecke-lagebrief-pc" legende={{ luecke: "Vermutete Lücke („Lücke?“) – stimmt nicht immer.", text: "Lagetext mit Hinweis auf die Lücke." }} />
+
+      <H2 id="missionen-befehl">Einsatzbefehl</H2>
+      <p>
+        Jede Fahrt beginnt mit einem <b>Einsatzbefehl</b> im Stil eines Funkspruchs: Zeitgruppe, Absender, dein Schiff mit Namen und Rufzeichen, der Deckname der Operation. Er gliedert sich in <b>Lage</b> (vermutete Gegner aus dem Lagebrief – mit dessen Fehlern – und das Wetter laut Vorhersage), <b>Auftrag</b>, <b>Durchführung</b> (ein Hinweis zu Schiff, Mission und Lage) und <b>Besonderes</b> (ein Nebenziel, wenn es mit dem Befehl kommt, und vage Andeutungen wie „Mit Verstärkung des Gegners ist zu rechnen.“). Die wahre Lage verrät er nie. Während der Fahrt findest du ihn beim Auftrag (am Handy: Auftragsplakette antippen).
+      </p>
+      <BildZeile>
+        <Bild name="einsatzbefehl-pc" unter="Einsatzbefehl beim Auftrag (PC)." breite={80} />
+        <Bild name="offen-auftrag-handy" legende={{ auftrag: "Auftrag in der Tafel „Auftrag“.", plan: "Überflugplan der Satelliten (offene See)." }} />
+      </BildZeile>
+
+      <H2 id="missionen-ereignisse">Ereignisse, Nebenziele und Reparatur</H2>
+      <p>
+        Unterwegs kann sich die Lage ändern. Wie viele Ereignisse eine Fahrt hat, entscheidet der Startwert: keins, eins oder zwei ({pct(EV.count[0]!)} / {pct(EV.count[1]!)} / {pct(EV.count[2]!)}); auf Leicht und in der Schnellfahrt höchstens eins. Ein Ereignis wirkt frühestens ab Zug {EV.from} und spätestens {EV.endGap} Züge vor Schluss und kündigt sich als Funkspruch in der Rückmeldung an. Solange eines läuft, trägt die Auftragsplakette ein Zeichen (Befehl, Nebenziel, Notruf, Ausfall).
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>Ereignis</th>
+            <th>Was passiert</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>
+              <b>Neuer Befehl</b>
+            </td>
+            <td>Das Ziel wird um höchstens {EV.neuerBefehl.maxShift} Felder verlegt oder die Ausfahrt auf einen Abschnitt beschränkt; dafür gibt es {EV.neuerBefehl.extraTurns} Zug mehr.</td>
+          </tr>
+          <tr>
+            <td>
+              <b>Nebenziel</b> (freiwillig)
+            </td>
+            <td>
+              Eine markierte Stelle selbst aufklären, einen Fischer unbemerkt passieren oder {EV.nebenziel.funkstille} Züge Funkstille in Folge halten. Bonus <b>+{EV.nebenziel.bonus}</b> Punkte.
+            </td>
+          </tr>
+          <tr>
+            <td>
+              <b>Verstärkung</b>
+            </td>
+            <td>Ein weiterer Gegner erscheint am Nordrand; {EV.verstaerkung.warn} Züge vorher meldet eine Peilung, woher er kommt.</td>
+          </tr>
+          <tr>
+            <td>
+              <b>Notruf</b> (freiwillig)
+            </td>
+            <td>
+              Ein Handelsschiff in Not nahe deinem Weg. Bergen: einen Zug höchstens {EV.notruf.near} Feld neben ihm beenden, mit höchstens 1 Feld Fahrt, binnen {EV.notruf.window} Zügen – in diesem Zug Sicht {sgn(EV.notruf.sicht)}. Bonus <b>+{EV.notruf.bonus}</b> („Seemannschaft“).
+            </td>
+          </tr>
+          <tr>
+            <td>
+              <b>Technischer Ausfall</b>
+            </td>
+            <td>
+              Radar oder Antrieb fallen {EV.ausfall.turns} Züge aus (Abstrahlung höchstens begrenzt bzw. höchstens Marschfahrt). Unter Maßnahmen erscheint <b>Reparatur</b> für {EV.ausfall.repairKp} KP; sie wirkt ab dem nächsten Zug.
+            </td>
+          </tr>
+          <tr>
+            <td>
+              <b>Wetterumschwung</b>
+            </td>
+            <td>Das Wetter wechselt anders als vorhergesagt; {EV.wetter.warn} Züge vorher angekündigt.</td>
+          </tr>
+        </tbody>
+      </table>
+      <p className="klein">Boni zählen zu Punkten und Erfahrung, nicht zum Erfolg der Mission – und nicht, wenn das Schiff sinkt. Die Nachbesprechung zeigt, welche Nebenziele gelungen sind.</p>
       <Tipp titel="Startwert teilen">
         <p>Wer denselben Startwert, dasselbe Schiff, denselben Schauplatz, dieselbe Mission und Schwierigkeit wählt, fährt genau dieselbe Lage. So könnt ihr euch zu zweit an derselben Fahrt messen.</p>
       </Tipp>

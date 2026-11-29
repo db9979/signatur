@@ -17,20 +17,27 @@ export class Fotoalbum {
     this.offen = [];
   }
 
-  /** Neues Gerät; `einstellungen` landet vor dem ersten Laden im Speicher des Spiels. */
-  async geraet(browser, vp, { uhr = true, einstellungen = { introSeen: true, theme: "light" }, bewegung = "reduce", stand = null, bleibt = false } = {}) {
+  /**
+   * Neues Gerät; die Einträge landen vor dem ersten Laden im Speicher des Spiels. Wie die Durchspieltests
+   * (e2e/hilfen.mjs `vorbereiten`) eine erfahrene Spielerin: „Alles freischalten“ und freie Fahrt aufgeklappt;
+   * `faehnrich: true` zeigt den Stand eines neuen Spielers (gesperrte Inhalte), `freiOffen` die freie Fahrt.
+   * Der Spieldaten-Hinweis ist gesehen, außer mit `spieldatenHinweis: true`.
+   */
+  async geraet(browser, vp, { uhr = true, einstellungen = { introSeen: true, theme: "light" }, bewegung = "reduce", stand = null, bleibt = false, faehnrich = false, freiOffen = !faehnrich, spieldatenHinweis = false, speicher = {} } = {}) {
     const mobile = vp.width < 600;
     const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: 2, isMobile: mobile, hasTouch: mobile, colorScheme: "light", reducedMotion: bewegung, locale: "de-DE", timezoneId: "Europe/Berlin" });
     if (uhr) await ctx.clock.setFixedTime(UHR);
-    await ctx.addInitScript(
-      ([e, g]) => {
-        if (sessionStorage.getItem("anleitung-geladen")) return;
-        sessionStorage.setItem("anleitung-geladen", "1");
-        if (e) localStorage.setItem("signatur.einstellungen.v1", JSON.stringify(e));
-        if (g) localStorage.setItem("signatur.stand.v1", g);
-      },
-      [einstellungen, stand],
-    );
+    const werte = { ...speicher };
+    if (einstellungen) werte["signatur.einstellungen.v1"] = JSON.stringify(einstellungen);
+    if (stand) werte["signatur.stand.v1"] = stand;
+    if (!faehnrich) werte["signatur.laufbahn.v1"] = JSON.stringify({ allesFreischalten: true });
+    if (freiOffen) werte["signatur.start.v1"] = JSON.stringify({ offen: true });
+    if (!spieldatenHinweis) werte["signatur.spieldaten.v1"] = JSON.stringify({ on: true, noticeSeen: true });
+    await ctx.addInitScript((w) => {
+      if (sessionStorage.getItem("anleitung-geladen")) return;
+      sessionStorage.setItem("anleitung-geladen", "1");
+      for (const [k, v] of Object.entries(w)) localStorage.setItem(k, v);
+    }, werte);
     const page = await ctx.newPage();
     page.mobile = mobile;
     if (!bleibt) this.offen.push(ctx);
@@ -41,8 +48,9 @@ export class Fotoalbum {
    * Foto aufnehmen. marks: [[id, selector], …] – Reihenfolge = Nummerierung im Bild. element: nur dieses Element
    * (Ausschnitt), sonst der sichtbare Bildschirm.
    */
-  async foto(page, name, { marks = [], element = null, art = null, pause = 250, voll = false } = {}) {
+  async foto(page, name, { marks = [], element = null, art = null, pause = 250, voll = false, oben = null } = {}) {
     try {
+      if (oben) await nachOben(page, oben);
       await page.waitForTimeout(pause);
       let clip = { x: 0, y: 0, width: page.viewportSize().width, height: page.viewportSize().height };
       let altesFenster = null;
@@ -138,6 +146,16 @@ export class Fotoalbum {
   }
 }
 
+/** Seite so scrollen, dass das Element direkt unter der festen Kopfzeile beginnt. */
+export async function nachOben(page, sel) {
+  await page.locator(sel).first().evaluate((e) => {
+    const h = document.querySelector("header");
+    const kopf = h && getComputedStyle(h).position !== "static" ? h.getBoundingClientRect().height : 0;
+    window.scrollBy(0, e.getBoundingClientRect().top - kopf - 8);
+  });
+  await page.waitForTimeout(150);
+}
+
 /** Ein erreichbares Feld Richtung Ziel antippen (synthetischer Klick, wie die Durchspieltests). */
 export async function zielWaehlen(page) {
   const targets = await page.$$eval("polygon[data-reach]", (els) => els.map((e) => [e.getAttribute("data-hex"), Number(e.getAttribute("data-exit"))]));
@@ -151,12 +169,32 @@ export async function radio(page, name) {
   if ((await r.count()) && (await r.isEnabled())) await r.click();
 }
 
+/** Blatt (Handy) schließen, falls offen. */
 export async function blattZu(page) {
-  if (await page.getByTestId("blatt").count()) await page.getByTestId("blatt-griff").click();
+  if (await page.getByTestId("blatt").count()) await page.getByTestId("blatt-schliessen").click();
 }
 
-export async function blattAuf(page) {
-  if ((await page.getByTestId("massnahmen").count()) && !(await page.getByTestId("blatt").count())) await page.getByTestId("massnahmen").click();
+/** Handy: Blatt beim Reiter öffnen (massnahmen, signatur, legende). PC: Signatur & Risiko aufklappen. */
+export async function blattAuf(page, reiter = "massnahmen") {
+  if (await page.getByTestId("aktionsleiste").count()) {
+    if (await page.getByTestId(`reiter-${reiter}`).count()) await page.getByTestId(`reiter-${reiter}`).click();
+    else if (reiter === "massnahmen") await page.getByTestId("massnahmen").click();
+    else if (reiter === "signatur") await page.getByTestId("blatt-griff").click();
+    else await page.getByTestId("legende-knopf").click();
+    await page.getByTestId("blatt").waitFor();
+    return;
+  }
+  const auf = page.getByTestId("signatur-aufklappen");
+  if (reiter === "signatur" && (await auf.count()) && (await auf.getAttribute("aria-expanded")) !== "true") await auf.click();
+}
+
+/** Auf die Rückmeldung des letzten Zugs warten (am Handy erst nach der Animation). */
+export async function aufRueckmeldung(page, ms = 4000) {
+  await page
+    .locator('[data-testid="rueckmeldung"], [data-testid="nachbesprechung"]')
+    .first()
+    .waitFor({ timeout: ms })
+    .catch(() => {});
 }
 
 /** Freie Fahrt wählen und den Lagebrief öffnen. */
@@ -176,7 +214,7 @@ export async function zug(page, each) {
   await blattZu(page);
   await zielWaehlen(page);
   await page.getByTestId("zug-ausfuehren").click();
-  await page.waitForTimeout(120);
+  await aufRueckmeldung(page);
 }
 
 /** Bis zur Nachbesprechung fahren. */

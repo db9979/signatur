@@ -38,7 +38,7 @@ export function K01Worum() {
       <H2 id="worum-ablauf">So läuft eine Fahrt ab</H2>
       <ol className="schritte">
         <li>
-          <b>Start:</b> Du wählst Schiff, Schauplatz, Mission und Schwierigkeit – oder die Tagesfahrt, die für alle gleich ist.
+          <b>Start:</b> Du nimmst die nächste Fahrt, die dir deine Laufbahn vorschlägt, wählst Schiff, Schauplatz, Mission und Schwierigkeit selbst – oder die Tagesfahrt, die für alle gleich ist.
         </li>
         <li>
           <b>Lagebrief:</b> Eine Karte mit den vermuteten Gegnern und eine Wettervorhersage. Vorsicht: Auf „Normal“ und „Schwer“ stimmt nicht jede Angabe.
@@ -50,7 +50,7 @@ export function K01Worum() {
           <b>Fahrt:</b> Zug um Zug wählst du Fahrt, Abstrahlung und Maßnahmen und tippst das Zielfeld an. Dann rechnet das Spiel den Zug aus.
         </li>
         <li>
-          <b>Nachbesprechung:</b> Nach der Fahrt siehst du, was der Gegner wirklich wusste – Zug für Zug, mit jedem Würfelwurf.
+          <b>Nachbesprechung:</b> Nach der Fahrt siehst du, was der Gegner wirklich wusste – Zug für Zug, mit jedem Würfelwurf – und die drei wichtigsten Lehren. Die Fahrt bringt Erfahrung für deine Laufbahn.
         </li>
       </ol>
       <Beispiel titel="Eine typische Mission">

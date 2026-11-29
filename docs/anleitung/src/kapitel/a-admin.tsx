@@ -53,14 +53,23 @@ export function AnhangAdmin() {
       <H2 id="admin-spieler">Spieler und Fahrten</H2>
       <ul>
         <li>
-          <b>Spieler:</b> suchen, sperren und freischalten, Kapitänsnamen ändern, eine Passwort-Rücksetzung per Mail auslösen, Konten löschen. Der einzige Admin kann sich nicht selbst löschen.
+          <b>Spieler:</b> suchen, über „Bearbeiten“ sperren und freischalten, Kapitänsnamen ändern, eine Passwort-Rücksetzung per Mail auslösen, Konten löschen. Der einzige Admin kann sich nicht selbst löschen.
         </li>
         <li>
           <b>Fahrten:</b> eingereichte Fahrten sehen und Einträge aus der Bestenliste entfernen.
         </li>
       </ul>
-      <Bild name="admin-spieler-pc" legende={{ suche: "Spieler suchen.", zeile: "Ein Spieler mit Status."}} />
+      <Bild name="admin-spieler-pc" legende={{ suche: "Spieler suchen.", zeile: "Ein Spieler mit Status; „Bearbeiten“ klappt die Aktionen auf.", sperren: "Sperren oder entsperren." }} />
       <Bild name="admin-fahrten-pc" legende={{ fahrten: "Eingereichte Fahrten.", entfernen: "Eintrag aus der Bestenliste entfernen." }} />
+
+      <H2 id="admin-statistik">Statistik der Spieldaten</H2>
+      <p>
+        „Statistik“ wertet die anonymen Spieldaten aus (Kapitel 15): Fahrten, Erfolgsquote und Abbruchquote, aufgeteilt nach Mission, Schauplatz, Schiff, Stufe, Modus oder einzelnen Feldern (Schiff × Schauplatz × Mission). Daneben steht der Zielwert aus der Simulation der Regeln – wahlweise für den vorsichtigen, den klugen Spieler oder die Mitte dazwischen – und die Abweichung in Prozentpunkten. Weicht eine Gruppe mit genug Fahrten deutlich ab, ist sie rot mit ⚑ markiert; die Schwelle steht unter der Tabelle. Der Zeitraum lässt sich eingrenzen (7 Tage, 30 Tage, alles); „CSV“ lädt die Rohdaten oder die Quoten herunter.
+      </p>
+      <Bild name="admin-statistik-pc" legende={{ zeitraum: "Zeitraum (Von/Bis, 7 Tage, 30 Tage, Alles).", summe: "Summe: Fahrten, Erfolg gegen Simulation, Abbrüche, Zahl der Markierungen.", auffaellig: "Auffällige Gruppe: Abweichung über der Schwelle.", csv: "CSV-Export." }} />
+      <Merke titel="Was die Statistik nicht kann">
+        <p>Die Daten enthalten weder Konto noch Startwert noch Befehle. Sie zeigen, <i>dass</i> eine Mission zu schwer oder zu leicht ist, nicht <i>wer</i> sie gespielt hat. Für Änderungen an den Regeln bleibt die Simulation maßgeblich.</p>
+      </Merke>
 
       <H2 id="admin-anleitung">Diese Anleitung</H2>
       <p>

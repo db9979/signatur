@@ -1,4 +1,4 @@
-import { Begriff, Beispiel, Bild, H2, Kapitel, Merke, Tipp, Warnung } from "../bausteine.tsx";
+import { Begriff, Beispiel, Bild, BildZeile, H2, Kapitel, Merke, Tipp, Warnung } from "../bausteine.tsx";
 import { KettenGrafik } from "../grafiken.tsx";
 import { R, pct, sgn } from "../daten.ts";
 
@@ -66,6 +66,9 @@ export function K06Kette() {
         <li>Jeder Zug mit Kontakt bringt die Kette einen Schritt weiter. Haben mehrere Sensoren derselben Seite Kontakt, sind bis zu {C.maxSensorSteps} Schritte in einem Zug möglich.</li>
         <li>Ist ein Schütze im Spiel, wird im selben Zug gemeldet: Aus „Verfolgen“ wird sofort „Melden“.</li>
         <li>
+          <Begriff>Kettensprung</Begriff>: Steigt die Kette in einem Zug um zwei oder mehr Glieder (mehrere Sensoren mit Kontakt, Meldung im selben Zug), erklärt die Warnung den Sprung mit „Kettensprung: …“ – so siehst du, wer dich gleich doppelt erwischt hat.
+        </li>
+        <li>
           Hat <b>kein</b> Sensor einer Seite Kontakt, fällt ihre Kette um 1 – die Spur verblasst. Ab „Melden“ trägt eine frische Meldung die Kette allerdings noch einen Zug lang ohne neuen Kontakt.
         </li>
         <li>
@@ -83,6 +86,9 @@ export function K06Kette() {
       </p>
       <ul>
         <li>
+          <b>Hinweis</b> (grau) – „<Begriff>tastet</Begriff>“: Dein ESM hört einen Sender in Reichweite, etwa „Sensor auf 043 tastet – kein Kontakt“. Er hat dich nicht erfasst; das ist nur ein Fingerzeig, kein Kettenglied.
+        </li>
+        <li>
           <b style={{ color: "#a37f2c" }}>Vorsicht</b> – ab „Erfassen“: Jemand schaut in deine Richtung.
         </li>
         <li>
@@ -92,9 +98,16 @@ export function K06Kette() {
           <b style={{ color: "#d0241a" }}>Anflug</b> – „Wirkung“: Flugkörper oder Torpedo sind unterwegs.
         </li>
       </ul>
-      <Bild name="kette-panel" breite={120} unter="Kette des Gegners: je Seite fünf Glieder, rechts Warnstufe und Peilung." />
+      <Bild name="kette-panel" breite={120} unter="Kette des Gegners am PC: je Seite fünf Glieder, rechts Warnstufe und Peilung." />
+      <p>
+        Am Handy steht die Kette im <b>Lageband</b> über der Karte: fünf Punkte für die Glieder und daneben kurz die wichtigste Warnung mit ihrer Stufe. Das Band färbt sich mit der Warnstufe. Ein Tipp darauf öffnet die Tafel <b>Lage</b> mit allen Warnungen und der vollen Kette; ein Tipp auf die Karte schließt sie wieder.
+      </p>
+      <BildZeile>
+        <Bild name="warnung-band-handy" legende={{ kette: "Kette: fünf Glieder, gefüllt bis zum bekannten Stand.", warnung: "Wichtigste Warnung mit Stufe; „+1“ heißt: eine weitere Warnung." }} neben={false} />
+        <Bild name="warnung-handy" legende={{ warnung: "Warnung mit Erklärung.", hilfe: "„Was hilft jetzt?“: Antippen stellt das Gegenmittel ein.", kette: "Volle Kette jeder Seite." }} />
+      </BildZeile>
       <Warnung titel="Was du nicht siehst">
-        <p>„ruhig“ heißt nur: Du hast keine Hinweise. Ein stilles U-Boot oder ein Fischer sendet nichts – deren Kontakt merkst du oft erst, wenn es zu spät ist. Die Nachbesprechung zeigt, was wirklich los war.</p>
+        <p>„Keine Hinweise“ heißt nur: Du weißt von nichts. Ein stilles U-Boot oder ein Fischer sendet nichts – deren Kontakt merkst du oft erst, wenn es zu spät ist. Die Nachbesprechung zeigt, was wirklich los war.</p>
       </Warnung>
 
       <H2 id="kette-hilfe">„Was hilft jetzt?“</H2>

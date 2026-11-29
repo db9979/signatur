@@ -6,7 +6,8 @@ import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { chromium } from "playwright";
 import { Fotoalbum } from "./bilder-hilfen.mjs";
-import { anflugbilder, fahrtbilder, startbilder } from "./bilder-fahrt.mjs";
+import { anflugbilder, fahrtbilder } from "./bilder-fahrt.mjs";
+import { startbilder } from "./bilder-start.mjs";
 import { feldzugbilder, geleitbilder, offenbilder, tagesbilder, ubootbilder } from "./bilder-inhalte.mjs";
 import { serverbilder } from "./bilder-server.mjs";
 

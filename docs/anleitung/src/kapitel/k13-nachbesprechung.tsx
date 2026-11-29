@@ -1,4 +1,4 @@
-import { Bild, BildZeile, H2, Kapitel, Merke, Tipp } from "../bausteine.tsx";
+import { Bild, BildZeile, H2, Kapitel, Merke, Tipp, Verweis } from "../bausteine.tsx";
 import { R } from "../daten.ts";
 
 const P = R.score;
@@ -38,7 +38,13 @@ export function K13Nachbesprechung() {
             <td>
               <b>Entdeckt</b>
             </td>
-            <td>Auftrag nicht erfüllt (Zeit abgelaufen, Versorger verloren …).</td>
+            <td>Auftrag nicht erfüllt (z. B. Versorger verloren, Lauschposten verfehlt).</td>
+          </tr>
+          <tr>
+            <td>
+              <b>Zu spät</b>
+            </td>
+            <td>Die Zeit ist abgelaufen, bevor der Auftrag erfüllt war.</td>
           </tr>
           <tr>
             <td>
@@ -55,7 +61,23 @@ export function K13Nachbesprechung() {
         <li>je Rumpfpunkt am Ende: +{P.perHull}</li>
         <li>je Zug, in dem keine Kette über 0 stand: +{P.perQuietTurn}</li>
         <li>je abgefeuertem Abwehrmittel: −{P.perDefense}</li>
+        <li>gelungenes Nebenziel: +{R.ereignisse.nebenziel.bonus}, geborgenes Schiff in Not: +{R.ereignisse.notruf.bonus} (nicht, wenn das Schiff sinkt)</li>
       </ul>
+      <p>
+        Darunter steht, wie viel <b>Erfahrung</b> die Fahrt für deine Laufbahn gebracht hat – und ob sie dich befördert hat (<Verweis ziel="modi-laufbahn">Kapitel 14</Verweis>).
+      </p>
+
+      <H2 id="nb-lehren">Lehren aus der Fahrt</H2>
+      <p>
+        Ganz oben fasst das Spiel die Fahrt in höchstens <b>drei Lehren</b> und <b>einem Lob</b> zusammen – geordnet danach, was dich am meisten gekostet hat (Kontakte, Kettenschritte, Treffer). Jede Lehre nennt den Zug, was geschah und unter „Besser:“, was geholfen hätte; „Zug ansehen ▸“ springt in der Gegnersicht genau dorthin. Typische Lehren: Abstrahlung frei, während eine Peilstation zuhörte; Äußerste Fahrt bei Akustik-Kontakten; Breitseite zu einem bekannten Radar; kein Haken nach einer Meldung; Täuschkörper bei großer Radarsignatur; nachts nicht abgedunkelt; ein Gegner, den der Lagebrief verschwiegen hatte; zu viel Schleichfahrt, als die Zeit knapp wurde.
+      </p>
+      <BildZeile>
+        <Bild name="nb-lehren" unter="Lehren aus der Fahrt: drei Lehren mit „Zug ansehen“ und ein Lob." breite={80} />
+        <Bild name="nb-versenkt-durch" unter="Gesunken: „Versenkt durch …“ nennt Schützen, Zug und Kettenstand; „Treffer ansehen“ springt zum tödlichen Treffer." breite={80} />
+      </BildZeile>
+      <p>
+        Ist das Schiff gesunken, steht oben <b>„Versenkt durch: …“</b> mit dem Schützen, dem Zug und dem Kettenstand davor. Die Gegnersicht beginnt dann gleich beim tödlichen Treffer.
+      </p>
 
       <H2 id="nb-gesamtbild">Das Gesamtbild</H2>
       <p>Ganz oben steht, was am Ende zählt. Darunter liest du die Fahrt in drei Blicken:</p>
@@ -79,7 +101,7 @@ export function K13Nachbesprechung() {
         <li>jede Meldung, auch Fehlmeldungen von Fischern und Frachtern,</li>
         <li>den Kettenstand jeder Seite und wo sie dich vermutete.</li>
       </ul>
-      <Bild name="gegnersicht-pc" legende={{ titel: "Welcher Zug gerade gezeigt wird.", regler: "Schieberegler: Gesamtbild, Zug 1 … n.", karte: "Lage dieses Zugs aus Gegnersicht.", wuerfe: "Würfe dieses Zugs mit Wahrscheinlichkeit.", kette: "Kette jeder Seite nach diesem Zug." }} />
+      <Bild name="gegnersicht-pc" legende={{ titel: "Welcher Zug gerade gezeigt wird.", regler: "Schieberegler: Gesamtbild, Zug 1 … n.", karte: "Lage dieses Zugs aus Gegnersicht.", wuerfe: "Würfe dieses Zugs mit Wahrscheinlichkeit." }} />
       <Merke titel="So liest du die Nachbesprechung">
         <ol>
           <li>Wann stieg die Kette zuerst? Welcher Sensor, welche Signatur?</li>

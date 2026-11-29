@@ -11,6 +11,7 @@ import { HANDY, PC } from "./bilder-hilfen.mjs";
 const T = (id) => `[data-testid="${id}"]`;
 const PW = "Leuchtfeuer-2026!";
 const ADMIN = "admin@example.org";
+const VERSION = JSON.parse(readFileSync(new URL("../../../package.json", import.meta.url), "utf8")).version;
 
 async function startServer(port) {
   const data = mkdtempSync(join(tmpdir(), "signatur-anleitung-"));
@@ -66,6 +67,19 @@ function finishedDaily() {
     g = resolveTurn(g, o, RULES);
   }
   return g;
+}
+
+/** 26 anonyme Fahrten von heute: Durchbruch im Sund mit Korvette auffällig oft versenkt. */
+function spieldaten() {
+  const day = new Date().toISOString().slice(0, 10);
+  const rec = (o) => ({ day, appVersion: VERSION, rulesVersion: RULES.version, mode: "frei", ship: "korvette", difficulty: "normal", mission: "durchbruch", theater: "sund", status: "versenkt", aborted: false, turns: 7, maxChain: 3, score: 120, ...o });
+  return [
+    ...Array.from({ length: 22 }, (_, i) => rec({ status: i < 2 ? "durchbruch" : "versenkt" })),
+    rec({ mode: "tages", ship: "fregatte", status: "durchbruch", score: 700 }),
+    rec({ mode: "feldzug", ship: "uboot", mission: "abfangen", theater: "kueste", status: "durchbruch" }),
+    rec({ aborted: true, status: "laufend", turns: 3 }),
+    rec({ aborted: true, status: "laufend", turns: 5, ship: "fregatte" }),
+  ];
 }
 
 async function register(page, srv, email, name, code, album, shotName) {
@@ -127,7 +141,9 @@ export async function serverbilder(album, browser) {
       await page.getByTestId("konto-oeffnen").click();
       await album.foto(page, "anmelden-handy", { marks: [["modus", T("konto-modus")], ["email", T("feld-email")], ["passwort", T("feld-passwort")], ["absenden", T("konto-absenden")]] });
       await register(page, srv, "maat@example.org", "Maat Lotte", code, album, "registrieren-handy");
-      await album.foto(page, "konto-handy", { voll: true, marks: [["name", T("kapitaen-name")], ["bestenliste", T("konto-bestenliste")], ["abmelden", T("abmelden")]] });
+      await page.getByTestId("abgleich-stand").waitFor();
+      await album.foto(page, "konto-handy", { voll: true, marks: [["name", T("kapitaen-name")], ["bestenliste", T("konto-bestenliste")], ["abgleich", T("abgleich-stand")], ["abmelden", T("abmelden")]] });
+      await album.foto(page, "konto-abgleich", { element: `section:has(${T("abgleich-stand")})`, marks: [["jetzt", T("abgleich-jetzt")]] });
       await album.foto(page, "konto-benachrichtigungen", { element: T("benachrichtigungen") });
       await album.foto(page, "konto-freunde", { element: `section:has(${T("freund-anfragen")})` });
       await page.getByTestId("zurueck").click(); // „◀ Start“ oben links im Konto
@@ -157,10 +173,28 @@ export async function serverbilder(album, browser) {
       await admin.getByTestId("admin-oeffnen").click();
       await admin.getByRole("radio", { name: "Spieler" }).click();
       await admin.getByTestId("admin-spieler-zeile").first().waitFor();
+      await admin.getByTestId("admin-spieler-zeile").last().getByRole("button", { name: "Bearbeiten" }).click();
+      await admin.getByTestId("admin-sperren").waitFor();
       await album.foto(admin, "admin-spieler-pc", { element: T("admin"), art: "pc", marks: [["suche", T("admin-suche")], ["zeile", T("admin-spieler-zeile")], ["sperren", T("admin-sperren")]] });
       await admin.getByRole("radio", { name: "Fahrten" }).click();
       await admin.getByTestId("admin-fahrten").waitFor();
       await album.foto(admin, "admin-fahrten-pc", { element: T("admin"), art: "pc", marks: [["fahrten", T("admin-fahrten")], ["entfernen", T("fahrt-entfernen")]] });
+      // Statistik: anonyme Spieldaten (eine Mission auffällig schwer) wie e2e/abgleich.mjs
+      const res = await fetch(`${srv.base}/api/spieldaten`, { method: "POST", headers: { "X-Signatur": "1", "Content-Type": "application/json" }, body: JSON.stringify({ records: spieldaten() }) });
+      if (!res.ok) throw new Error(`Spieldaten: ${res.status}`);
+      await admin.getByRole("radio", { name: "Statistik" }).click();
+      await admin.getByTestId("statistik-alles").click();
+      await admin.getByTestId("statistik-summe").waitFor();
+      await admin.locator('[data-testid="statistik-mission"] tr[data-flag="1"]').first().waitFor({ timeout: 10000 });
+      await album.foto(admin, "admin-statistik-pc", {
+        voll: true,
+        marks: [
+          ["zeitraum", T("statistik-von")],
+          ["summe", T("statistik-summe")],
+          ["auffaellig", '[data-testid="statistik-mission"] tr[data-flag="1"]'],
+          ["csv", T("statistik-csv")],
+        ],
+      });
     });
     await adminDev.ctx.close();
   } finally {

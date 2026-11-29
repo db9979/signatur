@@ -156,9 +156,12 @@ export function K07Abwehr() {
       </table>
       <Tipp>
         <p>
-          Entmagnetisierung ({sgn(R.degauss.magnetik)} Magnetik) und Schleichfahrt ({sgn(R.speedMods.schleich.akustik)} Akustik) zusammen machen aus einer gefährlichen Durchfahrt eine harmlose. Nach einem Treffer setzt das Spiel eine Marke „Minen!“ an das Feld.
+          Entmagnetisierung ({sgn(R.degauss.magnetik)} Magnetik) und Schleichfahrt ({sgn(R.speedMods.schleich.akustik)} Akustik) zusammen machen aus einer gefährlichen Durchfahrt eine harmlose.
         </p>
       </Tipp>
+      <p>
+        <b>Minen sind fair:</b> Sie liegen nur im Flachwasser, und der Lagebrief verschweigt oder erfindet <b>nie</b> ein Minenfeld – seine Fehler betreffen andere Einheiten. Nach einem Minentreffer gelten die flachen Nachbarfelder als vermint: Das Spiel setzt dort die Marke <b>„Minen?“</b> (<Begriff>Minen-Verdacht</Begriff>) und meldet es. Meide diese Felder oder fahre sie nur schleichend und entmagnetisiert.
+      </p>
 
       <H2 id="abwehr-schaden">Schaden und Feuer</H2>
       <table>
@@ -179,7 +182,9 @@ export function K07Abwehr() {
           </tr>
           <tr>
             <td>Mine</td>
-            <td className="z">−{R.damage.mine}</td>
+            <td className="z">
+              −{R.damage.mine} (eigenes U-Boot −{R.sub.damage.mine})
+            </td>
           </tr>
         </tbody>
       </table>
