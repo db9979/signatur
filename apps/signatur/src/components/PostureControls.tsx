@@ -3,12 +3,32 @@
 import type { Aspect, Emission, GameState, Orders, Speed } from "../core.ts";
 import { ASPECT_NAMES, RULES, allowedSpeeds, bearing, dist, envOf, fmtBearing, gunTargets, hasEquip, kpCost } from "../core.ts";
 import { Chip, Segmented } from "./ui.tsx";
+import { DepthControl, SubMeasures } from "./fahrt/UBoot.tsx";
 
 type SetOrders = (patch: Partial<Orders>) => void;
+
+export function EmissionControl(props: { state: GameState; orders: Orders; set: SetOrders; compact?: boolean }) {
+  const { state: s, orders: o, set } = props;
+  return (
+      <Segmented<Emission>
+        label="Abstrahlung"
+        compact={props.compact}
+        testId="abstrahlung"
+        value={o.emission}
+        onChange={(v) => set({ emission: v })}
+        options={[
+          { value: "frei", label: "Frei", hint: `Radar ${RULES.emission.frei.ownRadar + (s.weather === "ducting" ? RULES.weather.ducting.radarRange : 0)} Hex` },
+          { value: "begrenzt", label: "Begrenzt", hint: "Navigation 1 Hex" },
+          { value: "still", label: "Still", hint: "nur horchen" },
+        ]}
+      />
+  );
+}
 
 export function SpeedEmission(props: { state: GameState; orders: Orders; set: SetOrders; compact?: boolean }) {
   const { state: s, orders: o, set } = props;
   const speeds = allowedSpeeds(s.ship, RULES, envOf(s));
+  const sub = s.ship.cls === "uboot";
   return (
     <>
       <Segmented<Speed>
@@ -23,18 +43,8 @@ export function SpeedEmission(props: { state: GameState; orders: Orders; set: Se
           { value: "aeusserste", label: "Äußerste", hint: s.weather === "seegang" ? "Seegang!" : "3 Hex · laut", disabled: !speeds.includes("aeusserste") },
         ]}
       />
-      <Segmented<Emission>
-        label="Abstrahlung"
-        compact={props.compact}
-        testId="abstrahlung"
-        value={o.emission}
-        onChange={(v) => set({ emission: v })}
-        options={[
-          { value: "frei", label: "Frei", hint: `Radar ${RULES.emission.frei.ownRadar + (s.weather === "ducting" ? RULES.weather.ducting.radarRange : 0)} Hex` },
-          { value: "begrenzt", label: "Begrenzt", hint: "Navigation 1 Hex" },
-          { value: "still", label: "Still", hint: "nur horchen" },
-        ]}
-      />
+      {sub && <DepthControl state={s} orders={o} set={set} compact={props.compact} />}
+      {!sub && <EmissionControl state={s} orders={o} set={set} compact={props.compact} />}
     </>
   );
 }
@@ -74,6 +84,7 @@ export function RefBearing(props: { orders: Orders; aspect: Aspect | null; set: 
 
 export function Measures(props: { state: GameState; orders: Orders; set: SetOrders }) {
   const { state: s, orders: o, set } = props;
+  if (s.ship.cls === "uboot") return <SubMeasureBlock {...props} />;
   const targets = gunTargets(s, RULES);
   const kpMax = RULES.classes[s.ship.cls].kp;
   const used = kpCost(o, RULES);
@@ -163,6 +174,46 @@ export function Measures(props: { state: GameState; orders: Orders; set: SetOrde
             })}
           </div>
         )}
+      </div>
+    </div>
+  );
+}
+
+/** Maßnahmen des U-Boots: Batterie, Schnorcheln, Torpedo, dazu Brand und Entmagnetisierung wie beim Schiff. */
+function SubMeasureBlock(props: { state: GameState; orders: Orders; set: SetOrders }) {
+  const { state: s, orders: o, set } = props;
+  const kpMax = RULES.classes[s.ship.cls].kp;
+  const used = kpCost(o, RULES);
+  const canAfford = (extra: number) => used + extra <= kpMax;
+  const surfaced = (o.depth ?? s.ship.depth) === "aufgetaucht";
+  return (
+    <div className="grid gap-3" data-testid="haltung">
+      <div className="flex justify-between text-xs font-semibold uppercase tracking-wide text-ink2">
+        <span>Maßnahmen</span>
+        <span data-testid="kp">
+          Kommandopunkte {kpMax - used}/{kpMax}
+        </span>
+      </div>
+      {surfaced && <EmissionControl state={s} orders={o} set={set} />}
+      <SubMeasures state={s} orders={o} set={set} />
+      <div className="grid grid-cols-2 gap-1">
+        <Chip
+          on={o.fightFire}
+          label="Brand bekämpfen"
+          hint={s.ship.fire ? `${RULES.fire.fightKp} KP` : "kein Feuer"}
+          disabled={!s.ship.fire || (!o.fightFire && !canAfford(RULES.fire.fightKp))}
+          onClick={() => set({ fightFire: !o.fightFire })}
+          testId="brand"
+        />
+        <Chip
+          on={o.degauss}
+          label="Entmagnetisierung"
+          hint={hasEquip(s.ship, "entmag") ? `Magnetik ${RULES.degauss.magnetik} · ${RULES.degauss.kp} KP` : "braucht die Anlage"}
+          disabled={!hasEquip(s.ship, "entmag") || (!o.degauss && !canAfford(RULES.degauss.kp))}
+          onClick={() => set({ degauss: !o.degauss })}
+          testId="entmagnetisierung"
+        />
+        {surfaced && <Chip on={o.darken} label="Abdunkeln" hint={s.night ? `Sicht ${RULES.darken.sicht} (Nacht)` : "wirkt nur nachts"} onClick={() => set({ darken: !o.darken })} testId="abdunkeln" />}
       </div>
     </div>
   );

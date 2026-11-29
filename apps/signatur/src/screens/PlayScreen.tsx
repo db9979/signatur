@@ -15,6 +15,7 @@ import { HexMap, boundsOf } from "../components/HexMap.tsx";
 import { MarkLegend, visibleMarks } from "../components/karte/Marken.tsx";
 import { HEX_W, along, center } from "../components/mapGeom.ts";
 import { SpeedEmission } from "../components/PostureControls.tsx";
+import { normalizeSub } from "../components/fahrt/UBoot.tsx";
 import { sigValues } from "../components/SignatureBar.tsx";
 import { ActionBar } from "../components/fahrt/Aktionsleiste.tsx";
 import { Details } from "../components/fahrt/Details.tsx";
@@ -36,7 +37,8 @@ export function PlayScreen(props: {
   const desktop = useMedia("(min-width: 1024px)");
   // Seegang oder Schaden können die gewählte Fahrstufe verbieten: dann die schnellste erlaubte nehmen.
   const speeds = allowedSpeeds(s.ship, RULES, envOf(s));
-  const orders: Orders = speeds.includes(props.orders.speed) ? props.orders : { ...props.orders, speed: speeds[speeds.length - 1] ?? "schleich" };
+  // Beim U-Boot: getaucht immer still, Schnorcheln nur auf Sehrohrtiefe, „Tief“ nur wo erlaubt.
+  const orders: Orders = normalizeSub(s, speeds.includes(props.orders.speed) ? props.orders : { ...props.orders, speed: speeds[speeds.length - 1] ?? "schleich" });
   const [dest, setDest] = useState<Hex | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [selMark, setSelMark] = useState<string | null>(null);
@@ -47,7 +49,7 @@ export function PlayScreen(props: {
   const setSheet = (o: boolean) => (props.onSheet ? props.onSheet(o) : setSheetLocal(o));
   const measuresRef = useRef<HTMLDivElement | null>(null);
 
-  const paths = useMemo(() => movePaths(s, orders.speed, RULES), [s, orders.speed]);
+  const paths = useMemo(() => movePaths(s, orders.speed, RULES, orders.depth), [s, orders.speed, orders.depth]);
   const path = dest ? (paths.get(key(dest)) ?? []) : [];
   const planned: Orders = { ...orders, path };
   const end = path.length ? (path[path.length - 1] as Hex) : s.ship.pos;
@@ -80,7 +82,7 @@ export function PlayScreen(props: {
   const warnBearing = coast && coast.stage > 0 && coast.sure ? coast.bearing : null;
   const extra = [focusBump.to, warnBearing !== null ? along(ship, warnBearing, HEX_W * 3) : null].filter((x): x is { x: number; y: number } => !!x);
   const focus = boundsOf([s.ship.pos, ...reach], extra);
-  const focusKey = `${s.seed}-${s.turn}-${orders.speed}-${focusBump.n}`;
+  const focusKey = `${s.seed}-${s.turn}-${orders.speed}-${orders.depth ?? ""}-${focusBump.n}`;
 
   const onHex = (h: Hex) => {
     setError(null);
@@ -114,7 +116,7 @@ export function PlayScreen(props: {
     setDest(null);
     setSelMark(null);
     setSheet(false);
-    props.onOrders({ ...orders, path: [], fightFire: false, gunTarget: null, heli: false, jam: false });
+    props.onOrders({ ...orders, path: [], fightFire: false, gunTarget: null, heli: false, jam: false, torpedoTarget: null, snorkel: false });
     props.onResolved(next);
   };
   const goLabel = `Zug ${s.turn} ausführen${path.length ? "" : " (liegen bleiben)"}`;
@@ -195,6 +197,7 @@ export function PlayScreen(props: {
       <ActionBar
         state={s}
         orders={orders}
+        planned={planned}
         set={set}
         sig={sigValues(s, planned, aspect)}
         worst={worstRisk(risks)}

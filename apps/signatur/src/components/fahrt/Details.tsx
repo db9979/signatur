@@ -2,7 +2,7 @@
 // Bezugspeilung, Maßnahmen, Logbuch.
 import { forwardRef } from "react";
 import type { Aspect, GameState, Orders } from "../../core.ts";
-import { RULES } from "../../core.ts";
+import { DEPTH_NAMES, RULES } from "../../core.ts";
 import type { Risk } from "../../lage/risiko.ts";
 import { useReducedMotion } from "../../util/bewegung.ts";
 import { MessageLog } from "../MessageLog.tsx";
@@ -28,12 +28,13 @@ export const Details = forwardRef<HTMLDivElement, DetailsProps>(function Details
   return (
     <div className="grid gap-4" data-testid="details">
       <div className="flex items-center gap-3">
-        <ShipSide cls={s.ship.cls} damage={1 - s.ship.hull / s.ship.hullMax} fire={s.ship.fire} still={still} className="h-auto w-36 shrink-0" />
+        <ShipSide cls={s.ship.cls} damage={1 - s.ship.hull / s.ship.hullMax} fire={s.ship.fire} still={still} depth={p.orders.depth ?? s.ship.depth} layer={!!s.layer} className="h-auto w-36 shrink-0" />
         <div className="text-sm">
           <div className="font-serif text-lg font-semibold">{RULES.classes[s.ship.cls].name}</div>
           <div className="text-ink2">
             Rumpf {s.ship.hull}/{s.ship.hullMax}
             {s.ship.fire ? " · Feuer an Bord" : ""}
+            {s.ship.cls === "uboot" ? ` · ${DEPTH_NAMES[p.orders.depth ?? s.ship.depth ?? "sehrohr"]}` : ""}
           </div>
         </div>
       </div>
@@ -42,7 +43,7 @@ export const Details = forwardRef<HTMLDivElement, DetailsProps>(function Details
         <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-ink2">Signatur im nächsten Zug</div>
         <SignatureBar state={s} orders={p.orders} aspect={p.aspect} />
       </div>
-      <RefBearing orders={p.orders} aspect={p.aspect} set={p.set} />
+      {(s.ship.cls !== "uboot" || (p.orders.depth ?? s.ship.depth) === "aufgetaucht") && <RefBearing orders={p.orders} aspect={p.aspect} set={p.set} />}
       <div ref={measuresRef}>
         <Measures state={s} orders={p.orders} set={p.set} />
       </div>

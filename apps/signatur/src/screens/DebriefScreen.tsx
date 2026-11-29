@@ -32,7 +32,7 @@ export function DebriefScreen(props: {
     <div className="mx-auto grid grid-cols-1 max-w-6xl gap-3 p-3 lg:grid-cols-[minmax(0,480px)_1fr]" data-testid="nachbesprechung">
       <div className="grid min-w-0 content-start gap-3">
         <Card>
-          <ShipSide cls={s.ship.cls} damage={1 - s.ship.hull / s.ship.hullMax} fire={s.ship.fire} className="mb-1 h-auto w-48" />
+          <ShipSide cls={s.ship.cls} damage={1 - s.ship.hull / s.ship.hullMax} fire={s.ship.fire} depth={s.ship.depth} className="mb-1 h-auto w-48" />
           <p className="font-mono text-xs text-ink2" data-testid="fahrt-art">
             {s.daily ? `Tagesfahrt ${s.daily} · ` : props.campaign ? "Feldzug · " : ""}
             {missionName(s.mission ?? "durchbruch", RULES)} · {RULES.theaters[s.theater ?? "sund"].name} · {RULES.classes[s.ship.cls].name} · {s.difficulty}

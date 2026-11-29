@@ -1,7 +1,7 @@
 // Warnungen mit „Was hilft jetzt?“: je Warnung passende Gegenmittel, die der Spieler mit einem Knopf vorwählt.
 // Grundlage ist nur das Spielerwissen (wissen.ts), die eigenen Befehle und die eigenen Sichtungen.
 import type { GameState, Hex, Orders } from "../core.ts";
-import { RULES, allowedSpeeds, angleDiff, bearing, envOf, fmtBearing, gunTargets, hasEquip, kpCost } from "../core.ts";
+import { RULES, allowedSpeeds, angleDiff, bearing, depthAllowedAt, envOf, fmtBearing, gunTargets, hasEquip, kpCost } from "../core.ts";
 import type { SideKnowledge, WarnLevel } from "./wissen.ts";
 
 export type Highlight = "haken" | "kurs60";
@@ -43,7 +43,36 @@ function finish(s: GameState, o: Orders, helps: Help[]): Help[] {
   });
 }
 
+/** Gegenmittel des U-Boots: tiefer gehen, durch die Sprungschicht, getaucht ausweichen, leiser fahren. */
+function subHelps(s: GameState, o: Orders, stage: number): Help[] {
+  const cur = s.ship.depth ?? "sehrohr";
+  const deep = depthAllowedAt(s.map, s.ship.pos, "tief");
+  const out: Help[] = [];
+  if (cur === "aufgetaucht") out.push({ id: "tauchen", label: "Tauchen (Sehrohrtiefe)", why: "Radar, Sicht und IR fallen auf 1, Abstrahlung still", patch: { depth: "sehrohr" } });
+  if (cur !== "tief" && deep) out.push({ id: "tief", label: "Auf Tiefe gehen", why: `nur noch Akustik und Magnetik${s.layer ? ", unter der Sprungschicht" : ""} · kostet ${cur === "aufgetaucht" ? 2 : 1} Hex`, patch: { depth: "tief" } });
+  if (stage >= 4 && s.layer) {
+    const other = cur === "tief" ? "sehrohr" : deep ? "tief" : null;
+    if (other) out.push({ id: "schicht", label: "Durch die Sprungschicht", why: `+${Math.round(RULES.sub.evade.layer * 100)} % gegen Torpedos in diesem Zug`, patch: { depth: other } });
+  }
+  if (stage >= 4) out.push({ id: "aeusserste", label: "Äußerste Fahrt", why: `getaucht ausweichen ${Math.round(RULES.sub.evade.aeusserste * 100)} % – aber laut`, patch: { speed: "aeusserste" } });
+  else out.push({ id: "schleich", label: "Schleichfahrt", why: `Akustik ${RULES.speedMods.schleich.akustik}, Batterie ${RULES.sub.drain.schleich} je Zug`, patch: { speed: "schleich" } });
+  if (stage >= 3 && stage < 5) out.push({ id: "haken", label: "Haken schlagen", why: `≥ ${RULES.haken.minHex} Hex mit ≥ ${RULES.haken.minTurnDeg}° Kursänderung: Meldung wertlos`, highlight: "haken" });
+  return finish(s, o, out);
+}
+
 export function warnings(s: GameState, known: SideKnowledge[], o: Orders): Warning[] {
+  const out = shipWarnings(s, known, o);
+  if (s.ship.cls !== "uboot") return out;
+  return out.map((w) => {
+    if (w.id === "uboot") return { ...w, text: "Ein gegnerisches U-Boot hat dich gehört und schießt.", helps: subHelps(s, o, 5) };
+    if (!w.id.startsWith("kueste")) return w;
+    const stage = known.find((k) => k.side === "kueste")?.stage ?? 1;
+    const text = stage >= 5 ? "Ein Torpedo oder eine Waffe ist auf dem Weg. Der Gegner kennt deinen Ort." : w.text;
+    return { ...w, text, helps: subHelps(s, o, stage) };
+  });
+}
+
+function shipWarnings(s: GameState, known: SideKnowledge[], o: Orders): Warning[] {
   const out: Warning[] = [];
   const coast = known.find((k) => k.side === "kueste");
   const sub = known.find((k) => k.side === "uboot");
@@ -69,7 +98,7 @@ export function warnings(s: GameState, known: SideKnowledge[], o: Orders): Warni
         ]),
       });
     } else if (coast.stage === 3) {
-      const guns = gunTargets(s, RULES);
+      const guns = s.ship.cls === "uboot" ? [] : gunTargets(s, RULES);
       out.push({
         id: "kueste-meldung",
         level: "gefahr",
@@ -131,7 +160,7 @@ export function warnings(s: GameState, known: SideKnowledge[], o: Orders): Warni
       helps: finish(s, o, [{ id: "brand", label: "Brand bekämpfen", why: `${RULES.fire.fightKp} KP`, patch: { fightFire: true } }]),
     });
   }
-  for (const m of gunTargets(s, RULES)) {
+  for (const m of s.ship.cls === "uboot" ? [] : gunTargets(s, RULES)) {
     if (coast && coast.stage === 3) break; // steht schon bei „Du wurdest gemeldet“
     out.push({
       id: `sicht-${m.id}`,

@@ -1,6 +1,8 @@
 // Seitenansichten der Schiffe (eigene Zeichnungen) mit Schadensbild und Feuer. Neue Klassen: einen Eintrag in
 // PROFILE ergänzen (Rumpf, Aufbauten, Brandstellen); unbekannte Klassen zeigen den Platzhalter.
 import type { ReactNode } from "react";
+import type { Depth } from "../../core.ts";
+import { SubSide } from "./UBootSeite.tsx";
 
 export interface Profile {
   name: string;
@@ -68,17 +70,11 @@ export const PROFILE: Record<string, Profile> = {
     burn: [[95, 18]],
     placeholder: true,
   },
-  uboot: {
-    name: "U-Boot",
-    hull: "M20,40 Q20,34 34,34 L170,34 Q186,34 186,40 Q186,44 170,44 L34,44 Q20,44 20,40 Z",
-    parts: <path d="M88,34 L92,22 L116,22 L118,34 Z" fill={steel} opacity={0.5} />,
-    burn: [[104, 24]],
-    placeholder: true,
-  },
 };
 
-/** Seitenansicht mit Schaden: `damage` 0 (heil) … 1 (gesunken), Feuer an Bord flackert und raucht. */
-export function ShipSide(p: { cls: string; damage?: number; fire?: boolean; className?: string; still?: boolean; title?: string }) {
+/** Seitenansicht mit Schaden (das U-Boot hat eine eigene Zeichnung mit Tiefe): `damage` 0 (heil) … 1 (gesunken), Feuer an Bord flackert und raucht. */
+export function ShipSide(p: { cls: string; damage?: number; fire?: boolean; className?: string; still?: boolean; title?: string; depth?: Depth; layer?: boolean }) {
+  if (p.cls === "uboot") return <SubSide depth={p.depth} damage={p.damage} fire={p.fire} layer={p.layer} className={p.className} still={p.still} title={p.title} />;
   const prof = PROFILE[p.cls] ?? PROFILE.zerstoerer!;
   const dmg = Math.max(0, Math.min(1, p.damage ?? 0));
   const scorch = Math.round(dmg * 6);
