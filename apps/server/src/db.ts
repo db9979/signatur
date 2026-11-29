@@ -1,0 +1,207 @@
+// Datenbank: SQLite über das eingebaute node:sqlite, eine Datei im Volume. Migrationen sind fortlaufend nummeriert;
+// eine einmal ausgelieferte Migration wird nie geändert, nur neue angehängt.
+import { DatabaseSync } from "node:sqlite";
+import { mkdirSync } from "node:fs";
+import { dirname } from "node:path";
+
+export type DB = DatabaseSync;
+
+const MIGRATIONS: string[] = [
+  // 1 · 0.5.0: Konten, Sitzungen, Einladungscodes, Einstellungen, Push, Fahrten, Freunde, Mailprotokoll
+  `
+  CREATE TABLE invites (
+    id INTEGER PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    max_uses INTEGER NOT NULL,
+    uses INTEGER NOT NULL DEFAULT 0,
+    expires_at INTEGER,
+    disabled INTEGER NOT NULL DEFAULT 0,
+    note TEXT NOT NULL DEFAULT '',
+    created_by INTEGER,
+    created_at INTEGER NOT NULL
+  );
+  CREATE TABLE users (
+    id INTEGER PRIMARY KEY,
+    email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    name TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    pw_hash TEXT NOT NULL,
+    role TEXT NOT NULL DEFAULT 'spieler' CHECK (role IN ('spieler','admin')),
+    status TEXT NOT NULL DEFAULT 'unbestaetigt' CHECK (status IN ('unbestaetigt','aktiv','gesperrt')),
+    invite_id INTEGER REFERENCES invites(id) ON DELETE SET NULL,
+    prefs TEXT NOT NULL DEFAULT '{}',
+    stats TEXT,
+    stats_at INTEGER,
+    created_at INTEGER NOT NULL,
+    confirmed_at INTEGER,
+    last_login INTEGER
+  );
+  CREATE TABLE sessions (
+    id TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at INTEGER NOT NULL,
+    expires_at INTEGER NOT NULL,
+    last_seen INTEGER NOT NULL
+  );
+  CREATE INDEX sessions_user ON sessions(user_id);
+  CREATE TABLE tokens (
+    hash TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL CHECK (kind IN ('bestaetigen','reset')),
+    expires_at INTEGER NOT NULL,
+    used_at INTEGER
+  );
+  CREATE TABLE push_subs (
+    id INTEGER PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    endpoint TEXT NOT NULL UNIQUE,
+    p256dh TEXT NOT NULL,
+    auth TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    last_ok INTEGER,
+    failures INTEGER NOT NULL DEFAULT 0
+  );
+  CREATE TABLE runs (
+    id INTEGER PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at INTEGER NOT NULL,
+    rules_version INTEGER NOT NULL,
+    app_version TEXT NOT NULL DEFAULT '',
+    seed TEXT NOT NULL,
+    daily TEXT,
+    week TEXT NOT NULL,
+    ship TEXT NOT NULL,
+    difficulty TEXT NOT NULL,
+    mission TEXT NOT NULL,
+    theater TEXT NOT NULL,
+    equipment TEXT NOT NULL,
+    orders TEXT NOT NULL,
+    digest TEXT NOT NULL,
+    status TEXT NOT NULL,
+    success INTEGER NOT NULL,
+    score INTEGER NOT NULL,
+    turns INTEGER NOT NULL,
+    hits INTEGER NOT NULL,
+    max_chain INTEGER NOT NULL,
+    rank TEXT NOT NULL,
+    first_daily INTEGER NOT NULL DEFAULT 0,
+    hidden INTEGER NOT NULL DEFAULT 0
+  );
+  CREATE INDEX runs_daily ON runs(daily, first_daily, hidden);
+  CREATE INDEX runs_user ON runs(user_id);
+  CREATE UNIQUE INDEX runs_digest ON runs(user_id, digest);
+  CREATE TABLE user_awards (
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    award TEXT NOT NULL,
+    run_id INTEGER REFERENCES runs(id) ON DELETE SET NULL,
+    at INTEGER NOT NULL,
+    PRIMARY KEY (user_id, award)
+  );
+  CREATE TABLE friends (
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    friend_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    status TEXT NOT NULL CHECK (status IN ('angefragt','angenommen')),
+    via TEXT NOT NULL DEFAULT 'name',
+    created_at INTEGER NOT NULL,
+    PRIMARY KEY (user_id, friend_id)
+  );
+  CREATE TABLE mail_log (
+    id INTEGER PRIMARY KEY,
+    at INTEGER NOT NULL,
+    user_id INTEGER,
+    to_addr TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    subject TEXT NOT NULL,
+    ok INTEGER NOT NULL,
+    error TEXT
+  );
+  CREATE TABLE kv (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+  );
+  `,
+  // 2 · Vorbereitung 0.6.0 (Briefwechsel): Partien, Teilnehmer, abgegebene Befehle je Zug. In 0.5.0 noch unbenutzt.
+  `
+  CREATE TABLE matches (
+    id INTEGER PRIMARY KEY,
+    kind TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'offen',
+    rules_version INTEGER NOT NULL,
+    seed TEXT NOT NULL,
+    config TEXT NOT NULL DEFAULT '{}',
+    invite_code TEXT UNIQUE,
+    invite_expires INTEGER,
+    deadline_hours INTEGER NOT NULL DEFAULT 24,
+    turn INTEGER NOT NULL DEFAULT 0,
+    turn_due INTEGER,
+    created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+  CREATE TABLE match_players (
+    match_id INTEGER NOT NULL REFERENCES matches(id) ON DELETE CASCADE,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    role TEXT NOT NULL,
+    missed INTEGER NOT NULL DEFAULT 0,
+    reminded_turn INTEGER,
+    joined_at INTEGER NOT NULL,
+    PRIMARY KEY (match_id, user_id)
+  );
+  CREATE TABLE match_orders (
+    match_id INTEGER NOT NULL REFERENCES matches(id) ON DELETE CASCADE,
+    turn INTEGER NOT NULL,
+    user_id INTEGER NOT NULL,
+    orders TEXT NOT NULL,
+    auto INTEGER NOT NULL DEFAULT 0,
+    at INTEGER NOT NULL,
+    PRIMARY KEY (match_id, turn, user_id)
+  );
+  `,
+];
+
+export const SCHEMA_VERSION = MIGRATIONS.length;
+
+export function openDb(file: string): DB {
+  if (file !== ":memory:") mkdirSync(dirname(file), { recursive: true });
+  const db = new DatabaseSync(file);
+  db.exec("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 3000;");
+  migrate(db);
+  return db;
+}
+
+export function migrate(db: DB): number {
+  const cur = Number((db.prepare("PRAGMA user_version").get() as { user_version: number }).user_version);
+  for (let v = cur; v < MIGRATIONS.length; v++) {
+    db.exec("BEGIN");
+    try {
+      db.exec(MIGRATIONS[v] as string);
+      db.exec(`PRAGMA user_version = ${v + 1}`);
+      db.exec("COMMIT");
+    } catch (e) {
+      db.exec("ROLLBACK");
+      throw e;
+    }
+  }
+  return MIGRATIONS.length;
+}
+
+/** Kleine Schlüsselablage (SMTP, letzte Sicherung, letzter Wochenlauf). */
+export function kvGet(db: DB, key: string): string | null {
+  const r = db.prepare("SELECT value FROM kv WHERE key = ?").get(key) as { value: string } | undefined;
+  return r ? r.value : null;
+}
+
+export function kvSet(db: DB, key: string, value: string): void {
+  db.prepare("INSERT INTO kv(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(key, value);
+}
+
+export function tx<T>(db: DB, fn: () => T): T {
+  db.exec("BEGIN IMMEDIATE");
+  try {
+    const r = fn();
+    db.exec("COMMIT");
+    return r;
+  } catch (e) {
+    db.exec("ROLLBACK");
+    throw e;
+  }
+}

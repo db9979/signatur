@@ -4,3 +4,8 @@ dist/
 *.log
 .screens/
 auto-deploy.log
+.env
+.env.*
+!.env.example
+data/
+.data/

@@ -6,11 +6,16 @@
   "engines": { "node": ">=22.18" },
   "workspaces": ["packages/*", "apps/*"],
   "scripts": {
-    "test": "npm test -w @signatur/core && npm test -w @signatur/app",
+    "test": "npm test -w @signatur/core && npm test -w @signatur/app && npm test -w @signatur/server",
     "sim": "npm run sim -w @signatur/core",
-    "typecheck": "npm run typecheck -w @signatur/core && npm run typecheck -w @signatur/app",
+    "typecheck": "npm run typecheck -w @signatur/core && npm run typecheck -w @signatur/app && npm run typecheck -w @signatur/server",
     "dev": "npm run dev -w @signatur/app",
     "build": "npm run build -w @signatur/app",
-    "e2e": "npm run e2e -w @signatur/app"
+    "e2e": "npm run e2e -w @signatur/app",
+    "server": "npm start -w @signatur/server",
+    "server:dev": "npm run dev -w @signatur/server",
+    "server:test": "npm test -w @signatur/server",
+    "server:mails": "npm run mails -w @signatur/server",
+    "e2e:server": "node apps/signatur/e2e/server.mjs"
   }
 }
