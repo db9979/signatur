@@ -1,15 +1,17 @@
 // Bausteine eines Zugs (Stufe 3), ausgelagert aus game.ts: Ereignisse markieren, Minentreffer, Versorger- und
 // Frachter-Signaturen, Verrat durch eigenen Torpedo, Missionsfortschritt am Ende des Zugs.
 import type { Hex } from "./hex.ts";
-import { same } from "./hex.ts";
+import { neighbors, same } from "./hex.ts";
+import { terrain } from "./map.ts";
 import type { Rules } from "./rules.ts";
 import type { TargetInfo } from "./detection.ts";
-import { shooters } from "./chain.ts";
+import { CHAIN_NAMES, shooters } from "./chain.ts";
+import { threatName } from "./units.ts";
 import { applyDamage } from "./defense.ts";
 import { envOf } from "./env.ts";
 import { escortSignatureParts } from "./escort.ts";
 import { quietTurn } from "./mission.ts";
-import type { ContactRecord, Depth, GameState, Message, Orders, PlayerEvent, TurnRecord } from "./types.ts";
+import type { ContactRecord, Depth, GameState, Message, Orders, PlayerEvent, Side, Threat, TurnRecord } from "./types.ts";
 
 /** Strukturiertes Ereignis an Meldungen hängen, die noch keins haben. */
 export function tag(list: Message[], event: PlayerEvent): void {
@@ -20,11 +22,20 @@ export function mineHits(s: GameState, record: TurnRecord, messages: Message[], 
   for (const m of record.mines) {
     record.events.push(`Minenfeld bei ${m.at.c},${m.at.r}: ${m.sig === "magnetik" ? "Magnetik" : "Akustik"} ${m.value} → braucht ${m.need}, gewürfelt ${m.roll}${m.hit ? " – TREFFER" : ""}`);
     if (!m.hit) continue;
-    applyDamage(s.ship, sub ? R.sub.damage.mine : R.damage.mine, 1);
-    record.attacks.push({ turn: s.turn, by: m.threatId, kind: "mine", count: 1, hits: 1, lines: ["MINE! Treffer im Flachwasser."] });
+    const dmg = sub ? R.sub.damage.mine : R.damage.mine;
+    applyDamage(s.ship, dmg, 1);
+    record.attacks.push({ turn: s.turn, by: m.threatId, kind: "mine", count: 1, hits: 1, lines: ["MINE! Treffer im Flachwasser."], detail: { anzahl: 1, treffer: 1, schaden: dmg, ziel: "schiff" } });
     messages.push({ turn: s.turn, level: "gefahr", text: "MINE! Treffer im Flachwasser – Feuer an Bord.", event: { art: "mine", zug: s.turn, hex: m.at, ok: false } });
     s.marks.push({ id: `mine-${m.threatId}-${s.turn}`, kind: "minenfeld", label: "Minen!", pos: m.at, source: "mine", turn: s.turn });
+    suspectMines(s, m.at, messages);
   }
+}
+
+/** 0.6.0: Nach einem Minentreffer gelten die flachen Nachbarfelder als vermint (Spielerwissen, Marke „Minen?“). */
+export function suspectMines(s: GameState, at: Hex, messages: Message[]): void {
+  const fresh = neighbors(at).filter((h) => terrain(s.map, h) === "flach" && !s.marks.some((m) => m.source === "mine" && same(m.pos, h)));
+  for (const h of fresh) s.marks.push({ id: `minenverdacht-${h.c}-${h.r}`, kind: "minenfeld", label: "Minen?", pos: h, source: "mine", turn: s.turn, verdacht: true });
+  if (fresh.length) messages.push({ turn: s.turn, level: "vorsicht", text: `Minen vermutet: ${fresh.length} flache Nachbar${fresh.length === 1 ? "feld" : "felder"} markiert – dort nicht hinein.`, event: { art: "mine", zug: s.turn, hex: at, quelle: "Minenverdacht" } });
 }
 
 export function escortSignatureValues(s: GameState, env: ReturnType<typeof envOf>, R: Rules) {
@@ -49,6 +60,23 @@ export function revealTo(s: GameState, at: Hex, turn: number, R: Rules, ctx: { s
     side.report = { pos: at, turn };
   }
   side.maxChain = Math.max(side.maxChain, side.chain);
+}
+
+/** 0.6.0 (Spieltest): Springt eine Kette um mehr als 1, erklärt eine Meldung den Sprung – mit den Sensoren, die dich
+ *  in diesem Zug hatten; nicht hörbare (Peilstation, U-Boot, Fischer, Horchkette …) werden eigens genannt. */
+export function chainJump(side: Side, from: number, to: number, contacts: ContactRecord[], threats: Threat[], turn: number, R: Rules): Message | null {
+  if (to - from < 2 || side.id === "minen") return null;
+  const by = [...new Set(contacts.filter((c) => c.hit && c.side === side.id).map((c) => c.threatId))].map((id) => threats.find((t) => t.id === id)).filter((t): t is Threat => !!t);
+  const silent = (t: Threat) => (t.variant ? ["horchkette", "funkpeil", "handel", "geleitzug"].includes(t.variant) : !R.sensors[t.type].emits);
+  const unheard = [...new Set(by.filter(silent).map((t) => threatName(t)))];
+  const heard = [...new Set(by.filter((t) => !silent(t)).map((t) => threatName(t)))];
+  const who = side.id === "kueste" ? "Die Küste" : "Ein U-Boot";
+  const why = unheard.length
+    ? `Meldung von ${unheard.join(" und ")}, ${unheard.length === 1 ? "den" : "die"} du nicht hören konntest`
+    : heard.length > 1
+      ? `mehrere Sensoren zugleich (${heard.join(", ")})`
+      : `${heard[0] ?? "ein Sensor"} hatte dich und meldete sofort`;
+  return { turn, level: "vorsicht", text: `KETTE: ${who} springt von ${CHAIN_NAMES[from]} auf ${CHAIN_NAMES[to]} – ${why}.`, event: { art: "kettensprung", zug: turn, kette: to, quelle: [...unheard, ...heard].join(", ") || undefined } };
 }
 
 /** Missionsfortschritt am Ende des Zugs: Lauschposten, Treffpunkt, Abschütteln, Geleit. */

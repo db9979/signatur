@@ -1,7 +1,7 @@
 // Missionen (Abschnitt 15.2 und 15.8): Zielsetzung, Zuganzahl, Kartenänderung der Minenlücke, Zielfelder für Anzeige
 // und Simulation, Erfolgsprüfung. Erfolg ist für jede Mission der Status „durchbruch“ (Auftrag erfüllt).
 import type { Hex } from "./hex.ts";
-import { key, neighbors, same } from "./hex.ts";
+import { bearing, dist, fmtBearing, key, neighbors, same } from "./hex.ts";
 import type { Rng } from "./rng.ts";
 import { chance, int, pick } from "./rng.ts";
 import type { Rules } from "./rules.ts";
@@ -164,20 +164,21 @@ export function quietTurn(s: GameState, moved: boolean, emissionStill: boolean, 
 export function missionText(s: GameState, R: Rules): string {
   const o = s.objective;
   const n = turnsOf(s, R);
-  const at = (h: Hex | null) => (h ? `Feld ${h.c},${h.r}` : "dem Zielfeld");
+  // 0.6.0 (Spieltest): keine Feldkoordinaten – Marke auf der Karte, Peilung und Entfernung vom Schiff
+  const rel = (h: Hex | null) => (h && !same(h, s.ship.pos) ? ` (Peilung ${fmtBearing(bearing(s.ship.pos, h))}, ${dist(s.ship.pos, h)} Hex)` : "");
   switch (missionOf(s)) {
     case "lauschposten":
-      return `Auftrag Lauschposten: zu ${at(o?.target ?? null)}, dort ${o?.quietNeed ?? 3} Züge still liegen (kein Weg, Abstrahlung still), dann zurück zum Südrand – ${n} Züge.`;
+      return `Auftrag Lauschposten: zum markierten Zielfeld${rel(o?.target ?? null)}, dort ${o?.quietNeed ?? 3} Züge still liegen (kein Weg, Abstrahlung still), dann zurück zum Südrand – ${n} Züge.`;
     case "geleit":
       return `Auftrag Geleit: der Versorger folgt deiner Spur (2 Hex je Zug); beide müssen den Nordrand erreichen – ${n} Züge.`;
     case "minenluecke":
-      return `Auftrag Minenlücke: Durchbruch durch die verminte Flachwasser-Durchfahrt; die Lücke wird bei ${at(o?.gapHint ?? null)} vermutet – ${n} Züge.`;
+      return `Auftrag Minenlücke: Durchbruch durch die verminte Flachwasser-Durchfahrt; die Lücke wird an der Marke „Lücke?“${rel(o?.gapHint ?? null)} vermutet – ${n} Züge.`;
     case "abfangen":
-      return `Auftrag Geleitzug abfangen: der Geleitzug wird um Zug ${o?.meetTurn ?? "?"} bei ${at(o?.target ?? null)} erwartet. Torpedotreffer, danach Nord- oder Südrand erreichen – ${n} Züge.`;
+      return `Auftrag Geleitzug abfangen: der Geleitzug wird um Zug ${o?.meetTurn ?? "?"} am markierten Feld${rel(o?.target ?? null)} erwartet. Torpedotreffer, danach Nord- oder Südrand erreichen – ${n} Züge.`;
     case "sperrlinie":
       return `Auftrag Durch die Sperrlinie: die Enge zwischen den Inseln wird belauscht und von U-Booten bestreift – Nordrand in ${n} Zügen.`;
     case "treffpunkt":
-      return `Auftrag Treffpunkt: ab Zug ${o?.meetTurn ?? "?"} wartet der Versorger ${R.missions.treffpunkt.window} Züge auf ${at(o?.target ?? null)}; die Übergabe gelingt nur, wenn dich in dem Zug niemand erfasst.`;
+      return `Auftrag Treffpunkt: ab Zug ${o?.meetTurn ?? "?"} wartet der Versorger ${R.missions.treffpunkt.window} Züge am markierten Treffpunkt${rel(o?.target ?? null)}; die Übergabe gelingt nur, wenn dich in dem Zug niemand erfasst.`;
     case "abschuetteln":
       return `Auftrag Abschütteln: ein Aufklärer hat dich (Kette ${R.missions.abschuetteln.startChain}); nach ${R.missions.abschuetteln.shadowTurns} Zügen muss er abdrehen, die Ablösung kommt später. Bring die Kette bei allen auf 0, bevor der Angriff kommt – ${n} Züge.`;
     default:

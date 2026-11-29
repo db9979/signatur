@@ -47,8 +47,10 @@ export const STUFE3 = {
       { cls: "uboot", theater: "offen", mission: "abschuetteln", mod: 1 },
       { cls: "uboot", theater: "sund", mission: "abfangen", mod: -1 }, // Sim: vorher Vorsichtiger 71 %, Kluger 84 % – zu leicht
       { cls: "uboot", theater: "fjord", mission: "abfangen", mod: -1 }, // Sim: vorher 69 / 91 %
-      { cls: "uboot", theater: "offen", mission: "treffpunkt", mod: -1 }, // Sim: vorher 81 / 87 % // Sim: Frachter halten die Kette am Leben, gerade wenn das Boot tief ist
-    ] as { cls?: "schiff" | "uboot"; theater?: TheaterKey; mission?: MissionKey; mod: number }[],
+      { cls: "uboot", theater: "offen", mission: "treffpunkt", mod: -1 },
+      // Sim 11.5 (Spieltest 0.6.0): Leicht mit Schiffen −1 – stures Geradeausfahren gab fast immer „Schatten“
+      { cls: "schiff", difficulty: "leicht", mod: -1 }, // Sim: vorher 81 / 87 % // Sim: Frachter halten die Kette am Leben, gerade wenn das Boot tief ist
+    ] as { cls?: "schiff" | "uboot"; theater?: TheaterKey; mission?: MissionKey; difficulty?: Difficulty; mod: number }[],
   },
   /** Zuganzahl: kürzester nötiger Weg ≈ pathShare der Marschreichweite (2 Hex je Zug), dazu feste Zusatzzüge
    *  (Lauschen). Sund/Durchbruch bleibt bei 12 Zügen. */
@@ -192,7 +194,7 @@ export const STUFE3 = {
     noiseDecoys: 0,
     gtkPlus: 3,
     evade: { aeusserste: 0.3, gtk: 0.35, layer: 0.3, max: 0.9 }, // Sim: Täuschkörper 0.4 → 0.35; Ausweichen nur getaucht
-    damage: { leicht: 4, schwer: 5, mine: 4, missile: 3 }, // Sim: 3/4 → 4/5 (ein Torpedotreffer ist fast immer das Ende)
+    damage: { leicht: 4, schwer: 5, mine: 3, missile: 3 }, // 0.6.0: Mine 4 → 3 // Sim: 3/4 → 4/5 (ein Torpedotreffer ist fast immer das Ende)
     sonar: { range: 4, surfaced: 3, antenne: 2 },
     periscope: 2,
     anechoic: -1,

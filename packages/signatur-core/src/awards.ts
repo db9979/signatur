@@ -2,7 +2,7 @@
 // einer Liste von Ergebnissen. Nur Messbares (erfundene Lagebrief-Angaben sind nicht messbar).
 import type { Rules } from "./rules.ts";
 import { RULES } from "./rules.ts";
-import { buildDebrief } from "./debrief.ts";
+import { buildDebrief, type SunkBy } from "./debrief.ts";
 import { missionOf, turnsOf } from "./mission.ts";
 import type { Difficulty, EreignisArt, GameMode, GameState, MissionKey, ShipClass, Status, TheaterKey } from "./types.ts";
 
@@ -35,6 +35,8 @@ export interface FahrtErgebnis {
   // 0.6.0 (optional; fehlen bei alten Ergebnissen):
   mode?: GameMode; // „schnell“ = Schnellfahrt
   feldzug?: string; // Etappe eines Feldzugs (dessen Seed)
+  intro?: boolean; // Einführung: keine Auszeichnungen, nicht in Statistik/Bestwerten; Laufbahn zählt sie
+  versenktDurch?: SunkBy; // nur bei Status „versenkt“
   ereignisse?: boolean; // mit Ereignissen gespielt (zum Nachspielen: newGame-Option „ereignisse“)
   events?: EreignisArt[]; // Arten der Ereignisse dieser Fahrt
   sideGoals?: { art: "nebenziel" | "notruf"; titel: string; ok: boolean; bonus: number }[]; // Nebenziele und Notrufe
@@ -72,6 +74,8 @@ export function summarizeResult(s: GameState, R: Rules = RULES): FahrtErgebnis {
     briefMissingFound: missing.filter((id) => seen.has(id)).length,
     ...(s.mode ? { mode: s.mode } : {}),
     ...(s.feldzug ? { feldzug: s.feldzug } : {}),
+    ...(s.intro ? { intro: true } : {}),
+    ...(d.versenktDurch ? { versenktDurch: d.versenktDurch } : {}),
     ...(s.ereignisse
       ? {
           ereignisse: true,
@@ -107,9 +111,21 @@ export const AWARDS: Award[] = [
   { key: "geist", name: "Geist", text: "Abschütteln erfüllt ohne einen Angriff auf dich", missions: ["abschuetteln"], check: (r) => r.success && r.mission === "abschuetteln" && r.hits === 0 && r.defenseUsed === 0 },
 ];
 
-/** Auszeichnungen einer Fahrt. */
+/** 0.6.0 (Spieltest): gestuft – aus jeder Gruppe zählt nur die höchste (Schatten vor Ohne einen Schuss vor
+ *  Unversehrt; Eilig und Nachtfahrt einzeln), höchstens MAX_AWARDS je Fahrt (Missions-Auszeichnungen zuerst). */
+export const AWARD_GROUPS: string[][] = [["schatten", "ohne-schuss", "unversehrt"]];
+export const MAX_AWARDS = 3;
+const PRIORITY = ["lauscher", "hirte", "minenlotse", "wolf", "geist", "tiefgang", "schatten", "ohne-schuss", "unversehrt", "spuernase", "nachtfahrt", "eilig"];
+
+/** Auszeichnungen einer Fahrt (Einführung: keine). */
 export function awardsFor(r: FahrtErgebnis): Award[] {
-  return AWARDS.filter((a) => a.check(r));
+  if (r.intro) return [];
+  const got = AWARDS.filter((a) => a.check(r));
+  const keep = got.filter((a) => {
+    const g = AWARD_GROUPS.find((x) => x.includes(a.key));
+    return !g || g.find((k) => got.some((x) => x.key === k)) === a.key;
+  });
+  return keep.sort((a, b) => PRIORITY.indexOf(a.key) - PRIORITY.indexOf(b.key)).slice(0, MAX_AWARDS);
 }
 
 export interface BestValues {
@@ -129,6 +145,7 @@ export function bestKey(r: Pick<FahrtErgebnis, "shipClass" | "difficulty" | "mis
 export function bestValues(results: FahrtErgebnis[]): Record<string, BestValues> {
   const out: Record<string, BestValues> = {};
   for (const r of results) {
+    if (r.intro) continue;
     const b = (out[bestKey(r)] ??= { runs: 0, wins: 0, bestScore: null, fewestTurns: null, lowestMaxChain: null });
     b.runs++;
     b.bestScore = b.bestScore === null ? r.score : Math.max(b.bestScore, r.score);
@@ -152,6 +169,7 @@ export interface Statistics {
 export function statistics(results: FahrtErgebnis[]): Statistics {
   const st: Statistics = { runs: 0, wins: 0, sunk: 0, byMission: {}, byShip: {}, awards: {} };
   for (const r of results) {
+    if (r.intro) continue;
     st.runs++;
     if (r.success) st.wins++;
     if (r.status === "versenkt") st.sunk++;

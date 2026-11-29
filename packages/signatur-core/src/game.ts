@@ -20,7 +20,7 @@ import type { ChainResult } from "./chain.ts";
 import { advanceChain, afterLaunch, courseChange, playerBreaks } from "./chain.ts";
 import { fireGun, fisherReport, gunTargets, jamChains, launchHeli, rollMines, sideViews, threatSnapshot } from "./actions.ts";
 import { gatherIntel } from "./view.ts";
-import { escortSignatureValues, freighterParts, mineHits, missionAfterTurn, revealTo, tag } from "./turn.ts";
+import { chainJump, escortSignatureValues, freighterParts, mineHits, missionAfterTurn, revealTo, tag } from "./turn.ts";
 import { fire } from "./attacks.ts";
 import type { EnemyController } from "./enemy.ts";
 import { applyEnemyOrders, enemyView, prepareEnemies } from "./enemy.ts";
@@ -45,6 +45,7 @@ export interface NewGameOptions {
   carry?: Carry; // Feldzug: Schaden, Vorräte, Ausrüstung
   daily?: string; // Tagesfahrt: Datum
   mode?: GameMode; // 0.6.0: „schnell“ = Schnellfahrt (7 × 11, 8–10 Züge, 3–4 Bedrohungen)
+  intro?: boolean; // 0.6.0: Einführung (keine Auszeichnungen/Statistik, aber erste Fahrt der Laufbahn)
   ereignisse?: boolean; // 0.6.0: Ereignisse und Einsatzbefehl-Meldung (Standard aus: alte Fahrten bleiben nachspielbar)
 }
 
@@ -58,6 +59,7 @@ export function newGame(opts: NewGameOptions, R: Rules = RULES): GameState {
     applyCarry(s, opts.carry, R);
     if (opts.daily) s.daily = opts.daily;
   }
+  if (opts.intro) s.intro = true;
   if (opts.ereignisse) {
     planEvents(s, R);
     s.messages.push(orderMessage(s, R));
@@ -112,7 +114,7 @@ export function threshold(s: GameState, R: Rules = RULES): number {
   const sub = s.ship.cls === "uboot";
   let t = R.threshold[s.difficulty] + M.mission[mission] + M.theater[theater] + (sub ? M.uboot + M.ubootTheater[theater] : 0);
   if (s.mode === "schnell") t += R.schnell.thresholdMod + R.schnell.missionMod[mission] + R.schnell.theaterMod[theater];
-  for (const x of M.special) if ((!x.cls || x.cls === (sub ? "uboot" : "schiff")) && (!x.theater || x.theater === theater) && (!x.mission || x.mission === mission)) t += x.mod;
+  for (const x of M.special) if ((!x.cls || x.cls === (sub ? "uboot" : "schiff")) && (!x.theater || x.theater === theater) && (!x.mission || x.mission === mission) && (!x.difficulty || x.difficulty === s.difficulty)) t += x.mod;
   return t;
 }
 
@@ -294,7 +296,12 @@ export function resolveTurn(input: GameState, orders: Orders, R: Rules = RULES, 
   }
   record.mines = rollMines(rng, s, path, sigs, R);
   mineHits(s, record, messages, sub, R);
-  if (ship.hull <= 0) return end(s, "versenkt", "Das Schiff sinkt. Fahrt beendet.", record, messages, rng);
+  if (ship.hull <= 0) {
+    const r = end(s, "versenkt", "Das Schiff sinkt. Fahrt beendet.", record, messages, rng);
+    const m = r.messages[r.messages.length - 1];
+    if (m) m.event = { art: "mine", zug: turn, quelle: "Minenfeld", ok: false };
+    return r;
+  }
   if (exitAt >= 0) {
     if (mission === "geleit" && s.objective) {
       if (!s.objective.shipArrived) messages.push({ turn, level: "info", text: "Am Nordrand. Warte auf den Versorger.", event: { art: "auftrag", zug: turn } });
@@ -335,6 +342,7 @@ export function resolveTurn(input: GameState, orders: Orders, R: Rules = RULES, 
       record.mines.push(m);
       if (m.hit && s.escort) {
         damageEscort(s.escort, R.damage.mine, 1);
+        record.attacks.push({ turn, by: m.threatId, kind: "mine", target: "versorger", count: 1, hits: 1, lines: ["MINE! Der Versorger ist getroffen."], detail: { anzahl: 1, treffer: 1, schaden: R.damage.mine, ziel: "versorger" } });
         messages.push({ turn, level: "gefahr", text: "MINE! Der Versorger ist getroffen.", event: { art: "mine", zug: turn, quelle: "Versorger", hex: m.at, ok: false } });
       }
     }
@@ -364,6 +372,8 @@ export function resolveTurn(input: GameState, orders: Orders, R: Rules = RULES, 
   for (const side of s.sides) {
     const res = advanceChain(side, contacts, s.threats, ship.pos, turn, R, { sub, depth });
     results[side.id] = res;
+    const jump = chainJump(side, res.from, res.to, contacts, s.threats, turn, R);
+    if (jump) messages.push(jump);
     events.push(...res.events.map((e) => `${side.id === "kueste" ? "Küste" : "U-Boot"}: ${e}`));
     if (res.launch) {
       const att = fire(rng, s, res.launch, res.where, o, R, { sub, depth, layerCross });
@@ -374,14 +384,17 @@ export function resolveTurn(input: GameState, orders: Orders, R: Rules = RULES, 
         text: att.lines[0] as string,
         event: { art: att.kind === "torpedo" ? "torpedo" : "anflug", zug: turn, quelle: threatName(res.launch), peilung: bearing(ship.pos, res.launch.pos), ok: att.hits === 0 },
       });
-      for (const l of att.lines.slice(1)) messages.push({ turn, level: att.hits ? "gefahr" : "info", text: l });
+      const ev = { art: att.kind === "torpedo" ? ("torpedo" as const) : ("anflug" as const), zug: turn, quelle: threatName(res.launch), ok: att.hits === 0 };
+      for (const l of att.lines.slice(1)) messages.push({ turn, level: att.hits ? "gefahr" : "info", text: l, event: { ...ev } });
       afterLaunch(side, R);
     }
   }
   if (ship.hull <= 0) {
     s.status = "versenkt";
     events.push("Schiff gesunken.");
-    messages.push({ turn, level: "gefahr", text: "Das Schiff sinkt. Fahrt beendet." });
+    const last = [...record.attacks].reverse().find((a) => a.hits > 0 && a.by !== "spieler");
+    const by = last ? s.threats.find((t) => t.id === last.by) : undefined;
+    messages.push({ turn, level: "gefahr", text: "Das Schiff sinkt. Fahrt beendet.", event: { art: last?.kind === "torpedo" ? "torpedo" : last?.kind === "mine" ? "mine" : "anflug", zug: turn, ...(by ? { quelle: threatName(by) } : {}), ok: false } });
   } else if (s.escort && s.escort.hull <= 0) {
     s.status = "verloren";
     events.push("Versorger gesunken.");
@@ -394,7 +407,8 @@ export function resolveTurn(input: GameState, orders: Orders, R: Rules = RULES, 
     ...(heliMarks?.marks ?? []),
     ...intel.marks,
   ];
-  record.sightings = [...new Set([...(heliMarks?.marks ?? []), ...intel.marks].map((m) => m.threatId).filter((x): x is string => !!x))];
+  // eigene Aufklärung (Radar, Ausguck, Sehrohr, Sonar, Hubschrauber) – gehörtes Aktivsonar des Gegners zählt nicht (0.6.0)
+  record.sightings = [...new Set([...(heliMarks?.marks ?? []), ...intel.marks].filter((m) => !m.id.startsWith("aktivsonar-")).map((m) => m.threatId).filter((x): x is string => !!x))];
   messages.push(...intel.messages);
   if (s.status === "laufend") {
     const before = messages.length;

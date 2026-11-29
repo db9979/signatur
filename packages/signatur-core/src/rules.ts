@@ -145,7 +145,7 @@ export const RULES = {
     radarSeekerShare: 0.85, // Sim: 0.7 → 0.85 (Stufe 2: Radarsuchköpfe überwiegen)
     torpedoEvade: 0.3,
   },
-  damage: { missile: 3, torpedo: 5, mine: 4 },
+  damage: { missile: 3, torpedo: 5, mine: 3 }, // 0.6.0 (Spieltest): Mine 4 → 3 – Korvette 6 → 3 statt 6 → 2 (sonst sofort nur Schleichfahrt)
   fire: { ir: 2, sicht: 1, fightKp: 2 },
   crippled: 1 / 3,
   score: { goal: 500, perTurnLeft: 30, perHull: 40, perQuietTurn: 20, perDefense: 5 },

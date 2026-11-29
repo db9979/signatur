@@ -226,15 +226,16 @@ function zeit(s: GameState, R: Rules): Lehre | null {
 }
 
 function mine(s: GameState): Lehre | null {
-  const t = s.log.find((x) => x.attacks.some((a) => a.kind === "mine" && a.by !== "spieler"));
+  const shipMine = (a: { kind: string; by: string; target?: string }) => a.kind === "mine" && a.by !== "spieler" && a.target !== "versorger";
+  const t = s.log.find((x) => x.attacks.some(shipMine));
   if (!t) return null;
-  const n = s.log.reduce((a, x) => a + x.attacks.filter((y) => y.kind === "mine").length, 0);
+  const n = s.log.reduce((a, x) => a + x.attacks.filter(shipMine).length, 0);
   const m = t.mines.find((x) => x.hit);
   return {
     art: "mine",
     zug: t.turn,
     text: `Mine in Zug ${t.turn} bei ${SPEED_NAMES[t.orders.speed]}${t.orders.degauss ? "" : " ohne Entmagnetisierung"}.`,
-    hilfe: "Flachwasser meiden; Schleichfahrt senkt die Akustik, Entmagnetisierung die Magnetik um 2 (Minen zünden bei 2W6 + Signatur ≥ 9).",
+    hilfe: "Minen liegen nur im Flachwasser: meiden, oder schleichend und entmagnetisiert hindurch (Minen zünden bei 2W6 + Signatur ≥ 9). Nach einem Treffer sind die Nachbarfelder als „Minen?“ markiert.",
     wirkung: 4 * n,
     ...(m ? { hex: m.at } : {}),
   };

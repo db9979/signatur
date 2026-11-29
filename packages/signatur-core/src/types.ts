@@ -338,6 +338,8 @@ export type PlayerEventKind =
   | "kette" // eigene Eingriffe gegen die Kette (Haken, Störsender)
   | "befehl" // 0.6.0: Einsatzbefehl (Zug 0) und neuer Befehl
   | "ereignis" // 0.6.0: Verstärkung (Warnpeilung), Notruf, technischer Ausfall, Reparatur, Wetterwarnung
+  | "kettensprung" // 0.6.0: eine Kette sprang um 2 oder mehr (kette = neuer Stand, quelle = Sensoren); kein Deckel wie „kette“
+  | "tastet" // 0.6.0: ESM hört einen Sender, der dich in diesem Zug nicht erfasst hat (Hinweis, keine Gefahr)
   | "nebenziel"; // 0.6.0: Nebenziel angekündigt, erfüllt (ok true) oder verfehlt (ok false); auch Notruf-Bergung
 
 export interface PlayerEvent {
@@ -389,6 +391,7 @@ export interface Mark {
   turn: number;
   threatId?: string; // nur bei eigenen Sichtungen (Ziel für das Bordgeschütz)
   variant?: ThreatVariant; // Stufe 3: neue Gegner (Beschriftung über markLabel)
+  verdacht?: boolean; // 0.6.0: „Minen?“ – vermutet nach einem Minentreffer (Nachbarfelder im Flachwasser), nicht geortet
 }
 
 export interface BearingLine {
@@ -432,5 +435,6 @@ export interface GameState {
   // 0.6.0 (optional):
   mode?: GameMode; // „schnell“ = Schnellfahrt (7 × 11, 8–10 Züge)
   feldzug?: string; // Etappe eines Feldzugs (dessen Seed)
+  intro?: boolean; // Einführung: zählt als erste Fahrt der Laufbahn, nicht für Auszeichnungen und Statistik
   ereignisse?: Ereignis[]; // Ereignisse der Fahrt (nur mit Option „ereignisse“); Spielersicht: knownEvents()
 }

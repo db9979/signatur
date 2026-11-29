@@ -94,7 +94,7 @@ export function announceText(s: GameState, e: Ereignis, R: Rules): string {
     case "nebenziel":
       return `NEBENZIEL (freiwillig, +${e.bonus ?? 0} Punkte): ${e.titel}.`;
     case "notruf":
-      return `NOTRUF: Ein Handelsschiff ist in Not bei Feld ${e.ziel?.c},${e.ziel?.r}. Bergung bis Zug ${e.bis}: Zug dort beenden (≤ 1 Hex, höchstens 1 Hex Fahrt) – Seemannschaft +${e.bonus ?? 0} Punkte, aber Licht an Deck (Sicht +${R.ereignisse.notruf.sicht}).`;
+      return `NOTRUF: Ein Handelsschiff ist in Not – markiert${e.ziel ? `, Peilung ${fmtBearing(bearing(s.ship.pos, e.ziel))}, ${dist(s.ship.pos, e.ziel)} Hex` : ""}. Bergung bis Zug ${e.bis}: Zug dort beenden (≤ 1 Hex, höchstens 1 Hex Fahrt) – Seemannschaft +${e.bonus ?? 0} Punkte, aber Licht an Deck (Sicht +${R.ereignisse.notruf.sicht}).`;
     case "ausfall":
       return e.ausfall === "radar"
         ? `TECHNISCHER AUSFALL: Das Radar fällt ab Zug ${e.wirksam} für ${R.ereignisse.ausfall.turns} Züge aus (Abstrahlung höchstens begrenzt, kein eigenes Radarbild). Reparatur ${R.ereignisse.ausfall.repairKp} KP.`
@@ -104,7 +104,7 @@ export function announceText(s: GameState, e: Ereignis, R: Rules): string {
     case "verstaerkung":
       return `FUNKPEILUNG: Ein feindlicher Verband nähert sich aus Peilung ${e.ziel ? fmtBearing(bearing(s.ship.pos, e.ziel)) : "Nord"} – Verstärkung (${threatName(splitUnit(e.einheit ?? "schnellboot"))}) ab Zug ${e.wirksam} erwartet.`;
     case "neuer_befehl":
-      return `NEUER BEFEHL: ${e.spalten ? `Ausfahrt nur noch zwischen Spalte ${e.spalten[0]} und ${e.spalten[1]} am Nordrand` : `Zielfeld verlegt nach Feld ${e.ziel?.c},${e.ziel?.r}`}; dafür ${R.ereignisse.neuerBefehl.extraTurns} Zug mehr. ${missionText(s, R)}`;
+      return `NEUER BEFEHL: ${e.spalten ? "Ausfahrt nur noch im markierten Abschnitt des Nordrands" : `Zielfeld verlegt – neue Marke${e.ziel ? `, Peilung ${fmtBearing(bearing(s.ship.pos, e.ziel))}, ${dist(s.ship.pos, e.ziel)} Hex` : ""}`}; dafür ${R.ereignisse.neuerBefehl.extraTurns} Zug mehr. ${missionText(s, R)}`;
   }
 }
 

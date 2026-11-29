@@ -108,7 +108,7 @@ function nebenziel(rng: Rng, s: GameState, from: number, R: Rules): Partial<Erei
     nebenziel: art,
     threatId: t.id,
     ziel,
-    titel: art === "aufklaeren" ? `Marke „${name}“ bei Feld ${ziel.c},${ziel.r} selbst aufklären` : `${name} bei Feld ${ziel.c},${ziel.r} unbemerkt passieren (≤ ${N.fischerDist} Hex)`,
+    titel: art === "aufklaeren" ? `die markierte Stelle „${name}“ selbst aufklären (Radar, Ausguck, Sonar)` : `${name} an der Marke unbemerkt passieren (≤ ${N.fischerDist} Hex)`,
     bonus: N.bonus,
   };
 }
@@ -136,7 +136,7 @@ function notruf(rng: Rng, s: GameState, x: number, R: Rules): Partial<Ereignis> 
   if (!cands.length) return null;
   const ziel = pick(rng, cands);
   const bis = Math.min(turnsOf(s, R) - 1, x + R.ereignisse.notruf.window - 1);
-  return { ziel, bis, bonus: R.ereignisse.notruf.bonus, titel: `Notruf: Handelsschiff in Not bei Feld ${ziel.c},${ziel.r} (bis Zug ${bis})` };
+  return { ziel, bis, bonus: R.ereignisse.notruf.bonus, titel: `Notruf: Handelsschiff in Not (Bergung bis Zug ${bis})` };
 }
 
 function ausfall(rng: Rng, s: GameState, R: Rules): Partial<Ereignis> {

@@ -36,7 +36,10 @@ export function gatherIntel(
   const out: Intel = { bearings: [], messages: [], marks: [] };
   const pos = s.ship.pos;
   const turn = s.turn;
-  const add = (t: Threat, label: string, level: Message["level"], text: (b: string) => string, art: PlayerEventKind = "peilung") => {
+  // 0.6.0: ESM ohne Kontakt dieses Senders in diesem Zug ist „tastet“ (nicht „peilung“)
+  const heardMe = (t: Threat) => contacts.some((c) => c.threatId === t.id && c.hit);
+  const add = (t: Threat, label: string, level: Message["level"], text: (b: string) => string, art0: PlayerEventKind = "peilung") => {
+    const art: PlayerEventKind = art0 === "peilung" && !heardMe(t) ? "tastet" : art0;
     const b = noisy(rng, bearing(pos, t.pos), R);
     out.bearings.push({ turn, from: pos, bearing: b, label });
     out.messages.push({ turn, level, text: text(fmtBearing(b)), event: { art, zug: turn, quelle: label, peilung: b } });
@@ -91,7 +94,7 @@ export function gatherIntel(
     if (!name || !t.active || !t.alive || t.variant === "satellit") continue;
     const d = dist(pos, t.pos);
     const surface = t.type !== "aufklaerer";
-    const byRadar = d <= ownRadar && (!surface || hasLos(s.map, pos, t.pos));
+    const byRadar = ownRadar > 0 && d <= ownRadar && (!surface || hasLos(s.map, pos, t.pos)); // 0.6.0: still = kein eigenes Radar, auch nicht auf demselben Feld
     const bySight = d <= sight && (!surface || hasLos(s.map, pos, t.pos));
     if (!byRadar && !bySight) continue;
     out.marks.push({
@@ -119,7 +122,7 @@ export function gatherIntel(
       for (const h of t.hexes ?? []) {
         if (dist(h, pos) > 1 || s.marks.some((m) => m.source === "mine" && m.pos.c === h.c && m.pos.r === h.r)) continue;
         out.marks.push({ id: `minensonar-${h.c}-${h.r}`, kind: "minenfeld", label: "Minen!", pos: h, source: "mine", turn });
-        out.messages.push({ turn, level: "gefahr", text: `Minenmeidesonar: Mine auf Feld ${h.c},${h.r}.`, event: { art: "mine", zug: turn, quelle: "Minenmeidesonar", hex: h } });
+        out.messages.push({ turn, level: "gefahr", text: `Minenmeidesonar: Mine in Peilung ${fmtBearing(bearing(pos, h))}, 1 Hex.`, event: { art: "mine", zug: turn, quelle: "Minenmeidesonar", hex: h } });
       }
     }
   }
@@ -146,7 +149,7 @@ function subSonar(s: GameState, deaf: boolean, out: Intel, R: Rules): void {
     const d = dist(pos, t.pos);
     if (t.activeSonar && d <= R.activeSonar.heardAt) {
       out.bearings.push({ turn, from: pos, bearing: bearing(pos, t.pos), label: "Aktivsonar" });
-      out.marks.push({ id: `sonar-${t.id}-${turn}`, kind: t.type, label: markLabel(t).replace("?", ""), pos: t.pos, source: "sonar", turn, threatId: t.id, ...(t.variant ? { variant: t.variant } : {}) });
+      out.marks.push({ id: `aktivsonar-${t.id}-${turn}`, kind: t.type, label: markLabel(t).replace("?", ""), pos: t.pos, source: "sonar", turn, threatId: t.id, ...(t.variant ? { variant: t.variant } : {}) });
       out.messages.push({ turn, level: "gefahr", text: `GEFAHR: Aktivsonar auf ${fmtBearing(bearing(pos, t.pos))}, ${d} Hex – ${threatName(t)} sucht dich.`, event: { art: "aktivsonar", zug: turn, quelle: threatName(t), peilung: bearing(pos, t.pos), hex: t.pos, entfernung: d } });
       continue;
     }

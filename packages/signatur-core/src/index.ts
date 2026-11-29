@@ -37,3 +37,4 @@ export { planEvents, reinforcementSpawns } from "./events-plan.ts";
 export * from "./order.ts";
 export * from "./career.ts";
 export * from "./quick.ts";
+export { chainJump, suspectMines } from "./turn.ts";

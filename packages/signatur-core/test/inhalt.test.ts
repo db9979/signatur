@@ -107,7 +107,10 @@ const base: FahrtErgebnis = {
 
 test("Auszeichnungen: reine Prüffunktionen auf dem Fahrtergebnis", () => {
   const keys = (r: FahrtErgebnis) => awardsFor(r).map((a) => a.key).sort();
-  assert.deepEqual(keys(base), ["eilig", "nachtfahrt", "ohne-schuss", "schatten", "spuernase", "unversehrt"]);
+  // 0.6.0: gestuft (Schatten verdrängt Ohne einen Schuss und Unversehrt), höchstens 3 je Fahrt; Einführung keine
+  assert.deepEqual(keys(base), ["nachtfahrt", "schatten", "spuernase"]);
+  assert.deepEqual(keys({ ...base, maxChain: 2 }), ["nachtfahrt", "ohne-schuss", "spuernase"]);
+  assert.deepEqual(keys({ ...base, intro: true }), []);
   assert.deepEqual(keys({ ...base, success: false, status: "versenkt", briefMissing: 0 }), []);
   assert.ok(keys({ ...base, shipClass: "uboot", neverSurfaced: true }).includes("tiefgang"));
   assert.ok(keys({ ...base, mission: "geleit", escortHits: 0 }).includes("hirte"));
