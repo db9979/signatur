@@ -25,7 +25,8 @@ import {
   hasEquip,
   terrain,
 } from "../src/index.ts";
-import { goalDist, goalsOf, missionOverride, turnsLeft as turnsLeftOf } from "./common.ts";
+import { goalDist, goalsOf, klugDist, klugGoals, klugPathOk, missionOverride, turnsLeft as turnsLeftOf } from "./common.ts";
+import { klugOffen, openRisk } from "./strategies-offen.ts";
 
 export type Strategy = (s: GameState, R: Rules) => Orders;
 
@@ -97,8 +98,12 @@ function riskMap(s: GameState, o: Orders, R: Rules): Map<string, number> {
     if (!isWater(s.map, h)) continue;
     let risk = 0;
     for (const m of s.marks) {
-      if (m.kind === "minenfeld" && (m.source === "lagebrief" || m.source === "mine") && dist(m.pos, h) <= 1 && terrain(s.map, h) === "flach") {
+      if (m.kind === "minenfeld" && m.source === "lagebrief" && dist(m.pos, h) <= 1 && terrain(s.map, h) === "flach") {
         risk += 0.5; // vermutete Minen meiden
+        continue;
+      }
+      if (m.source === "mine") {
+        if (dist(m.pos, h) === 0) risk += 2; // geortete Mine: genau dieses Feld
         continue;
       }
       if (m.source !== "lagebrief" || m.kind === "batterie") continue;
@@ -127,7 +132,7 @@ function riskMap(s: GameState, o: Orders, R: Rules): Map<string, number> {
 function costToGo(s: GameState, risk: Map<string, number>, weight: number): Map<string, number> {
   const best = new Map<string, number>();
   const open: { h: Hex; c: number }[] = [];
-  for (const h of goalsOf(s)) {
+  for (const h of klugGoals(s)) {
     if (isWater(s.map, h)) {
       best.set(key(h), 0);
       open.push({ h, c: 0 });
@@ -157,9 +162,20 @@ export const kluger: Strategy = (s, R) => {
   // Immer still: „Begrenzt“ wurde geprüft und ist schlechter, weil die Peilstation die Kette dann bis „Verfolgen“ treibt.
   const base: Orders = fireOrders(s, { ...defaultOrders(), speed: bestSpeed(s, "marsch", R), emission: "still", darken: s.night, irSuppression: true });
   if (base.fightFire) base.irSuppression = false;
+  // Offene See: eigene Bewertung nach Deckung, Überflugplan und Sichtungen (Geleit wartet weiter auf den Versorger)
+  // Offene See: „begrenzt“ (nur die Funkpeilung hört ab 5, die Warnzeit bleibt „normal“), IR-Unterdrückung nutzlos.
+  // Treffpunkt und Abschütteln: eigene Bewertung nach Deckung, Überflugplan und Sichtungen (strategies-offen.ts).
+  if (s.cover) {
+    base.emission = "begrenzt";
+    base.irSuppression = false;
+    if (s.objective?.mission === "treffpunkt" || s.objective?.mission === "abschuetteln") {
+      const k = klugOffen(s, base, R);
+      if (k) return k;
+    }
+  }
   const ov = missionOverride(s, base, R);
   if (ov) return ov;
-  const ed = goalDist(s);
+  const ed = klugDist(s);
   const goalSet = new Set(goalsOf(s).map(key));
   const th = threshold(s, R);
   const ctg = costToGo(s, riskMap(s, { ...base, speed: "marsch" }, R), 3);
@@ -167,30 +183,33 @@ export const kluger: Strategy = (s, R) => {
   const hadHeading = s.ship.track.length > 1;
   const shortest = ed.get(key(s.ship.pos)) ?? 99;
   let best: { o: Orders; score: number } | null = null;
+  let late: { o: Orders; score: number } | null = null; // falls die Zeit für keinen Weg mehr reicht
   for (const speed of allowedSpeeds(s.ship, R, envOf(s))) {
     const options = [[], ...movePaths(s, speed, R).values()] as Hex[][];
     for (const path of options) {
+      if (!klugPathOk(s, path)) continue;
       const end = path.length ? (path[path.length - 1] as Hex) : s.ship.pos;
       const left = ed.get(key(end)) ?? 99;
-      if (!goalSet.has(key(end)) && left > 2 * (turnsLeft - 1) + 1 && left < 99) continue; // sonst reicht die Zeit nicht
+      const tooLate = !goalSet.has(key(end)) && left > 2 * (turnsLeft - 1) + 1 && left < 99; // sonst reicht die Zeit nicht
       const o: Orders = { ...base, speed, path };
       if (hasEquip(s.ship, "entmag") && path.some((h) => terrain(s.map, h) === "flach")) o.degauss = true;
       if (o.degauss && o.irSuppression && o.fightFire) o.irSuppression = false;
       const done = goalSet.has(key(end)) && s.objective?.mission !== "geleit" && s.objective?.mission !== "lauschposten" && s.objective?.mission !== "treffpunkt";
       let risk = done ? 0 : forecast(s, o, th, R).reduce((sum, f) => sum + f.prob, 0);
-      if (s.cover) {
-        if (s.cover.fronts.some((f) => dist(f.center, end) <= f.radius)) risk -= 0.3;
-        if (s.cover.freighters.some((f) => dist(f.pos, end) <= 1)) risk -= 0.2;
-      }
+      // Offene See: erwartete Ortungen nach Deckung (nach dem Ziehen), Satellitenplan und Sichtungen
+      if (s.cover && !done) risk += openRisk(s, o, R) * 0.4;
       const slack = 2 * (turnsLeft - 1) - left;
       let score = risk * 4 + (ctg.get(key(end)) ?? 99) * 0.6 + (slack < 2 ? (2 - slack) * 2 : 0);
       if (alarm && shortest + 3 <= 2 * (turnsLeft - 1)) {
         const turn = courseChange(s.ship.heading, s.ship.pos, end, hadHeading);
         if (path.length >= R.haken.minHex && turn >= R.haken.minTurnDeg) score -= 4;
       }
-      if (!best || score < best.score) best = { o, score };
+      if (tooLate) {
+        if (!late || left < (ed.get(key(late.o.path[late.o.path.length - 1] ?? s.ship.pos)) ?? 99)) late = { o, score };
+      } else if (!best || score < best.score) best = { o, score };
     }
   }
+  best ??= late;
   if (best) {
     // Schnellboot in Geschützreichweite gesichtet: ausschalten (kostet 2 KP, verrät den Ort).
     const target = gunTargets(s, R).find((m) => m.kind === "schnellboot");
@@ -208,3 +227,6 @@ export const LOADOUTS: Record<string, EquipKey[]> = {
   Vorsichtiger: ["ram", "entkopplung", "abgas", "tkPlus"], // 3+3+3+1 = 10
   Kluger: ["ram", "entkopplung", "entmag", "tkPlus", "schlepptk"], // 3+3+2+1+1 = 10
 };
+
+/** Kluger in der Minenlücke: Minenmeidesonar statt Täuschkörper (3+3+2+2 = 10). */
+export const MINE_LOADOUT: EquipKey[] = ["ram", "entkopplung", "entmag", "minensonar"];
