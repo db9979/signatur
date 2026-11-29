@@ -26,5 +26,5 @@ export default defineConfig({
   build: { outDir: "dist", emptyOutDir: true },
   // Entwicklung: Schnittstelle an den lokalen Server (npm run server:dev) weiterreichen
   server: { port: 5190, fs: { allow: ["../.."] }, proxy: { "/api": "http://localhost:8081" } },
-  preview: { port: 5191 },
+  preview: { port: 5191, proxy: {} }, // Vorschau ohne Server: Spiel läuft abgemeldet
 });
