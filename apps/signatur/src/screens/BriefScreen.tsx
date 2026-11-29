@@ -3,6 +3,8 @@ import type { GameState } from "../core.ts";
 import { RULES, missionName } from "../core.ts";
 import { SatelliteTimeline } from "../components/fahrt/Auftrag.tsx";
 import { HexMap } from "../components/HexMap.tsx";
+import { MarkLegend, visibleMarks } from "../components/karte/Marken.tsx";
+import { useUnitCard } from "../components/Einheitenkarte.tsx";
 import { Button, Card } from "../components/ui.tsx";
 
 const RELIABILITY: Record<GameState["difficulty"], string> = {
@@ -13,10 +15,15 @@ const RELIABILITY: Record<GameState["difficulty"], string> = {
 
 export function BriefScreen(props: { state: GameState; onGo: () => void; onBack: () => void }) {
   const s = props.state;
+  const [unitCard, openUnit] = useUnitCard();
   return (
     <div className="mx-auto grid grid-cols-1 max-w-4xl gap-3 p-3 lg:grid-cols-[minmax(0,480px)_1fr]">
-      <div className="overflow-hidden rounded-xl border border-rule">
-        <HexMap state={s} label="Lagekarte mit vermuteten Bedrohungen" />
+      <div className="grid min-w-0 content-start gap-2">
+        <div className="overflow-hidden rounded-xl border border-rule">
+          <HexMap state={s} label="Lagekarte mit vermuteten Bedrohungen" />
+        </div>
+        <MarkLegend marks={visibleMarks(s)} onInfo={openUnit} />
+        {unitCard}
       </div>
       <div className="grid min-w-0 content-start gap-3">
         <Card title="Lagebrief">
@@ -32,7 +39,7 @@ export function BriefScreen(props: { state: GameState; onGo: () => void; onBack:
             {RELIABILITY[s.difficulty]}
           </p>
           <p className="mt-2 text-sm text-ink2">
-            Rote Kreise sind Verdachtsmarken, keine sicheren Orte. Grün: dein Ziel. {s.cover ? "Auf offener See geben Regenschauer, Frachter und schlecht tragende Schallbereiche Deckung." : "Land zwischen dir und einem Sensor schirmt ab."}
+            Marken mit „?“ sind Verdachtsmarken, keine sicheren Orte – antippen in der Legende zeigt, was die Einheit kann. Grün: dein Ziel. {s.cover ? "Auf offener See geben Regenschauer, Frachter und schlecht tragende Schallbereiche Deckung." : "Land zwischen dir und einem Sensor schirmt ab."}
           </p>
         </Card>
         {s.threats.some((t) => t.variant === "satellit") && (
