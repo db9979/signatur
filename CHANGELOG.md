@@ -3,9 +3,14 @@
 Ablauf vor jedem Release: Version in `package.json` erhöhen, Eintrag hier, dann `npm run anleitung` (Anleitung als PDF
 neu erzeugen und mit einchecken – `npm test` prüft, dass sie zur Version passt).
 
-## Unveröffentlicht
-- Ausführliche Anleitung als PDF (im Menü und auf der Startseite verlinkt, offline verfügbar), automatisch aus Regeln und
-  Bildschirmfotos des Spiels erzeugt (`npm run anleitung`)
+## 0.6.0 (29.11.2026)
+- Fairness: Minen vorhersehbar (nie verschwiegen, „Minen?“ nach Treffer, Schaden 3), tödlicher Treffer wird gezeigt mit „Versenkt durch …“, leise Fahrt lohnt sich, Leicht mit echten Gefahrenmomenten
+- Ehrliche Lage: „keine Hinweise – nicht sicher“, bloßes Tasten grau, Kettensprünge erklärt; U-Boot-Batterie warnt, Schnorcheln direkt neben der Tiefe
+- Lehren aus der Fahrt, Laufbahn mit sieben Dienstgraden und Freischaltungen, „Nächste Fahrt“, Einsatzbefehl, Ereignisse und Nebenziele, Schnellfahrt mit eigener Bestenliste
+- Bedienung nach Spieltest und UX-Prüfung: Menü hinter ☰, Zurück-Taste, Rückfragen vor Verlust, Karte frei, Rückmeldung nach der Animation, Blatt mit Reitern, Befehle in Ausführungsreihenfolge, Tastatur-Zielwahl, einheitliche Auswahlstile, mehr Kontrast
+- Klangkulisse, Barrierefreiheit (Farbsehschwäche-Modus, Schriftgröße, Kontrast, Bewegung reduzieren)
+- Spielstand-Abgleich über das Konto, anonyme Spieldaten (abschaltbar) mit Statistik im Admin-Bereich
+- Anleitung als PDF (Menü und Startseite); Stand vor 0.6.0, die aktualisierte Fassung folgt mit 0.6.1
 
 ## 0.5.1 (29.11.2026)
 - Fahrt ohne Seiten-Scrollen auf Handy, Tablet und PC; Karte am Handy etwa zwei Drittel des Bildschirms
