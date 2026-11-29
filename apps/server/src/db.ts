@@ -190,6 +190,12 @@ const MIGRATIONS: string[] = [
   );
   CREATE INDEX play_stats_day ON play_stats(day);
   `,
+  // 4 · 0.6.0: eingereichte Fahrten mit Spielart (normal/schnell, eigene Bestenliste „Schnell“) und Ereignissen
+  // (zum Nachspielen nötig).
+  `
+  ALTER TABLE runs ADD COLUMN mode TEXT NOT NULL DEFAULT 'normal';
+  ALTER TABLE runs ADD COLUMN ereignisse INTEGER NOT NULL DEFAULT 0;
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

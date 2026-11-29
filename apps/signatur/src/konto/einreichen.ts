@@ -12,6 +12,8 @@ export interface Submission {
   mission: NonNullable<GameState["mission"]>;
   theater: NonNullable<GameState["theater"]>;
   daily: string | null;
+  mode?: "normal" | "schnell"; // 0.6.0
+  ereignisse?: boolean; // 0.6.0: mit Ereignissen gespielt
   equipment: EquipKey[];
   orders: Orders[];
   rulesVersion: number;
@@ -26,6 +28,8 @@ export function submissionOf(s: GameState): Submission {
     mission: s.mission ?? "durchbruch",
     theater: s.theater ?? "sund",
     daily: s.daily ?? null,
+    mode: s.mode === "schnell" ? "schnell" : "normal",
+    ereignisse: !!s.ereignisse,
     equipment: s.ship.equipment,
     orders: s.log.map((t) => t.orders),
     rulesVersion: s.version,
@@ -35,14 +39,26 @@ export function submissionOf(s: GameState): Submission {
 
 /** Kann diese Fahrt eingereicht werden? (beendet, keine Feldzug-Etappe, keine Einführung, normale Regeln) */
 export function submittable(s: GameState, campaignLeg: boolean): boolean {
-  if (s.status === "laufend" || campaignLeg || !s.log.length || s.version !== RULES.version) return false;
+  if (s.status === "laufend" || campaignLeg || s.intro || !s.log.length || s.version !== RULES.version) return false;
   if (typeof location !== "undefined" && new URLSearchParams(location.search).has("karte")) return false;
   return true;
 }
 
 /** Eingereichte Fahrt lokal nachspielen (für die Wiederholung). */
 export function replayRun(r: Omit<Submission, "rulesVersion" | "appVersion">): GameState {
-  let g = newGame({ seed: r.seed, difficulty: r.difficulty, shipClass: r.shipClass, mission: r.mission, theater: r.theater, ...(r.daily ? { daily: r.daily } : {}) }, RULES);
+  let g = newGame(
+    {
+      seed: r.seed,
+      difficulty: r.difficulty,
+      shipClass: r.shipClass,
+      mission: r.mission,
+      theater: r.theater,
+      ...(r.daily ? { daily: r.daily } : {}),
+      ...(r.mode === "schnell" ? { mode: "schnell" as const } : {}),
+      ...(r.ereignisse ? { ereignisse: true } : {}),
+    },
+    RULES,
+  );
   g = applyEquipment(g, r.equipment, RULES);
   for (const o of r.orders) {
     if (g.status !== "laufend") break;

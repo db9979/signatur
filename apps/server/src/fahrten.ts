@@ -30,6 +30,8 @@ interface RunRow {
   rank: string;
   first_daily: number;
   hidden: number;
+  mode?: string;
+  ereignisse?: number;
 }
 
 export function friendIds(ctx: Ctx, userId: number): number[] {
@@ -55,6 +57,7 @@ function entry(r: RunRow, place: number, me: number) {
     mission: r.mission,
     theater: r.theater,
     daily: r.daily,
+    mode: r.mode ?? "normal",
     at: r.created_at,
   };
 }
@@ -92,10 +95,10 @@ export function fahrtenRoutes(r: Router, ctx: Ctx): void {
         const ins = ctx.db
           .prepare(
             `INSERT INTO runs(user_id, created_at, rules_version, app_version, seed, daily, week, ship, difficulty, mission, theater, equipment, orders, digest,
-              status, success, score, turns, hits, max_chain, rank, first_daily) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+              status, success, score, turns, hits, max_chain, rank, first_daily, mode, ereignisse) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
           )
           .run(u.id, now, sub.rulesVersion, sub.appVersion, sub.seed, sub.daily, isoWeek(date), sub.shipClass, sub.difficulty, sub.mission, sub.theater,
-            JSON.stringify(sub.equipment), JSON.stringify(sub.orders), dig, res.status, res.success ? 1 : 0, res.score, res.turns, res.hits, res.maxChain, res.rank, first ? 1 : 0);
+            JSON.stringify(sub.equipment), JSON.stringify(sub.orders), dig, res.status, res.success ? 1 : 0, res.score, res.turns, res.hits, res.maxChain, res.rank, first ? 1 : 0, sub.mode, sub.ereignisse ? 1 : 0);
         const runId = Number(ins.lastInsertRowid);
         const fresh: string[] = [];
         for (const a of awardsFor(res)) {
@@ -134,6 +137,7 @@ export function fahrtenRoutes(r: Router, ctx: Ctx): void {
       seed: row.seed,
       equipment: JSON.parse(row.equipment) as string[],
       orders: JSON.parse(row.orders) as unknown[],
+      ereignisse: !!row.ereignisse,
     };
   });
 
@@ -177,6 +181,7 @@ export function fahrtenRoutes(r: Router, ctx: Ctx): void {
       add("schiff", "ship", Object.keys(RULES.classes));
       add("stufe", "difficulty", ["leicht", "normal", "schwer"]);
       add("schauplatz", "theater", Object.keys(RULES.theaters));
+      add("spielart", "mode", ["normal", "schnell"]);
       const rows = ctx.db
         .prepare(
           `SELECT * FROM (SELECT r.*, u.name, ROW_NUMBER() OVER (PARTITION BY r.user_id ORDER BY ${ORDER}) AS nr

@@ -159,6 +159,7 @@ export function BestenlisteScreen(props: {
           <Select label="Schiff" value={f.schiff} options={OPT(RULES.classes)} onChange={(schiff) => setF({ ...f, schiff })} testId="filter-schiff" />
           <Select label="Stufe" value={f.stufe} options={[["", "alle"], ["leicht", "leicht"], ["normal", "normal"], ["schwer", "schwer"]]} onChange={(stufe) => setF({ ...f, stufe })} testId="filter-stufe" />
           <Select label="Schauplatz" value={f.schauplatz} options={OPT(RULES.theaters)} onChange={(schauplatz) => setF({ ...f, schauplatz })} testId="filter-schauplatz" />
+          <Select label="Spielart" value={f.spielart ?? ""} options={[["", "alle"], ["normal", "normale Fahrt"], ["schnell", "Schnell"]]} onChange={(spielart) => setF({ ...f, spielart })} testId="filter-spielart" />
         </div>
       )}
     </Card>

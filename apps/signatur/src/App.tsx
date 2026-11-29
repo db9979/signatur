@@ -204,7 +204,11 @@ export function App() {
     setGame(s);
     if (intro !== null && INTRO_STEPS[intro]?.waitTurn) setIntro(intro + 1);
     if (s.status !== "laufend") {
-      if (intro !== null) endIntro();
+      if (intro !== null) {
+        recordResult(s); // Einführung zählt als erste Fahrt der Laufbahn (keine Auszeichnungen)
+        setResultsVer((v) => v + 1);
+        endIntro();
+      }
       else {
         recordResult(s);
         erfasseFahrt(s, isCampaignLeg(campaign, s));
@@ -325,7 +329,7 @@ export function App() {
         />
       )}
       {screen === "play" && intro !== null && (
-        <IntroCoach step={intro} desktop={desktop} hasWarnings={hasWarnings} onNext={() => (intro + 1 < INTRO_STEPS.length ? setIntro(intro + 1) : endIntro())} onSkip={endIntro} />
+        <IntroCoach step={intro} orders={orders} desktop={desktop} hasWarnings={hasWarnings} onNext={() => (intro + 1 < INTRO_STEPS.length ? setIntro(intro + 1) : endIntro())} onSkip={endIntro} />
       )}
       {screen === "debrief" && game && (
         <DebriefScreen

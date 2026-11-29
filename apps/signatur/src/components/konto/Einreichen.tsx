@@ -56,7 +56,7 @@ export function SubmitCard(props: { game: GameState; loggedIn: boolean; onLogin:
         kind="ghost"
         onClick={() => {
           const g = props.game;
-          zeigeInBestenliste(ansichtFuerFahrt({ daily, counts: res.counts, mission: g.mission ?? "durchbruch", schiff: g.ship.cls, stufe: g.difficulty, schauplatz: g.theater ?? "sund" }), res.runId);
+          zeigeInBestenliste(ansichtFuerFahrt({ daily, counts: res.counts, mission: g.mission ?? "durchbruch", schiff: g.ship.cls, stufe: g.difficulty, schauplatz: g.theater ?? "sund", spielart: g.mode === "schnell" ? "schnell" : "normal" }), res.runId);
           props.onBoard();
         }}
         testId="zur-bestenliste"

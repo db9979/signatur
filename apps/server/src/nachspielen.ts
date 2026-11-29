@@ -13,6 +13,8 @@ export interface Submission {
   mission: NonNullable<GameState["mission"]>;
   theater: NonNullable<GameState["theater"]>;
   daily: string | null;
+  mode: "normal" | "schnell"; // 0.6.0: Schnellfahrt
+  ereignisse: boolean; // 0.6.0: mit Ereignissen gespielt
   equipment: EquipKey[];
   orders: Orders[];
   rulesVersion: number;
@@ -90,6 +92,8 @@ export function parseSubmission(body: unknown): Submission {
     mission: mission as Submission["mission"],
     theater: theater as Submission["theater"],
     daily,
+    mode: b.mode === "schnell" ? "schnell" : "normal",
+    ereignisse: b.ereignisse === true && !daily,
     equipment: b.equipment as EquipKey[],
     orders: b.orders.map(cleanOrders),
     rulesVersion: RULES.version,
@@ -108,10 +112,22 @@ export function checkDaily(s: Submission, now: Date): void {
 }
 
 /** Fahrt mit dem Kern nachspielen. Wirft 422, wenn ein Befehl ungültig ist oder die Fahrt nicht beendet ist. */
-export function replay(s: Pick<Submission, "seed" | "shipClass" | "difficulty" | "mission" | "theater" | "daily" | "equipment" | "orders">): GameState {
+export function replay(s: Pick<Submission, "seed" | "shipClass" | "difficulty" | "mission" | "theater" | "daily" | "equipment" | "orders"> & Partial<Pick<Submission, "mode" | "ereignisse">>): GameState {
   let g: GameState;
   try {
-    g = newGame({ seed: s.seed, difficulty: s.difficulty, shipClass: s.shipClass, mission: s.mission, theater: s.theater, ...(s.daily ? { daily: s.daily } : {}) }, RULES);
+    g = newGame(
+      {
+        seed: s.seed,
+        difficulty: s.difficulty,
+        shipClass: s.shipClass,
+        mission: s.mission,
+        theater: s.theater,
+        ...(s.daily ? { daily: s.daily } : {}),
+        ...(s.mode === "schnell" ? { mode: "schnell" as const } : {}),
+        ...(s.ereignisse ? { ereignisse: true } : {}),
+      },
+      RULES,
+    );
     g = applyEquipment(g, s.equipment, RULES);
   } catch (e) {
     throw bad(`Fahrt lässt sich nicht anlegen: ${(e as Error).message}`);
@@ -129,7 +145,9 @@ export function replay(s: Pick<Submission, "seed" | "shipClass" | "difficulty" |
 }
 
 export function digest(s: Submission): string {
-  return sha256(JSON.stringify([s.rulesVersion, s.seed, s.shipClass, s.difficulty, s.mission, s.theater, s.daily, s.equipment, s.orders]));
+  const base = [s.rulesVersion, s.seed, s.shipClass, s.difficulty, s.mission, s.theater, s.daily, s.equipment, s.orders];
+  // Spielart und Ereignisse nur, wenn gesetzt (ältere Einreichungen behalten ihren Fingerabdruck)
+  return sha256(JSON.stringify(s.mode === "schnell" || s.ereignisse ? [...base, s.mode, s.ereignisse] : base));
 }
 
 export function summarize(g: GameState) {

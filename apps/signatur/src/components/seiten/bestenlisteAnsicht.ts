@@ -10,6 +10,7 @@ export interface BestenlisteFilter {
   schiff: string;
   stufe: string;
   schauplatz: string;
+  spielart?: string; // „schnell“ = eigene Liste der Schnellfahrt, „normal“ = ohne Schnellfahrten, leer = alle
 }
 export interface BestenlisteAnsicht {
   tab: BestenlisteArt;
@@ -23,7 +24,7 @@ export interface BestenlisteStart {
   filter?: Partial<BestenlisteFilter>;
 }
 
-export const KEIN_FILTER: BestenlisteFilter = { mission: "", schiff: "", stufe: "", schauplatz: "" };
+export const KEIN_FILTER: BestenlisteFilter = { mission: "", schiff: "", stufe: "", schauplatz: "", spielart: "" };
 const STANDARD: BestenlisteAnsicht = { tab: "heute", kreis: "alle", filter: KEIN_FILTER };
 
 let lastView: BestenlisteAnsicht | null = null;
@@ -56,7 +57,7 @@ export function zeigeInBestenliste(start: BestenlisteStart, runId: number | null
 }
 
 /** Passende Liste für eine eingereichte Fahrt: Tagesfahrt (wenn sie zählt) → „Heute“, sonst „Ewig“ mit ihren Filtern. */
-export function ansichtFuerFahrt(f: { daily: boolean; counts: boolean; mission: string; schiff: string; stufe: string; schauplatz: string }): BestenlisteStart {
+export function ansichtFuerFahrt(f: { daily: boolean; counts: boolean; mission: string; schiff: string; stufe: string; schauplatz: string; spielart?: string }): BestenlisteStart {
   if (f.daily && f.counts) return { tab: "heute", kreis: "alle" };
-  return { tab: "ewig", kreis: "alle", filter: { mission: f.mission, schiff: f.schiff, stufe: f.stufe, schauplatz: f.schauplatz } };
+  return { tab: "ewig", kreis: "alle", filter: { mission: f.mission, schiff: f.schiff, stufe: f.stufe, schauplatz: f.schauplatz, spielart: f.spielart ?? "normal" } };
 }

@@ -39,6 +39,8 @@ interface RunApi {
   mission: Submission["mission"];
   theater: Submission["theater"];
   daily: string | null;
+  mode?: "normal" | "schnell";
+  ereignisse?: boolean;
   equipment: Submission["equipment"];
   orders: Submission["orders"];
 }
