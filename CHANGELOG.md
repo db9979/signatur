@@ -3,6 +3,11 @@
 Ablauf vor jedem Release: Version in `package.json` erhöhen, Eintrag hier, dann `npm run anleitung` (Anleitung als PDF
 neu erzeugen und mit einchecken – `npm test` prüft, dass sie zur Version passt).
 
+## 0.7.1 (29.11.2026)
+- Eigene Waffen: Luftabwehr gegen Aufklärer, Seezielflugkörper, U-Jagd vom eigenen Schiff, Minen legen (U-Boot) mit Nebenziel „Engpass sperren“
+- Jeder Einsatz kann ein Kettenglied brechen, verrät aber den eigenen Ort; Folgen in Nachbesprechung und Lehren
+- Mehrspieler: Waffenbefehle des Gejagten werden angenommen
+
 ## 0.7.0 (29.11.2026)
 - Mehrspieler „Jäger gegen Gejagten“ als Briefwechsel: Partie anlegen (Kapitänsname oder Einladungslink/-code), Aufstellung des Jägers mit Punkten, Lagebrief aus der echten Aufstellung, gleichzeitige Züge mit Fristen (1/12/24/72 h)
 - Jäger mit 3 Befehlspunkten (Sensoren, Bewegung, Aufklärer, Feuer frei, Scheinmeldung); bei Fristablauf übernimmt die KI bzw. das Schiff hält
