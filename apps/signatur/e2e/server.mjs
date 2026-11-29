@@ -17,7 +17,7 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium } from "playwright";
-import { fail, shot, watch } from "./hilfen.mjs";
+import { einfuehrungenStumm, fail, shot, watch } from "./hilfen.mjs";
 import { abgleichDurchlauf } from "./abgleich.mjs";
 import { partieDurchlauf } from "./partie.mjs";
 import { gemeinsamDurchlauf, ujagdDurchlauf } from "./partie-080.mjs";
@@ -109,6 +109,7 @@ async function register(page, email, name, code) {
 }
 
 const browser = await chromium.launch();
+einfuehrungenStumm(browser); // kurze Einführungen prüft e2e/kurz.mjs
 const ctxOpts = (vp) => ({ viewport: vp, deviceScaleFactor: 2, isMobile: vp.width < 600, hasTouch: vp.width < 600 });
 const MOBILE = { width: 375, height: 812 };
 const DESKTOP = { width: 1440, height: 900 };

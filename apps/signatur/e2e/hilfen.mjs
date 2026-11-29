@@ -90,9 +90,28 @@ export async function noPageScroll(page, where) {
   if (sh > h + 1) fail(`${where}: Seite scrollt senkrecht (${sh} > ${h})`);
 }
 
+/** Kurze Einführungen (0.8.1) und „Was ist neu“ als gesehen markieren, damit die Durchläufe nicht daran hängen bleiben
+ *  (eigens geprüft in e2e/kurz.mjs). Als Init-Skript: ohne Bezüge nach außen. */
+export function stillEinfuehrungen() {
+  if (localStorage.getItem("signatur.einfuehrungen.v1")) return;
+  const gesehen = Object.fromEntries(["uboot", "waffen", "ereignisse", "feldzug", "schnell", "jaeger", "gejagter", "ujagd", "gemeinsam"].map((k) => [k, 1]));
+  localStorage.setItem("signatur.einfuehrungen.v1", JSON.stringify({ gesehen, neu: "99.0.0" }));
+}
+
+/** Alle neuen Browser-Kontexte ohne kurze Einführungen (Durchlauf gegen den Server). */
+export function einfuehrungenStumm(browser) {
+  const orig = browser.newContext.bind(browser);
+  browser.newContext = async (o) => {
+    const c = await orig(o);
+    await c.addInitScript(stillEinfuehrungen);
+    return c;
+  };
+}
+
 /** Neues Gerät für die Durchspieltests: erfahrene Spielerin (Laufbahn „Alles freischalten“), freie Fahrt aufgeklappt.
  *  Gesperrte Inhalte prüft e2e/layout.mjs eigens (ohne diese Vorbereitung). */
-export async function vorbereiten(ctx) {
+export async function vorbereiten(ctx, { einfuehrungen = false } = {}) {
+  if (!einfuehrungen) await ctx.addInitScript(stillEinfuehrungen);
   await ctx.addInitScript(() => {
     if (!localStorage.getItem("signatur.laufbahn.v1")) localStorage.setItem("signatur.laufbahn.v1", JSON.stringify({ allesFreischalten: true }));
     if (!localStorage.getItem("signatur.start.v1")) localStorage.setItem("signatur.start.v1", JSON.stringify({ offen: true }));

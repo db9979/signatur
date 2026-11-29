@@ -20,6 +20,8 @@ import { PartieNachbesprechung } from "../components/partie/Nachbesprechung.tsx"
 import { GemeinsamNachbesprechungSeite } from "../components/partie/NachbesprechungGemeinsam.tsx";
 import { GemeinsamZug } from "../components/partie/Gemeinsam.tsx";
 import { shareOrCopy } from "../components/start/Bereiche.tsx";
+import { useErsterKontakt } from "../components/KurzEinfuehrung.tsx";
+import { partieAusloeser } from "../einfuehrungen.ts";
 
 export type PartienZiel = { art: "liste" } | { art: "neu" } | { art: "einladung"; code: string } | { art: "partie"; id: number };
 
@@ -106,6 +108,10 @@ export function PartienScreen(p: { loggedIn: boolean; teaching: boolean; initial
       document.removeEventListener("visibilitychange", vis);
     };
   }, [id, waiting, load]);
+
+  // Erster Kontakt mit einer Partie-Art bzw. Rolle: kurze Einführung
+  const kurz = ziel.art === "partie" && a && a.status === "laufend" ? partieAusloeser(a.art, a.rolle) : null;
+  useErsterKontakt(kurz ? [kurz] : []);
 
   const toList = () => setZiel({ art: "liste" });
   const open = (pid: number) => setZiel({ art: "partie", id: pid });
