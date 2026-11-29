@@ -2,11 +2,12 @@
 // Während der Fahrt nur Spielerwissen; die wahre Lage erst in der Nachbesprechung (truth/replay).
 // Neue Überlagerungen (Wetterzellen, Schifffahrtsweg, Satellitenstreifen) als weitere Ebene zwischen Umwelt und Marken.
 import { useEffect, useId, useMemo, useRef, useState, type MouseEvent } from "react";
-import type { Env, GameState, Hex, Speed, TurnView } from "../core.ts";
+import type { Env, GameState, Hex, Speed, TurnView, UnitKey } from "../core.ts";
 import { allHexes, bearing, envOf, exitDistances, key, terrain } from "../core.ts";
 import type { Cue } from "../audio/klang.ts";
 import type { AttackAnim } from "../lage/angriff.ts";
 import { useReducedMotion } from "../util/bewegung.ts";
+import { knownActivity } from "../lage/aktivitaet.ts";
 import { AttackLayer } from "./karte/Angriff.tsx";
 import { TerrainLayer } from "./karte/Gelaende.tsx";
 import type { Rect } from "./karte/kamera.ts";
@@ -15,7 +16,8 @@ import { MarksLayer, visibleMarks } from "./karte/Marken.tsx";
 import { ShipMarker, useGlide, type Pt } from "./karte/Schiff.tsx";
 import { EnvLayer } from "./karte/Umwelt.tsx";
 import { TargetsLayer } from "./karte/Ziele.tsx";
-import { CoverLayer, EscortMarker, SonarPings } from "./karte/Deckung.tsx";
+import { CoverLayer, EscortMarker, SonarPings, satellitePasses } from "./karte/Deckung.tsx";
+import { glyphName } from "./karte/Symbole.tsx";
 import { HEX_W, S, along, center, hexAt, hexPoints, mapSize } from "./mapGeom.ts";
 import { ReplayLayer, TruthLayer } from "./TruthLayer.tsx";
 
@@ -39,6 +41,8 @@ export interface HexMapProps {
   replay?: TurnView; // Nachbesprechung: Lage in diesem Zug aus Gegnersicht
   onHex?: (h: Hex) => void;
   onMark?: (id: string) => void;
+  onMarkInfo?: (k: UnitKey) => void; // Info-Knopf zur gewählten Marke (Bildkarte)
+  onUnit?: (k: UnitKey) => void; // Nachbesprechung: wahre Einheit antippen (Bildkarte)
   onBearing?: (deg: number) => void;
   selectedMark?: string | null;
   highlight?: Set<string>;
@@ -122,6 +126,8 @@ export function HexMap(p: HexMapProps) {
       }
     }
     const el = e.target as Element;
+    const un = el.closest?.("[data-unit]")?.getAttribute("data-unit");
+    if (un && p.onUnit) return p.onUnit(un as UnitKey);
     const mk = el.closest?.("[data-mark]")?.getAttribute("data-mark");
     if (mk && p.onMark) return p.onMark(mk);
     const pl = el.closest?.("[data-peil]")?.getAttribute("data-peil");
@@ -133,7 +139,9 @@ export function HexMap(p: HexMapProps) {
 
   const track = (p.replay ? [s.map.start, ...s.log.slice(0, p.replay.turn).flatMap((t) => t.orders.path)] : s.ship.track).map(center);
   const pathPts = [s.ship.pos, ...(p.path ?? [])].map(center);
-  const marks = !p.truth && !p.replay ? visibleMarks(s) : [];
+  const marks = useMemo(() => (!p.truth && !p.replay ? visibleMarks(s) : []), [p.truth, p.replay, s]);
+  const activity = useMemo(() => knownActivity(s, marks, satellitePasses(s)), [s, marks]);
+  const selMark = p.selectedMark ? marks.find((m) => m.id === p.selectedMark) : undefined;
   const fresh = s.turn - 1;
   const zoomed = zoomOn && cam.zoomed;
   const refEnd = p.refBearing !== undefined && p.refBearing !== null ? along(shipPt, p.refBearing, 40) : null;
@@ -220,14 +228,35 @@ export function HexMap(p: HexMapProps) {
             <circle cx={pathEnd.x} cy={pathEnd.y} r={2.2} fill="none" stroke="var(--sg-accent)" strokeWidth={0.9} />
           </g>
         )}
-        <MarksLayer marks={marks} selected={p.selectedMark ?? null} tracking={!!p.live?.tracking} tappable={!!p.onMark} still={still} />
-        {p.truth && !p.replay && <TruthLayer state={s} />}
-        {p.replay && <ReplayLayer state={s} view={p.replay} />}
+        <MarksLayer marks={marks} selected={p.selectedMark ?? null} tracking={!!p.live?.tracking} tappable={!!p.onMark} still={still} activity={activity} />
+        {p.truth && !p.replay && <TruthLayer state={s} still={still} tap={!!p.onUnit} />}
+        {p.replay && <ReplayLayer state={s} view={p.replay} still={still} tap={!!p.onUnit} />}
         {p.live?.pings && <SonarPings hexes={p.live.pings} runKey={attackKey} still={still} />}
         {!p.replay && <EscortMarker state={s} />}
-        <ShipMarker pos={shipPt} heading={glide.heading} speed={p.live ? p.live.speed : null} fire={s.ship.fire && !p.replay} still={still} />
+        <ShipMarker
+          pos={shipPt}
+          heading={glide.heading}
+          speed={p.live ? p.live.speed : null}
+          fire={s.ship.fire && !p.replay}
+          still={still}
+          cls={s.ship.cls}
+          depth={p.replay ? s.log[p.replay.turn - 1]?.depth : s.ship.depth}
+        />
         {showAttack && p.live && <AttackLayer attacks={p.live.attacks} ship={shipPt} escort={s.escort ? center(s.escort.pos) : null} runKey={attackKey} onCue={p.live.onCue} onDone={() => setAttackDone(attackKey)} />}
       </svg>
+      {selMark && p.onMarkInfo && (
+        <button
+          type="button"
+          onClick={() => p.onMarkInfo?.(selMark.variant ?? selMark.kind)}
+          className="absolute left-2 top-2 inline-flex min-h-11 max-w-[60%] items-center gap-1.5 rounded-lg border border-rule bg-card/90 px-3 text-sm font-semibold shadow-sm"
+          data-testid="marke-info"
+        >
+          <span aria-hidden="true" className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-ink2 font-serif text-xs italic">
+            i
+          </span>
+          <span className="truncate">{glyphName(selMark.kind, selMark.variant)}</span>
+        </button>
+      )}
       {zoomed && (
         <button
           type="button"
