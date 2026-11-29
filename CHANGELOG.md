@@ -3,6 +3,11 @@
 Ablauf vor jedem Release: Version in `package.json` erhöhen, Eintrag hier, dann `npm run anleitung` (Anleitung als PDF
 neu erzeugen und mit einchecken – `npm test` prüft, dass sie zur Version passt).
 
+## 0.8.0 (29.11.2026)
+- Mehrspieler „U-Boot gegen U-Jäger“: U-Boot gegen Fregatte, Hubschrauber, Aufklärer mit Bojenfeld, Horchkette; aktives Sonar verrät die Fregatte
+- Mehrspieler „Gemeinsam gegen die KI“: Geleit und Durchbruch zu zweit, Datenlink (gemeinsames Lagebild, lauter), Flugabwehr-Schirm, Funk mit Vorlagen und Freitext, Melden; gemeinsame Wertung
+- Bestenlisten je Partie-Art; Admin: gemeldete Nachrichten
+
 ## 0.7.2 (29.11.2026)
 - Werft im Feldzug lädt Seezielflugkörper, Leichttorpedos und Minen nach (Kosten in Werftpunkten, Vorschau nennt lohnende Waffen)
 - Offene See: Hört eine Funkpeilung das Feuerleitradar, bricht ein Abschuss die Meldung nicht und Ersatz kommt schneller – Durchrasen mit Luftabwehr lohnt nicht mehr
