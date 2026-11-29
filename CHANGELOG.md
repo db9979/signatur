@@ -1,5 +1,8 @@
 # Änderungen
 
+## 0.4.4 (29.11.2026)
+- Details-Blatt lässt sich oben mit „Ausblenden ✕“ und unten mit „Ausblenden ▾“ wieder schließen
+
 ## 0.4.3 (29.11.2026)
 - Neue Spielmarken: Silhouetten aller Einheiten von oben auf Papiermarken (Gegner rot, Neutrale grau, Eigene grün)
 - Vermutete Marken verwischt mit „?“, sichere klar; lebendig, wenn du ihre Aktivität kennst (Radar tastet, Sonar, Feuer, Fahrt, Flug, Überflug)

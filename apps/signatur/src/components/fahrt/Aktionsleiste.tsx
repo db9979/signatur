@@ -55,8 +55,19 @@ export function ActionBar(p: {
   return (
     <div ref={ref} className="fixed inset-x-0 bottom-0 z-40 border-t border-rule bg-paper/97 shadow-[0_-6px_18px_rgba(0,0,0,0.12)] backdrop-blur" style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }} data-testid="aktionsleiste">
       {p.open && (
-        <div className="max-h-[52svh] overflow-y-auto overscroll-contain border-b border-rule px-3 pb-4 pt-2" data-testid="blatt">
-          {p.sheet}
+        <div className="border-b border-rule">
+          <button
+            type="button"
+            onClick={() => p.onToggle(false)}
+            className="relative flex min-h-11 w-full items-center justify-between px-3 text-sm font-semibold text-see"
+            data-testid="blatt-schliessen"
+          >
+            <span className="mx-auto h-1.5 w-10 rounded-full bg-rule2" aria-hidden="true" />
+            <span className="absolute right-3">Ausblenden ✕</span>
+          </button>
+          <div className="max-h-[48svh] overflow-y-auto overscroll-contain px-3 pb-4" data-testid="blatt">
+            {p.sheet}
+          </div>
         </div>
       )}
       <button
@@ -73,7 +84,7 @@ export function ActionBar(p: {
         <span className="flex items-center gap-1 text-[11px] text-ink2">
           Risiko <RiskPill level={p.worst} />
         </span>
-        <span className="ml-auto text-sm font-semibold text-see">{p.open ? "Details ▾" : "Details ▴"}</span>
+        <span className="ml-auto text-sm font-semibold text-see">{p.open ? "Ausblenden ▾" : "Details ▴"}</span>
       </button>
       <div className="grid grid-cols-2 gap-2 px-2">
         <SpeedEmission state={p.state} orders={p.orders} planned={p.planned} set={p.set} compact />
