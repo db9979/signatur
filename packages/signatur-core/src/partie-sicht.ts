@@ -15,6 +15,13 @@ import { threatName, unitKey } from "./units.ts";
 import type { Difficulty, Env, GameMap, GameState, MissionKey, ShipClass, TheaterKey, TurnRecord, UnitKey } from "./types.ts";
 import { PARTIE } from "./partie-regeln.ts";
 import type { JaegerBefehle, PartieEnde, PartiePhase, PartieStand } from "./partie.ts";
+import { bojenBis, bojenRest, istBojenfeld } from "./partie-ujagd.ts";
+import type { Threat } from "./types.ts";
+
+/** Name einer Einheit der Küste (Bojenfelder heißen so, auch wenn der Kern sie als Horchkette rechnet). */
+export function einheitName(t: { id: string; type: Threat["type"]; variant?: Threat["variant"] }): string {
+  return istBojenfeld(t) ? "Bojenfeld" : threatName(t);
+}
 
 export interface JaegerEinheit {
   id: string;
@@ -29,7 +36,10 @@ export interface JaegerEinheit {
   speed: number;
   schweigt: boolean; // Sensoren im letzten Zug aus
   kurs?: Hex; // Aufklärer
-  abZug?: number; // Aufklärer: startet ab diesem Zug
+  abZug?: number; // Aufklärer bzw. U-Jagd-Hubschrauber: startet ab diesem Zug
+  aktiv?: boolean; // 0.8.0 U-Jagd-Fregatte: sendete im letzten Zug aktiv
+  bojen?: number; // 0.8.0 Seefernaufklärer (U-Jagd): verbleibende Bojenfelder
+  bisZug?: number; // 0.8.0 Bojenfeld: hört bis einschließlich dieses Zugs
 }
 
 export interface JaegerSeite {
@@ -61,6 +71,7 @@ export interface JaegerMeldung {
 }
 
 export interface JaegerSicht {
+  art: "jagd" | "ujagd";
   phase: PartiePhase;
   zug: number;
   zuege: number;
@@ -92,7 +103,7 @@ function kontakteAus(s: GameState, rec: TurnRecord, R: Rules): JaegerKontakt[] {
   for (const c of rec.contacts) {
     if (!c.hit) continue;
     const von = rec.threatPos[c.threatId] ?? s.threats.find((t) => t.id === c.threatId)?.pos ?? { c: 0, r: 0 };
-    const name = threatName(c);
+    const name = c.threatId.startsWith("bojen-") ? "Bojenfeld" : threatName(c);
     if (c.reported) out.push({ zug: rec.turn, einheit: c.threatId, name, art: "meldung", pos: c.reported, von, unsicher: true });
     else if (isPositional(c, R) && c.at) out.push({ zug: rec.turn, einheit: c.threatId, name, art: "ortung", pos: c.at, von, unsicher: false });
     else if (c.at) {
@@ -134,11 +145,18 @@ function meldungenAus(p: PartieStand, R: Rules): JaegerMeldung[] {
       }
       const t = s.threats.find((x) => x.id === a.by);
       if (!t || a.kind === "mine") continue;
+      if (a.kind === "torpedo" && p.art === "ujagd") {
+        const res = a.detail?.fehlziel ? "falscher Ort, vorbei" : a.hits ? "Treffer beobachtet" : "kein Treffer beobachtet";
+        out.push({ zug: z, stufe: "gefahr", text: `${threatName(t)} greift an: Torpedo – ${res}.` });
+        continue;
+      }
       const what = a.kind === "torpedo" ? "Torpedo" : `${a.count} Flugkörper`;
       const res = a.detail?.fehlziel ? "kein Ziel gefunden" : a.hits ? `Treffer beobachtet (${a.hits})` : "kein Treffer beobachtet";
       out.push({ zug: z, stufe: "gefahr", text: `${threatName(t)} feuert: ${what} – ${res}.` });
     }
     if (zug?.jaeger?.schein) out.push({ zug: z, stufe: "info", text: "Scheinmeldung abgesetzt." });
+    for (const id of zug?.jaeger?.aktiv ?? []) out.push({ zug: z, stufe: "info", text: `${threatName(s.threats.find((t) => t.id === id) ?? { type: "schnellboot", variant: "ujagdfregatte" })} sendet aktiv – das U-Boot hört sie.` });
+    for (const [id, h] of Object.entries(zug?.jaeger?.bojen ?? {})) out.push({ zug: z, stufe: "info", text: `Bojenfeld bei ${fmtHex(h)} abgeworfen (${id.startsWith("aufklaerer") ? "Seefernaufklärer" : id}).` });
     if (zug?.autoJaeger) out.push({ zug: z, stufe: "vorsicht", text: "Frist verstrichen – die Küste hat nach Dienstvorschrift (KI) gehandelt." });
   }
   return out;
@@ -149,13 +167,15 @@ export function jaegerSicht(p: PartieStand, R: Rules = RULES): JaegerSicht {
   const s = p.spiel;
   const v = enemyView(s, R);
   const last = p.zuege[p.zuege.length - 1]?.jaeger;
-  const einheiten: JaegerEinheit[] = s.threats.map((t) => {
+  const lastRec = s.log[s.log.length - 1];
+  const einheiten: JaegerEinheit[] = s.threats.filter((t) => !istBojenfeld(t) || t.active).map((t) => {
     const u = v.units.find((x) => x.id === t.id);
     const k = unitKey(t);
+    const boje = istBojenfeld(t);
     return {
       id: t.id,
       art: k,
-      name: threatName(t),
+      name: einheitName(t),
       seite: t.side,
       pos: t.pos,
       ...(t.hexes ? { felder: t.hexes } : {}),
@@ -166,6 +186,10 @@ export function jaegerSicht(p: PartieStand, R: Rules = RULES): JaegerSicht {
       schweigt: !!last?.schweigen.includes(t.id),
       ...(k === "aufklaerer" && p.kurse[t.id] ? { kurs: p.kurse[t.id] } : {}),
       ...(k === "aufklaerer" ? { abZug: R.aircraft.fromTurn } : {}),
+      ...(k === "ujagdheli" ? { abZug: R.units.ujagdheli.fromTurn } : {}),
+      ...(k === "ujagdfregatte" ? { aktiv: !!lastRec?.enemy?.activeSonar.includes(t.id) } : {}),
+      ...(k === "aufklaerer" && p.art === "ujagd" ? { bojen: bojenRest(s, t.id) } : {}),
+      ...(boje ? { bisZug: bojenBis(t) } : {}),
     };
   });
   const seiten: JaegerSeite[] = v.sides.map((x) => ({
@@ -182,6 +206,7 @@ export function jaegerSicht(p: PartieStand, R: Rules = RULES): JaegerSicht {
     einheiten: s.threats.filter((t) => t.side === x.id).map((t) => t.id),
   }));
   return {
+    art: p.art,
     phase: p.phase,
     zug: s.turn,
     zuege: turnsOf(s, R),
@@ -204,7 +229,11 @@ export function jaegerSicht(p: PartieStand, R: Rules = RULES): JaegerSicht {
 /** Sicht des Gejagten: Spielstand ohne wahre Lage. Die Fahrtansicht arbeitet ohnehin nur mit Spielerwissen (Marken,
  *  Peilungen, Meldungen); hier wird zusätzlich alles entfernt, was sich aus den Entwicklertools lesen ließe. */
 export function gejagtSicht(p: PartieStand, oeffentlicherSeed: string): GameState {
-  const s = p.spiel;
+  return bereinigt(p.spiel, oeffentlicherSeed);
+}
+
+/** Spielstand ohne wahre Lage (für jeden Spieler, der ein Schiff fährt: Gejagter, Partner in „Gemeinsam“). */
+export function bereinigt(s: GameState, oeffentlicherSeed: string): GameState {
   return {
     ...s,
     seed: oeffentlicherSeed,
@@ -251,5 +280,7 @@ export function jaegerBefehleText(b: JaegerBefehle | null, p: PartieStand): stri
   for (const id of b.schweigen) out.push(`${name(id)} schweigt`);
   for (const id of b.feuer) out.push(`Feuerbefehl ${sideLabel(id)}`);
   if (b.schein) out.push("Scheinmeldung");
+  for (const id of b.aktiv ?? []) out.push(`${name(id)}: aktives Sonar`);
+  for (const [id, h] of Object.entries(b.bojen ?? {})) out.push(`${name(id)}: Bojenfeld ${fmtHex(h)}`);
   return out.length ? out : ["keine Befehle"];
 }

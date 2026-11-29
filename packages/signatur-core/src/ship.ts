@@ -5,6 +5,7 @@ import type { Rules } from "./rules.ts";
 import type { Aspect, Env, Orders, ShipClass, ShipState, SigKey, Sigs, Speed } from "./types.ts";
 import { subSignatureParts } from "./sub.ts";
 import { applyWaffenSig, waffenRegel } from "./waffen-sig.ts";
+import { applyDatenlinkSig } from "./datenlink-sig.ts";
 
 export const SIG_KEYS: SigKey[] = ["radar", "ir", "akustik", "magnetik", "sicht", "abstrahlung"];
 
@@ -57,6 +58,7 @@ export function clampSig(v: number, R: Rules): number {
 export function signatureParts(ship: ShipState, o: Orders, env: Env, R: Rules): Record<SigKey, SigPart> {
   const parts = shipParts(ship, o, env, R);
   applyWaffenSig(parts, o, R); // 0.7: Abschuss verrät (REGELN 21)
+  applyDatenlinkSig(parts, o, R); // 0.8.0: Datenlink strahlt ab (REGELN 22)
   return parts;
 }
 
