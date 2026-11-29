@@ -28,8 +28,8 @@ function Row({ k }: { k: SideKnowledge }) {
                 style={on && !k.sure ? { backgroundImage: "repeating-linear-gradient(45deg, transparent 0 3px, rgba(255,255,255,.45) 3px 5px)" } : undefined}
               />
               <div className={`mt-0.5 truncate text-center text-[10px] leading-none ${cur ? "font-semibold text-ink" : "text-ink2"}`}>
-                <span className="sm:hidden">{LINK_SHORT[i]}</span>
-                <span className="hidden sm:inline">{name}</span>
+                <span className="@[26rem]:hidden">{LINK_SHORT[i]}</span>
+                <span className="hidden @[26rem]:inline">{name}</span>
               </div>
             </li>
           );
@@ -51,10 +51,10 @@ function Row({ k }: { k: SideKnowledge }) {
   );
 }
 
-export function ChainPanel({ state, known }: { state: GameState; known: SideKnowledge[] }) {
+export function ChainPanel({ state, known, testId = "kette" }: { state: GameState; known: SideKnowledge[]; testId?: string }) {
   const rows = known.filter((k) => sideRelevant(k, state));
   return (
-    <section className="grid gap-1.5 rounded-xl border border-rule bg-card px-2.5 py-2" data-testid="kette" aria-label="Kette des Gegners">
+    <section className="@container grid gap-1.5" data-testid={testId} aria-label="Kette des Gegners">
       <div className="flex items-baseline justify-between gap-2">
         <h2 className="text-xs font-semibold uppercase tracking-wide text-ink2">Kette des Gegners – was du weißt</h2>
       </div>

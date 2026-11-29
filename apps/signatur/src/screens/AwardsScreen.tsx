@@ -18,10 +18,10 @@ export function AwardsScreen(props: { results: StoredResult[]; onBack: () => voi
     })
     .sort((a, b) => a.cls.localeCompare(b.cls) || a.mission.localeCompare(b.mission) || a.diff.localeCompare(b.diff));
   return (
-    <div className="mx-auto grid max-w-5xl gap-3 p-3 lg:grid-cols-2 lg:items-start" data-testid="auszeichnungen">
+    <div className="mx-auto grid max-w-5xl gap-3 p-3 lg:grid-cols-2 lg:items-start xl:max-w-7xl xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]" data-testid="auszeichnungen">
       <div className="grid min-w-0 content-start gap-3">
         <Card title="Auszeichnungen">
-          <ul className="grid gap-1.5">
+          <ul className="grid gap-1.5 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
             {AWARDS.map((a) => {
               const n = st.awards[a.key] ?? 0;
               return (

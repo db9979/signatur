@@ -2,14 +2,16 @@
 // Prüft: keine Konsolenfehler, kein waagerechtes Überlaufen, Einführung einmal durchgeklickt, Lagebrief mit Vorhersage,
 // Ausrüstung wählen, Wetter in der Kopfzeile, Kette und Rückmeldung nach jedem Zug, Aktionsleiste (Ausführen nach den
 // Einstellungen), Züge mit Hubschrauber und Entmagnetisierung, Nachbesprechung aus Gegnersicht Zug für Zug, keine wahre
-// Lage während der Fahrt; dazu Szenen (Nacht mit Anflug und Abwehr) und der Dunkelmodus.
+// Lage während der Fahrt; dazu Szenen (Nacht mit Anflug und Abwehr), der Dunkelmodus und die Anordnung je
+// Bildschirmgröße (Fahrt ohne Seiten-Scrollen, e2e/layout.mjs).
 // Aufruf: npm run build && node e2e/durchspielen.mjs [Bildordner]
 import { spawn } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import { chromium } from "playwright";
-import { checkOrder, fail, noOverflow, openMeasures, pickTowardExit, shot, watch } from "./hilfen.mjs";
+import { checkOrder, closePanel, fail, noOverflow, noPageScroll, openMeasures, openPanel, pickTowardExit, shot, watch } from "./hilfen.mjs";
 import { intro, scenes } from "./szenen.mjs";
 import { contentRuns } from "./inhalte.mjs";
+import { layoutRuns } from "./layout.mjs";
 import { FAHRT_SEED } from "../src/szenen.ts";
 
 const out = process.argv[2] ?? new URL("../../../.screens/ui-inhalt/", import.meta.url).pathname;
@@ -63,6 +65,7 @@ async function play(browser, name, viewport) {
   if ((await page.getByTestId("kette").count()) !== 1) fail("Kette fehlt in der Fahrt");
   if ((await page.getByTestId("risiko").count()) === 0 && !mobile) fail("Risiko-Vorschau fehlt");
   if (mobile) await checkOrder(page, `${name} Fahrt`);
+  await noPageScroll(page, `${name} Fahrt`);
   const env1 = await page.getByTestId("umwelt").textContent();
   if (!env1.includes("Dunst")) fail(`Wetter fehlt in der Kopfzeile: ${env1}`);
   if ((await page.locator('[data-testid="wahre-bedrohung"]').count()) !== 0) fail("wahre Lage während der Fahrt sichtbar");
@@ -99,18 +102,21 @@ async function play(browser, name, viewport) {
     if (mobile && (await page.getByTestId("blatt").count())) await page.getByTestId("blatt-griff").click();
     await pickTowardExit(page);
     if (turn === 1) await shot(page, out, `${name}-4-fahrt`, `${name} Fahrt`, false);
-    if (!warnShot && (await page.getByTestId("warnung").count()) > 0) {
+    if (!warnShot && (await page.getByTestId(mobile ? "warnung-kurz" : "warnung").count()) > 0) {
       warnShot = true;
+      await openPanel(page, "lage"); // Handy: Antippen des Lagebands zeigt die Warnungen mit „Was hilft jetzt?“
       const help = page.getByTestId("hilfe").first();
       await page.getByTestId("warnung").first().scrollIntoViewIfNeeded();
       await shot(page, out, `${name}-5-warnung-kette`, `${name} Warnung`, false);
       if (await help.isEnabled()) await help.click();
+      await closePanel(page);
     }
     await page.getByTestId("zug-ausfuehren").click();
     await page.waitForTimeout(80);
     if ((await page.getByTestId("rueckmeldung").count()) > 0) {
       sawFeedback++;
       if (sawFeedback === 2) {
+        await noPageScroll(page, `${name} Fahrt mit Rückmeldung`);
         await page.getByTestId("rueckmeldung").scrollIntoViewIfNeeded();
         await shot(page, out, `${name}-6-rueckmeldung`, `${name} Rückmeldung`, false);
       }
@@ -160,6 +166,7 @@ try {
   await play(browser, "desktop", { width: 1440, height: 900 });
   await scenes(browser, base, out);
   await contentRuns(browser, base, out);
+  await layoutRuns(browser, base, `${out}/anordnung`);
 } catch (e) {
   fail(String(e));
 } finally {

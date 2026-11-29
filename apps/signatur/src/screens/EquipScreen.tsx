@@ -1,9 +1,11 @@
 // Ausrüstung vor dem Auslaufen: 10 Punkte frei verteilen (Vorlage Abschnitt 8). Jede Ausrüstung höchstens einmal.
 // Liste je Schiffsklasse über equipKeysFor (das U-Boot hat eine eigene); auch für die Erstausstattung im Feldzug.
+// Ab Tablet stehen die Kategorien nebeneinander; Punkte und „Auslaufen“ bleiben als fester Fuß unten sichtbar.
 import { useState } from "react";
 import type { EquipKey, ShipClass } from "../core.ts";
 import { RULES, equipCost, equipKeysFor } from "../core.ts";
 import { Button, Card } from "../components/ui.tsx";
+import { Fuss } from "../components/layout/Geruest.tsx";
 
 const SHIP_GROUPS: { title: string; keys: EquipKey[] }[] = [
   { title: "Signatur dauerhaft senken", keys: ["ram", "abgas", "entkopplung"] },
@@ -27,25 +29,15 @@ export function EquipScreen(props: { cls: ShipClass; initial: EquipKey[]; onGo: 
   const toggle = (k: EquipKey) => setList((l) => (l.includes(k) ? l.filter((x) => x !== k) : [...l, k]));
   const c = RULES.classes[props.cls];
   return (
-    <div className="mx-auto grid max-w-4xl gap-3 p-3" data-testid="ausruestung">
+    <div className="mx-auto grid max-w-5xl gap-3 p-3 pb-0" data-testid="ausruestung">
       <Card title="Ausrüstung">
         <p className="text-sm text-ink2">
           {c.name}: {max} Punkte frei verteilen.{" "}
           {props.cls === "uboot" ? "Ein leises Boot wird seltener gehört – und eine volle Batterie hält es länger unten." : "Leise Schiffe werden seltener gefunden – und täuschen besser, wenn sie doch gefunden werden."}
           {props.note ? ` ${props.note}` : ""}
         </p>
-        <div className="sticky top-14 z-20 mt-2 flex items-center gap-2 rounded-lg border border-rule bg-inset px-3 py-2">
-          <div className="flex flex-1 gap-0.5" aria-hidden="true">
-            {Array.from({ length: max }, (_, i) => (
-              <span key={i} className={`h-3 flex-1 rounded-sm ${i < used ? "bg-accent" : "bg-track"}`} />
-            ))}
-          </div>
-          <span className="font-mono text-sm font-semibold" data-testid="punkte-frei">
-            {left} von {max} frei
-          </span>
-        </div>
       </Card>
-      <div className="grid gap-3 lg:grid-cols-3">
+      <div className="grid gap-3 md:grid-cols-3">
         {GROUPS.map((g) => (
           <Card key={g.title} title={g.title}>
             <div className="grid gap-1.5">
@@ -79,14 +71,28 @@ export function EquipScreen(props: { cls: ShipClass; initial: EquipKey[]; onGo: 
           </Card>
         ))}
       </div>
-      <div className="grid grid-cols-2 gap-2">
-        <Button kind="ghost" onClick={props.onBack}>
-          {props.backLabel ?? "Zurück zum Lagebrief"}
-        </Button>
-        <Button onClick={() => props.onGo(list)} testId="auslaufen">
-          {props.goLabel ?? "Auslaufen"}
-        </Button>
-      </div>
+      <Fuss>
+        <div className="grid gap-2 md:grid-cols-[minmax(0,1fr)_auto_auto] md:items-center">
+          <div className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-rule bg-inset px-3 py-2">
+            <div className="flex flex-1 gap-0.5" aria-hidden="true">
+              {Array.from({ length: max }, (_, i) => (
+                <span key={i} className={`h-3 flex-1 rounded-sm ${i < used ? "bg-accent" : "bg-track"}`} />
+              ))}
+            </div>
+            <span className="font-mono text-sm font-semibold" data-testid="punkte-frei">
+              {left} von {max} frei
+            </span>
+          </div>
+          <div className="grid grid-cols-2 gap-2 md:contents">
+            <Button kind="ghost" onClick={props.onBack}>
+              {props.backLabel ?? "Zurück zum Lagebrief"}
+            </Button>
+            <Button onClick={() => props.onGo(list)} testId="auslaufen" className="md:min-w-48">
+              {props.goLabel ?? "Auslaufen"}
+            </Button>
+          </div>
+        </div>
+      </Fuss>
     </div>
   );
 }

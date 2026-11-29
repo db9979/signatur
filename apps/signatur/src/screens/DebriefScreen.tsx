@@ -1,5 +1,6 @@
 // Nachbesprechung: Wertung, Gegnersicht Zug für Zug, Kettenverlauf, verräterische Signatur, wahre Lage aller
-// Bedrohungen samt Lagebrief-Fehlern und Wetter, Kontakte je Zug mit Wahrscheinlichkeit.
+// Bedrohungen samt Lagebrief-Fehlern und Wetter, Kontakte je Zug mit Wahrscheinlichkeit. Am PC: Wertung links,
+// Gegnersicht groß daneben (Karte, rechts Regler und Würfe), Kettenverlauf und der Rest darunter in Spalten.
 import { useMemo, useState, type ReactNode } from "react";
 import type { CampaignState, GameState } from "../core.ts";
 import { AWARDS, RULES, SIG_NAMES, WEATHER_NAMES, buildDebrief, dailyShareText, envLabel, missionName, shareText, threatName } from "../core.ts";
@@ -11,6 +12,7 @@ import { EnemyReplay } from "../components/EnemyReplay.tsx";
 import { Button, Card, pct } from "../components/ui.tsx";
 import { ShipSide } from "../components/schiffe/Seitenansicht.tsx";
 import { useUnitCard } from "../components/Einheitenkarte.tsx";
+import { RESTHOEHE, useGroesse, useKopfHoehe } from "../components/layout/Geruest.tsx";
 
 export function DebriefScreen(props: {
   state: GameState;
@@ -31,9 +33,12 @@ export function DebriefScreen(props: {
   const copy = async () => setCopied(await shareOrCopy(text));
   const awards = stored ? AWARDS.filter((a) => a.check(stored)) : [];
   const [unitCard, openUnit] = useUnitCard();
+  const pc = useGroesse() === "pc";
+  useKopfHoehe();
+  const top = `calc(${RESTHOEHE} - 1.5rem)`; // erste Reihe am PC: genau ein Fenster hoch
   return (
-    <div className="mx-auto grid grid-cols-1 max-w-6xl gap-3 p-3 lg:grid-cols-[minmax(0,480px)_1fr]" data-testid="nachbesprechung">
-      <div className="grid min-w-0 content-start gap-3">
+    <div className={`mx-auto grid grid-cols-1 gap-3 p-3 ${pc ? "max-w-[1800px] grid-cols-[minmax(280px,340px)_minmax(0,1fr)]" : "max-w-xl md:max-w-3xl"}`} data-testid="nachbesprechung">
+      <div className={`grid min-w-0 content-start gap-3 ${pc ? "overflow-y-auto overscroll-contain pr-1" : ""}`} style={pc ? { maxHeight: top } : undefined}>
         <Card>
           <ShipSide cls={s.ship.cls} damage={1 - s.ship.hull / s.ship.hullMax} fire={s.ship.fire} depth={s.ship.depth} className="mb-1 h-auto w-48" />
           <p className="font-mono text-xs text-ink2" data-testid="fahrt-art">
@@ -92,9 +97,9 @@ export function DebriefScreen(props: {
             </ul>
           </Card>
         )}
-        <EnemyReplay state={s} debrief={d} />
       </div>
-      <div className="grid min-w-0 content-start gap-3">
+      <EnemyReplay state={s} debrief={d} height={pc ? top : undefined} />
+      <div className={`grid min-w-0 content-start gap-3 ${pc ? "col-span-2 grid-cols-2 items-start xl:grid-cols-3" : ""}`}>
         <Card title="Kettenverlauf">
           <ChainChart series={d.chains} />
         </Card>

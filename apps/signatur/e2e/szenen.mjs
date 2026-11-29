@@ -59,7 +59,7 @@ async function sceneAnflug(browser, base, out, name, viewport, theme) {
         await page.waitForTimeout(1200);
         await shot(page, out, `${name}-7-nacht-anflug`, `${name} Anflug`, false);
         await page.getByTestId("angriff").waitFor({ state: "detached", timeout: 6000 });
-        await page.getByTestId("rueckmeldung").scrollIntoViewIfNeeded();
+        if (await page.getByTestId("rueckmeldung").count()) await page.getByTestId("rueckmeldung").scrollIntoViewIfNeeded();
         await shot(page, out, `${name}-7-nacht-anflug-rueckmeldung`, `${name} Anflug Rückmeldung`, false);
       } catch {
         /* kein Angriff in diesem Zug */

@@ -48,3 +48,22 @@ export async function checkOrder(page, where) {
 export async function openMeasures(page) {
   if ((await page.getByTestId("massnahmen").count()) && !(await page.getByTestId("blatt").count())) await page.getByTestId("massnahmen").click();
 }
+
+/** Handy: Tafel über der Karte (Lage oder Auftrag) öffnen; am PC stehen Lage und Auftrag ohnehin in der Spalte. */
+export async function openPanel(page, which) {
+  const knob = which === "auftrag" ? "auftrag-plakette" : "lageband";
+  if (!(await page.getByTestId(knob).count()) || (await page.getByTestId(`${which}-tafel`).count())) return;
+  if (which === "auftrag") await page.getByTestId("auftrag-plakette").click();
+  else await page.getByTestId("lageband").getByTestId("kette").click();
+}
+
+/** Offene Tafel schließen (Handy). */
+export async function closePanel(page) {
+  if (await page.getByTestId("tafel-schliessen").count()) await page.getByTestId("tafel-schliessen").click();
+}
+
+/** Liegt die Seite ganz im Fenster (kein senkrechtes Seiten-Scrollen)? */
+export async function noPageScroll(page, where) {
+  const [sh, h] = await page.evaluate(() => [document.scrollingElement.scrollHeight, window.innerHeight]);
+  if (sh > h + 1) fail(`${where}: Seite scrollt senkrecht (${sh} > ${h})`);
+}

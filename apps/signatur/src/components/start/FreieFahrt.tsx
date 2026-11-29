@@ -189,7 +189,7 @@ export function FreeVoyage(props: { onStart: (c: StartChoice) => void }) {
           </Button>
         </div>
       </Card>
-      <Button onClick={() => props.onStart({ seed: seed.trim() || randomSeed(), difficulty, shipClass, theater, mission: current })} testId="lagebrief">
+      <Button onClick={() => props.onStart({ seed: seed.trim() || randomSeed(), difficulty, shipClass, theater, mission: current })} testId="lagebrief" className="xl:sticky xl:bottom-3 xl:z-10 xl:col-start-2 xl:shadow-lg">
         Zum Lagebrief
       </Button>
     </>
