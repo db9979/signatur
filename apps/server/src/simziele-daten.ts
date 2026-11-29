@@ -1,0 +1,90 @@
+// Simulations-Zielwerte für die Admin-Statistik. Quelle: docs/REGELN.md, Abschnitt 11.4 (Stufe 3, Nachstimmung,
+// 29.11.2026, „nachher“-Werte, 1000 Seeds je Feld). Der Kern stellt diese Zahlen nicht programmatisch bereit; bei neuer
+// Simulation hier nachtragen. Je Feld: Erfolg in Prozent „Rennfahrer/Vorsichtiger/Kluger“, Schlüssel Schauplatz.
+// Erzeugt aus der Tabelle in REGELN.md (Schiff/Stufe → Mission → „schauplatz:R/V/K …“).
+
+export const SIM_QUELLE = "REGELN.md, Abschnitt 11.4 (Simulation Stufe 3, Nachstimmung, 29.11.2026)";
+
+export const SIM_TABELLE: Record<string, Record<string, string>> = {
+  "korvette/normal": {
+    durchbruch: "sund:13/51/79 fjord:19/53/89 inselkette:21/52/82 kueste:15/57/81",
+    lauschposten: "sund:0/60/78 fjord:0/73/84 inselkette:0/62/78 kueste:0/56/83",
+    geleit: "sund:18/50/81 fjord:8/61/83 inselkette:20/51/75 kueste:17/57/76 offen:20/50/70",
+    minenluecke: "sund:13/51/85 fjord:10/54/90 inselkette:16/49/80 kueste:9/50/86",
+    sperrlinie: "offen:30/51/76",
+    treffpunkt: "offen:2/74/76",
+    abschuetteln: "offen:14/65/74",
+  },
+  "fregatte/normal": {
+    durchbruch: "sund:17/52/76 fjord:23/54/88 inselkette:24/55/80 kueste:25/55/81",
+    lauschposten: "sund:0/50/70 fjord:0/69/80 inselkette:0/53/67 kueste:0/49/74",
+    geleit: "sund:22/62/79 fjord:12/68/80 inselkette:31/61/74 kueste:22/69/75 offen:29/61/75",
+    minenluecke: "sund:22/61/85 fjord:16/66/92 inselkette:25/65/80 kueste:18/70/87",
+    sperrlinie: "offen:38/54/79",
+    treffpunkt: "offen:3/67/71",
+    abschuetteln: "offen:9/57/70",
+  },
+  "uboot/normal": {
+    durchbruch: "sund:6/53/66 fjord:13/69/85 inselkette:18/80/76 kueste:18/68/86",
+    lauschposten: "sund:0/75/75 fjord:0/84/81 inselkette:0/66/66 kueste:0/64/91",
+    minenluecke: "sund:5/56/70 fjord:6/68/76 inselkette:11/77/75 kueste:7/66/71",
+    abfangen: "sund:17/59/73 fjord:10/59/86 inselkette:20/59/72 kueste:31/56/74",
+    sperrlinie: "offen:29/76/84",
+    treffpunkt: "offen:19/72/85",
+    abschuetteln: "offen:5/70/68",
+  },
+  "korvette/leicht": {
+    durchbruch: "sund:41/84/96 fjord:43/81/98 inselkette:46/82/97 kueste:33/87/98",
+    lauschposten: "sund:0/90/97 fjord:0/92/96 inselkette:0/89/97 kueste:0/87/96",
+    geleit: "sund:54/88/98 fjord:33/87/97 inselkette:46/82/96 kueste:38/87/97 offen:66/86/94",
+    minenluecke: "sund:39/77/97 fjord:30/73/97 inselkette:39/76/94 kueste:29/76/96",
+    sperrlinie: "offen:67/84/93",
+    treffpunkt: "offen:23/91/94",
+    abschuetteln: "offen:60/95/95",
+  },
+  "fregatte/leicht": {
+    durchbruch: "sund:46/84/97 fjord:49/81/98 inselkette:51/85/98 kueste:45/87/98",
+    lauschposten: "sund:0/85/95 fjord:0/88/95 inselkette:0/86/95 kueste:0/82/95",
+    geleit: "sund:59/91/97 fjord:39/89/96 inselkette:54/87/96 kueste:46/91/97 offen:71/89/94",
+    minenluecke: "sund:53/86/99 fjord:48/86/98 inselkette:56/92/96 kueste:48/94/97",
+    sperrlinie: "offen:72/85/94",
+    treffpunkt: "offen:22/85/89",
+    abschuetteln: "offen:55/93/96",
+  },
+  "uboot/leicht": {
+    durchbruch: "sund:24/91/93 fjord:32/93/98 inselkette:41/96/95 kueste:26/89/98",
+    lauschposten: "sund:0/96/95 fjord:0/97/96 inselkette:0/94/92 kueste:0/90/99",
+    minenluecke: "sund:21/71/86 fjord:24/83/87 inselkette:33/92/85 kueste:14/85/81",
+    abfangen: "sund:31/76/89 fjord:27/74/91 inselkette:40/68/79 kueste:43/63/80",
+    sperrlinie: "offen:36/85/87",
+    treffpunkt: "offen:24/82/92",
+    abschuetteln: "offen:18/92/91",
+  },
+  "korvette/schwer": {
+    durchbruch: "sund:6/22/50 fjord:12/19/67 inselkette:10/27/62 kueste:8/24/48",
+    lauschposten: "sund:0/26/44 fjord:0/37/57 inselkette:0/23/46 kueste:0/22/50",
+    geleit: "sund:7/21/48 fjord:3/22/43 inselkette:11/24/41 kueste:6/26/40 offen:16/34/48",
+    minenluecke: "sund:5/24/58 fjord:6/20/68 inselkette:7/26/52 kueste:4/27/54",
+    sperrlinie: "offen:31/39/64",
+    treffpunkt: "offen:1/49/61",
+    abschuetteln: "offen:3/32/42",
+  },
+  "fregatte/schwer": {
+    durchbruch: "sund:9/25/46 fjord:14/22/70 inselkette:13/32/62 kueste:16/28/52",
+    lauschposten: "sund:0/23/37 fjord:0/37/53 inselkette:0/20/35 kueste:0/21/44",
+    geleit: "sund:11/33/47 fjord:5/31/43 inselkette:18/34/47 kueste:10/36/41 offen:23/43/56",
+    minenluecke: "sund:8/33/59 fjord:10/28/72 inselkette:11/35/54 kueste:9/37/60",
+    sperrlinie: "offen:38/45/71",
+    treffpunkt: "offen:1/46/60",
+    abschuetteln: "offen:2/24/39",
+  },
+  "uboot/schwer": {
+    durchbruch: "sund:2/21/40 fjord:9/40/66 inselkette:11/49/50 kueste:13/47/69",
+    lauschposten: "sund:0/40/41 fjord:0/52/54 inselkette:0/25/28 kueste:0/31/78",
+    minenluecke: "sund:2/25/40 fjord:3/39/51 inselkette:6/48/50 kueste:4/41/55",
+    abfangen: "sund:10/36/50 fjord:3/37/77 inselkette:10/41/57 kueste:22/43/64",
+    sperrlinie: "offen:30/76/82",
+    treffpunkt: "offen:18/67/75",
+    abschuetteln: "offen:0/35/34",
+  },
+};

@@ -16,6 +16,8 @@ import { fahrtenRoutes } from "./fahrten.ts";
 import { freundeRoutes } from "./freunde.ts";
 import { adminRoutes } from "./admin.ts";
 import { pushRoutes } from "./notify.ts";
+import { abgleichRoutes } from "./abgleich.ts";
+import { spieldatenRoutes } from "./spieldaten.ts";
 
 export interface AppOptions {
   dbFile?: string; // Standard: <dataDir>/signatur.db
@@ -53,6 +55,8 @@ export function createApp(cfg: Config, opts: AppOptions = {}): { server: Server;
   freundeRoutes(router, ctx);
   pushRoutes(router, ctx);
   adminRoutes(router, ctx);
+  abgleichRoutes(router, ctx);
+  spieldatenRoutes(router, ctx);
   const files = new StaticFiles(cfg.staticDir);
   const https = cfg.publicUrl.startsWith("https://");
 

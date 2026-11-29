@@ -156,6 +156,40 @@ const MIGRATIONS: string[] = [
     PRIMARY KEY (match_id, turn, user_id)
   );
   `,
+  // 3 · 0.6.0: Spielstand-Abgleich (versionierte Schlüssel-Werte-Ablage je Konto) und anonyme Spieldaten (ohne
+  // Personenbezug: keine Konto-ID, keine IP, kein Seed, keine Befehle; Datum nur als Tag).
+  `
+  CREATE TABLE sync_items (
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    key TEXT NOT NULL,
+    value TEXT NOT NULL,
+    size INTEGER NOT NULL,
+    rev INTEGER NOT NULL,
+    changed_at INTEGER NOT NULL,
+    device TEXT NOT NULL,
+    device_name TEXT NOT NULL DEFAULT '',
+    stored_at INTEGER NOT NULL,
+    PRIMARY KEY (user_id, key)
+  );
+  CREATE TABLE play_stats (
+    id INTEGER PRIMARY KEY,
+    day TEXT NOT NULL,
+    app_version TEXT NOT NULL,
+    rules_version INTEGER NOT NULL,
+    mode TEXT NOT NULL,
+    ship TEXT NOT NULL,
+    difficulty TEXT NOT NULL,
+    mission TEXT NOT NULL,
+    theater TEXT NOT NULL,
+    status TEXT NOT NULL,
+    success INTEGER NOT NULL,
+    aborted INTEGER NOT NULL,
+    turns INTEGER NOT NULL,
+    max_chain INTEGER NOT NULL,
+    score INTEGER NOT NULL
+  );
+  CREATE INDEX play_stats_day ON play_stats(day);
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;
