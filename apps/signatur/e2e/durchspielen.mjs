@@ -135,6 +135,13 @@ async function play(browser, name, viewport) {
   if (!(await page.getByTestId("wahre-lage").textContent()).includes("Lagebrief")) fail("Lagebrief-Fehler nicht aufgedeckt");
   await shot(page, out, `${name}-9-nachbesprechung`, `${name} Nachbesprechung`);
   const turns = Number(await page.getByTestId("zug-regler").getAttribute("max"));
+  // Versenkt: die Gegnersicht beginnt beim tödlichen Treffer – für den Rundgang zurück aufs Gesamtbild
+  if ((await page.getByTestId("ergebnis").getAttribute("data-status")) === "versenkt") {
+    if (!(await page.getByTestId("versenkt-durch").count())) fail("Versenkt ohne „Versenkt durch …“");
+    if (!(await page.getByTestId("zug-titel").textContent()).startsWith("Zug ")) fail("Versenkt: Gegnersicht beginnt nicht beim tödlichen Treffer");
+  }
+  if ((await page.getByTestId("lehren").count()) === 0) fail("Nachbesprechung ohne „Lehren aus der Fahrt“");
+  await page.getByTestId("zug-regler").fill("0");
   let rolls = 0;
   for (let t = 1; t <= turns; t++) {
     await page.getByTestId("zug-vor").click();

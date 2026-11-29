@@ -1,6 +1,7 @@
 // Wahre Lage auf der Karte (nur Nachbesprechung): Endstand aller Bedrohungen mit Kontaktlinien, oder ein einzelner Zug
 // aus Gegnersicht – Orte der Bedrohungen in diesem Zug, Würfe (Treffer rot, Fehlwürfe grau), Meldungen (falsche orange)
-// und wo jede Seite das Schiff vermutete.
+// und wo jede Seite das Schiff vermutete. Im Zug aus Gegnersicht zusätzlich die Angriffe auf das Schiff (Anflugweg vom
+// Schützen, Einschlag; beim Springen auf den Zug einmal abgespielt) und der Ort einer Lehre.
 import type { GameState, Hex, Threat, TurnView } from "../core.ts";
 import { type Activity, truthActivity } from "../lage/aktivitaet.ts";
 import { S, center, hexPoints } from "./mapGeom.ts";
@@ -73,12 +74,72 @@ export function TruthLayer({ state: s, still = false, tap }: { state: GameState;
   );
 }
 
-export function ReplayLayer({ state: s, view: v, still = false, tap }: { state: GameState; view: TurnView; still?: boolean; tap?: boolean }) {
+/** Zug aus Gegnersicht mit Zusätzen der Nachbesprechung (über das replay-Objekt der Karte hereingereicht):
+ *  mark = Ort einer Lehre, play = Kennung des Abspielens (neue Kennung spielt den Angriff erneut ab). */
+export type ReplayView = TurnView & { mark?: Hex; play?: string };
+
+const ATTACK_CSS = `
+@keyframes sg-anflug { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes sg-einschlag { 0%, 55% { opacity: 0; transform: scale(0.2); } 70% { opacity: 1; transform: scale(1.25); } 100% { opacity: 0.85; transform: scale(1); } }
+.sg-anflug { stroke-dasharray: 1; animation: sg-anflug 1.3s ease-in both; }
+.sg-einschlag { transform-box: fill-box; transform-origin: center; animation: sg-einschlag 2s ease-out both; }
+`;
+
+/** Angriffe auf das eigene Schiff in diesem Zug: Weg vom Schützen zum Schiff, Einschlag bei Treffern, Mine als Ring. */
+function AttackTrails({ v, still }: { v: ReplayView; still: boolean }) {
+  const ship = center(v.to);
+  const list = v.attacks.filter((a) => a.by !== "spieler" && (a.target ?? "schiff") === "schiff");
+  if (!list.length) return null;
+  const anim = !still;
+  return (
+    <g data-testid="replay-angriff">
+      {anim && <style>{ATTACK_CSS}</style>}
+      {list.map((a, i) => {
+        const from = a.kind === "mine" ? null : v.threatPos[a.by];
+        const hit = a.hits > 0;
+        const p = from ? center(from) : null;
+        return (
+          <g key={i} data-treffer={hit ? "1" : "0"}>
+            {p && (
+              <line
+                x1={p.x}
+                y1={p.y}
+                x2={ship.x}
+                y2={ship.y}
+                pathLength={1}
+                className={anim ? "sg-anflug" : undefined}
+                stroke="var(--sg-anflug)"
+                strokeWidth={1.3}
+                strokeLinecap="round"
+                strokeDasharray={anim ? undefined : "2 1.2"}
+              />
+            )}
+            {(hit || a.kind === "mine") && (
+              <g className={anim ? "sg-einschlag" : undefined}>
+                <circle cx={ship.x} cy={ship.y} r={hit ? 6.5 : 4.5} fill={hit ? "#f0662a" : "none"} fillOpacity={0.45} stroke="var(--sg-anflug)" strokeWidth={1.1} />
+                {hit && <path d={`M${ship.x - 3.6},${ship.y} L${ship.x + 3.6},${ship.y} M${ship.x},${ship.y - 3.6} L${ship.x},${ship.y + 3.6}`} stroke="#fff" strokeWidth={0.9} />}
+              </g>
+            )}
+          </g>
+        );
+      })}
+    </g>
+  );
+}
+
+export function ReplayLayer({ state: s, view, still = false, tap }: { state: GameState; view: TurnView; still?: boolean; tap?: boolean }) {
+  const v = view as ReplayView;
   const act = truthActivity(s, v);
   const shipC = center(v.to);
+  const mark = v.mark ? center(v.mark) : null;
   return (
     <g pointerEvents="none" data-testid="gegnersicht-karte">
       <MineHexes state={s} />
+      {mark && (
+        <g data-testid="lehre-ort">
+          <polygon points={hexPoints(v.mark as Hex, S * 0.95)} fill="var(--sg-hl)" stroke="var(--sg-brass)" strokeWidth={1.1} strokeDasharray="2 1" />
+        </g>
+      )}
       {v.contacts.map((c, i) => {
         const at = v.threatPos[c.threatId];
         if (!at) return null;
@@ -129,6 +190,7 @@ export function ReplayLayer({ state: s, view: v, still = false, tap }: { state: 
       {s.threats.map((t) => (
         <ThreatBox key={t.id} t={t} pos={v.threatPos[t.id] ?? t.pos} alive={v.alive[t.id] ?? t.alive} activity={act.get(t.id) ?? null} still={still} tap={tap} />
       ))}
+      <AttackTrails key={v.play ?? v.turn} v={v} still={still} />
     </g>
   );
 }
