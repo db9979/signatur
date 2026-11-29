@@ -59,7 +59,7 @@ export function LageBand(p: { state: GameState; known: SideKnowledge[]; warnings
             {more > 0 && <span className="shrink-0 text-xs font-semibold">+{more}</span>}
           </span>
         ) : (
-          <span className="truncate text-xs">{side && side.stage > 0 ? `Kette ${side.stage}/5 · ${side.sure ? "gemeldet" : "vermutet"}` : "keine Hinweise – heißt nicht sicher"}</span>
+          <span className="truncate text-xs">{side && side.stage > 0 ? `Kette ${side.stage}/5 · ${side.sure ? "gemeldet" : "vermutet"}` : "keine Hinweise – nicht sicher"}</span>
         )}
       </button>
       {p.badge && <span className="min-w-0 max-w-[46%] shrink">{p.badge}</span>}

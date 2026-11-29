@@ -8,12 +8,12 @@ import { spawn } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
-import { closePanel, fail, noOverflow, noPageScroll, pickTowardExit, watch } from "./hilfen.mjs";
+import { closePanel, fail, noOverflow, noPageScroll, pickTowardExit, watch, vorbereiten } from "./hilfen.mjs";
 import { ANFLUG_SEED, FAHRT_SEED } from "../src/szenen.ts";
 
 async function open(browser, base, viewport, theme = "light") {
   const mobile = viewport.width < 600;
-  const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1, isMobile: mobile, hasTouch: mobile, colorScheme: theme });
+  const ctx = await vorbereiten(await browser.newContext({ viewport, deviceScaleFactor: 1, isMobile: mobile, hasTouch: mobile, colorScheme: theme }));
   const page = await ctx.newPage();
   const errors = watch(page);
   await page.goto(base);

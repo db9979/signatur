@@ -54,7 +54,8 @@ export function useShortcuts(h: Shortcuts, enabled: boolean): void {
       else if (k === "Enter") {
         // Auf einem gewöhnlichen Knopf löst Enter den Knopf aus; auf Umschaltern und der Seite führt es den Zug aus
         const role = t?.getAttribute("role");
-        if (t && t !== document.body && t.tagName !== "svg" && role !== "radio" && role !== "switch") return;
+        const interactive = !!t && (["BUTTON", "A", "SUMMARY", "INPUT", "SELECT", "TEXTAREA"].includes(t.tagName) || role === "tab" || role === "button");
+        if (interactive && role !== "radio" && role !== "switch") return;
         ref.current.go();
       } else return;
       e.preventDefault();

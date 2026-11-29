@@ -8,10 +8,11 @@
 import { spawn } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import { chromium } from "playwright";
-import { checkOrder, closePanel, fail, noOverflow, noPageScroll, openMeasures, openPanel, pickTowardExit, shot, watch } from "./hilfen.mjs";
+import { abortRun, checkOrder, closePanel, closeSheet, fail, noOverflow, noPageScroll, openMeasures, openPanel, openSignature, pickTowardExit, shot, vorbereiten, waitFeedback, watch } from "./hilfen.mjs";
 import { intro, scenes } from "./szenen.mjs";
 import { contentRuns } from "./inhalte.mjs";
 import { layoutRuns } from "./layout.mjs";
+import { bedienungRuns } from "./bedienung.mjs";
 import { FAHRT_SEED } from "../src/szenen.ts";
 
 const out = process.argv[2] ?? new URL("../../../.screens/ui-inhalt/", import.meta.url).pathname;
@@ -34,14 +35,13 @@ for (let i = 0; i < 50; i++) {
 
 async function play(browser, name, viewport) {
   const mobile = viewport.width < 600;
-  const ctx = await browser.newContext({ viewport, deviceScaleFactor: 2, isMobile: mobile, hasTouch: mobile });
+  const ctx = await vorbereiten(await browser.newContext({ viewport, deviceScaleFactor: 2, isMobile: mobile, hasTouch: mobile }));
   const page = await ctx.newPage();
   const errors = watch(page);
   await page.goto(base);
   await shot(page, out, `${name}-1-start`, `${name} Start`);
   await intro(page, out, name);
-  await page.getByTestId("menue").click();
-  await page.getByRole("button", { name: "Fahrt abbrechen" }).click();
+  await abortRun(page);
   await page.fill("#seed", SEED);
   await page.getByTestId("lagebrief").click();
   await page.getByTestId("vorhersage").waitFor();
@@ -63,20 +63,22 @@ async function play(browser, name, viewport) {
   await page.getByTestId("zug-ausfuehren").waitFor();
   if ((await page.getByTestId("lehrmodus").count()) !== 0) fail("Lehrmodus ist nicht standardmäßig aus");
   if ((await page.getByTestId("kette").count()) !== 1) fail("Kette fehlt in der Fahrt");
-  if ((await page.getByTestId("risiko").count()) === 0 && !mobile) fail("Risiko-Vorschau fehlt");
+  if ((await page.getByTestId("risiko-zeile").count()) === 0 && !mobile) fail("Risiko-Kurzzeile fehlt");
+  await openSignature(page);
+  if ((await page.getByTestId("risiko").count()) === 0) fail("Risiko-Vorschau fehlt");
   if (mobile) await checkOrder(page, `${name} Fahrt`);
   await noPageScroll(page, `${name} Fahrt`);
   const env1 = await page.getByTestId("umwelt").textContent();
   if (!env1.includes("Dunst")) fail(`Wetter fehlt in der Kopfzeile: ${env1}`);
   if ((await page.locator('[data-testid="wahre-bedrohung"]').count()) !== 0) fail("wahre Lage während der Fahrt sichtbar");
-  await openMeasures(page);
-  if (await page.getByTestId("entmagnetisierung").isDisabled()) fail("Entmagnetisierung trotz Anlage gesperrt");
   // Risiko-Vorschau ändert sich mit der Haltung (ohne Lehrmodus qualitativ)
   const riskOf = () => page.getByTestId("risiko").textContent();
   await page.getByRole("radio", { name: /Frei/ }).click();
   const r1 = await riskOf();
   await page.getByRole("radio", { name: /Still/ }).click();
   if (/\d+ %/.test(r1)) fail("Risiko zeigt ohne Lehrmodus Prozent");
+  await openMeasures(page);
+  if (await page.getByTestId("entmagnetisierung").isDisabled()) fail("Entmagnetisierung trotz Anlage gesperrt");
   // Bezugspeilung durch Antippen einer Marke
   const mark = page.locator("[data-mark]").first();
   if (await mark.count()) {
@@ -99,7 +101,7 @@ async function play(browser, name, viewport) {
     if ((await degauss.getAttribute("aria-checked")) !== "true" && (await degauss.isEnabled())) await degauss.click();
     const fire = page.getByTestId("brand");
     if (await fire.isEnabled()) await fire.click();
-    if (mobile && (await page.getByTestId("blatt").count())) await page.getByTestId("blatt-griff").click();
+    if (mobile) await closeSheet(page);
     await pickTowardExit(page);
     if (turn === 1) await shot(page, out, `${name}-4-fahrt`, `${name} Fahrt`, false);
     if (!warnShot && (await page.getByTestId(mobile ? "warnung-kurz" : "warnung").count()) > 0) {
@@ -112,7 +114,7 @@ async function play(browser, name, viewport) {
       await closePanel(page);
     }
     await page.getByTestId("zug-ausfuehren").click();
-    await page.waitForTimeout(80);
+    await waitFeedback(page);
     if ((await page.getByTestId("rueckmeldung").count()) > 0) {
       sawFeedback++;
       if (sawFeedback === 2) {
@@ -174,6 +176,7 @@ try {
   await scenes(browser, base, out);
   await contentRuns(browser, base, out);
   await layoutRuns(browser, base, `${out}/anordnung`);
+  await bedienungRuns(browser, base, `${out}/bedienung`);
 } catch (e) {
   fail(String(e));
 } finally {

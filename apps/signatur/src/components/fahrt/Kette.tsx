@@ -48,7 +48,9 @@ function Row({ k }: { k: SideKnowledge }) {
             {LEVEL_NAMES[k.level]}
           </span>
         ) : (
-          <span className="text-xs text-ink2">keine Hinweise</span>
+          <span className="text-xs text-ink2" aria-hidden="true">
+            –
+          </span>
         )}
         <span className="text-xs leading-tight text-ink2">
           {k.stage > 0 ? (k.sure ? (k.bearing !== null ? `Peilung ${fmtBearing(k.bearing)}` : "gemeldet") : "vermutet") : "keine Hinweise"}

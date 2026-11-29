@@ -52,9 +52,23 @@ export async function checkOrder(page, where) {
   if (!ok) fail(`${where}: Ausführen-Knopf liegt vor den Einstellungen`);
 }
 
-/** Maßnahmen erreichbar machen: am Handy das Blatt öffnen. */
+/** Maßnahmen erreichbar machen: am Handy das Blatt beim Reiter „Maßnahmen“ öffnen. */
 export async function openMeasures(page) {
-  if ((await page.getByTestId("massnahmen").count()) && !(await page.getByTestId("blatt").count())) await page.getByTestId("massnahmen").click();
+  if (!(await page.getByTestId("massnahmen").count())) return;
+  if (await page.getByTestId("reiter-massnahmen").count()) await page.getByTestId("reiter-massnahmen").click();
+  else await page.getByTestId("massnahmen").click();
+}
+
+/** Signatur und Risiko zeigen: am Handy Reiter „Signatur & Risiko“, am PC aufklappen. */
+export async function openSignature(page) {
+  if (await page.getByTestId("reiter-signatur").count()) return page.getByTestId("reiter-signatur").click();
+  if (await page.getByTestId("blatt-griff").count()) return page.getByTestId("blatt-griff").click();
+  if ((await page.getByTestId("signatur-aufklappen").count()) && (await page.getByTestId("signatur-aufklappen").getAttribute("aria-expanded")) !== "true") await page.getByTestId("signatur-aufklappen").click();
+}
+
+/** Blatt (Handy) schließen, falls offen. */
+export async function closeSheet(page) {
+  if (await page.getByTestId("blatt").count()) await page.getByTestId("blatt-schliessen").click();
 }
 
 /** Handy: Tafel über der Karte (Lage oder Auftrag) öffnen; am PC stehen Lage und Auftrag ohnehin in der Spalte. */
@@ -74,4 +88,30 @@ export async function closePanel(page) {
 export async function noPageScroll(page, where) {
   const [sh, h] = await page.evaluate(() => [document.scrollingElement.scrollHeight, window.innerHeight]);
   if (sh > h + 1) fail(`${where}: Seite scrollt senkrecht (${sh} > ${h})`);
+}
+
+/** Neues Gerät für die Durchspieltests: erfahrene Spielerin (Laufbahn „Alles freischalten“), freie Fahrt aufgeklappt.
+ *  Gesperrte Inhalte prüft e2e/layout.mjs eigens (ohne diese Vorbereitung). */
+export async function vorbereiten(ctx) {
+  await ctx.addInitScript(() => {
+    if (!localStorage.getItem("signatur.laufbahn.v1")) localStorage.setItem("signatur.laufbahn.v1", JSON.stringify({ allesFreischalten: true }));
+    if (!localStorage.getItem("signatur.start.v1")) localStorage.setItem("signatur.start.v1", JSON.stringify({ offen: true }));
+  });
+  return ctx;
+}
+
+/** Auf die Rückmeldung des letzten Zugs warten (am Handy erst nach der Animation). */
+export async function waitFeedback(page, ms = 4000) {
+  await page
+    .locator('[data-testid="rueckmeldung"], [data-testid="nachbesprechung"]')
+    .first()
+    .waitFor({ timeout: ms })
+    .catch(() => {});
+}
+
+/** „Fahrt abbrechen“ im Menü samt Rückfrage. */
+export async function abortRun(page) {
+  await page.getByTestId("menue").click();
+  await page.getByRole("button", { name: "Fahrt abbrechen" }).click();
+  await page.getByTestId("rueckfrage-ja").click();
 }

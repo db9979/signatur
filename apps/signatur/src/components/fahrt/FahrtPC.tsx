@@ -45,7 +45,7 @@ export function FahrtPC(p: {
   overlay: ReactNode;
   srLage: string;
 }) {
-  const [sigOpen, setSigOpen] = useState(false);
+  const [sigOpen, setSigOpen] = useState(() => typeof window !== "undefined" && window.innerHeight >= 900); // große Fenster: gleich offen
   const lage = (
     <>
       <WarningList warnings={p.warnings} onHelp={p.onHelp} activeHighlight={p.highlight} />

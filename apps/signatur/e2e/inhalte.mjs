@@ -1,11 +1,11 @@
 // Durchspieltests der neuen Inhalte (Stufe 3): je ein Spiel U-Boot, Offene See (Sperrlinie, Satellit), Geleit,
 // Tagesfahrt und Feldzug mit Werft; dazu Auszeichnungen, verworfener alter Spielstand und Dunkelmodus.
 // Prüft jeweils: keine Konsolenfehler, kein waagerechtes Überlaufen (Handy 375×812, Desktop 1440×900).
-import { closePanel, fail, noOverflow, noPageScroll, openMeasures, openPanel, pickTowardExit, shot, watch } from "./hilfen.mjs";
+import { closePanel, fail, noOverflow, noPageScroll, openMeasures, openPanel, pickTowardExit, shot, watch, openSignature, vorbereiten } from "./hilfen.mjs";
 
 async function context(browser, viewport, theme = "light") {
   const mobile = viewport.width < 600;
-  const ctx = await browser.newContext({ viewport, deviceScaleFactor: 2, isMobile: mobile, hasTouch: mobile, colorScheme: theme });
+  const ctx = await vorbereiten(await browser.newContext({ viewport, deviceScaleFactor: 2, isMobile: mobile, hasTouch: mobile, colorScheme: theme }));
   const page = await ctx.newPage();
   const errors = watch(page);
   return { ctx, page, errors, mobile };
@@ -73,7 +73,9 @@ async function uboot(browser, base, out, name, viewport, theme) {
   await openMeasures(page);
   if (await deep.isEnabled()) {
     await deep.click();
+    await openSignature(page);
     if ((await page.getByTestId("nicht-erfassbar").count()) < 3) fail("U-Boot tief: Signaturleiste zeigt nicht „nicht erfassbar“");
+    await openMeasures(page);
     if (await page.getByTestId("schnorcheln").isEnabled()) fail("Schnorcheln trotz Tiefe „Tief“ möglich");
   }
   const bat = page.getByTestId("batterie").first();
@@ -81,13 +83,20 @@ async function uboot(browser, base, out, name, viewport, theme) {
   await page.getByTestId("tiefe").getByRole("radio", { name: /Sehrohr/ }).click();
   await page.getByTestId("schnorcheln").click();
   if ((await page.getByTestId("schnorcheln").getAttribute("aria-checked")) !== "true") fail("Schnorcheln lässt sich nicht einschalten");
+  await openSignature(page);
   await page.getByTestId("signaturleiste").scrollIntoViewIfNeeded();
   await shot(page, out, `${name}-u2-uboot-blatt`, `${name} U-Boot Blatt`, false);
   await closeSheet(page);
   await shot(page, out, `${name}-u3-uboot-fahrt`, `${name} U-Boot Fahrt`, false);
   let torpedo = false;
+  let lowShot = false;
   await playToEnd(page, 20, async () => {
     await radio(page, /Schleich/);
+    if (!lowShot && (await page.locator('[data-testid="kopf-batterie"][data-schwach="1"]').count())) {
+      lowShot = true;
+      await closeSheet(page);
+      await shot(page, out, `${name}-u-batterie-warnung`, `${name} U-Boot Batterie-Warnung`, false);
+    }
     const t = page.getByTestId("torpedo-ziel");
     await openMeasures(page);
     if (!torpedo && (await t.count())) {
@@ -234,7 +243,7 @@ async function feldzug(browser, base, out, name, viewport) {
   if (!/Fahrt 2\/\d/.test(await page.getByTestId("feldzug-weiter").textContent())) fail("Werft: „Auslaufen · Fahrt 2/n“ fehlt");
   await page.getByTestId("feldzug-weiter").click();
   await page.getByTestId("lagebrief-text").waitFor();
-  await page.getByRole("button", { name: "Signatur", exact: true }).click();
+  await page.getByTestId("logo").click();
   const stand = await page.getByTestId("feldzug-stand").textContent();
   if (!stand.includes("Fahrt 2 von")) fail(`Feldzug: Fortschritt falsch (${stand})`);
   await shot(page, out, `${name}-f2-start-feldzug`, `${name} Start mit Feldzug`);

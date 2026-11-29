@@ -1,5 +1,5 @@
 // Einführung einmal durchklicken und Szenen für Bilder: Nacht mit Flugkörperanflug und Abwehr, Dunkelmodus.
-import { fail, noOverflow, pickTowardExit, shot, watch } from "./hilfen.mjs";
+import { fail, noOverflow, pickTowardExit, shot, vorbereiten, waitFeedback, watch } from "./hilfen.mjs";
 import { ANFLUG_SEED } from "../src/szenen.ts"; // Normal, Fregatte, Nacht; volle Fahrt mit freiem Radar: Anflug mit Abwehr (test/szenen.test.ts)
 
 export async function intro(page, out, name) {
@@ -11,11 +11,18 @@ export async function intro(page, out, name) {
     const label = await page.getByTestId("einfuehrung-schritt").textContent();
     if (i === 0) await shot(page, out, `${name}-2-einfuehrung`, `${name} Einführung`, false);
     if (i === 2) await shot(page, out, `${name}-2-einfuehrung-haltung`, `${name} Einführung Haltung`, false);
+    if (await page.getByTestId("einfuehrung-todo").count()) {
+      // Schritt „Haltung“ ist verbindlich: erst Still und Schleich, dann geht es weiter
+      if (await page.getByTestId("blatt").count()) await page.getByTestId("blatt-schliessen").click();
+      await page.getByRole("radio", { name: /Still/ }).click();
+      await page.getByRole("radio", { name: /Schleich/ }).click();
+      if (!(await page.getByTestId("einfuehrung-weiter").count())) fail("Einführung: nach Still und Schleich kein „Weiter“");
+    }
     if ((await page.getByTestId("einfuehrung-weiter").count()) === 0) {
       // Schritt „Erster Zug“: Ziel wählen und ausführen
       await pickTowardExit(page);
       await page.getByTestId("zug-ausfuehren").click();
-      await page.waitForTimeout(150);
+      await waitFeedback(page);
       if ((await page.getByTestId("einfuehrung-schritt").textContent()) === label) fail("Einführung geht nach dem Zug nicht weiter");
       continue;
     }
@@ -28,7 +35,7 @@ export async function intro(page, out, name) {
 
 async function sceneAnflug(browser, base, out, name, viewport, theme) {
   const mobile = viewport.width < 600;
-  const ctx = await browser.newContext({ viewport, deviceScaleFactor: 2, isMobile: mobile, hasTouch: mobile, colorScheme: theme });
+  const ctx = await vorbereiten(await browser.newContext({ viewport, deviceScaleFactor: 2, isMobile: mobile, hasTouch: mobile, colorScheme: theme }));
   const page = await ctx.newPage();
   const errors = watch(page);
   await page.goto(base);

@@ -189,7 +189,7 @@ export async function feldzugbilder(album, browser, base) {
       if (suf === "handy") {
         await page.getByTestId("feldzug-weiter").click();
         await page.getByTestId("lagebrief-text").waitFor();
-        await page.getByRole("button", { name: "Signatur", exact: true }).click();
+        await page.getByTestId("logo").click();
         await page.getByTestId("feldzug-stand").waitFor();
         await album.foto(page, "feldzug-stand", { element: T("feldzug-stand") });
       }

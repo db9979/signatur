@@ -139,9 +139,9 @@ export function App() {
     screen,
     setScreen,
     useCallback(
-      (from: Screen, to: Screen) => {
+      (from: Screen) => {
         if (from === "play" && running) {
-          setLeaveAsk(to);
+          setLeaveAsk("start"); // Zurück aus der Fahrt führt zum Start („Fahrt bleibt gespeichert“)
           return false;
         }
         return true;
@@ -424,7 +424,7 @@ export function App() {
       />
       <Confirm
         open={!!leaveAsk}
-        title="Fahrt verlassen?"
+        title={leaveAsk === "start" ? "Zum Start?" : "Fahrt verlassen?"}
         text="Die Fahrt bleibt gespeichert – du kannst sie auf dem Start jederzeit fortsetzen."
         yes={leaveAsk === "start" ? "Zum Start" : "Verlassen"}
         no="Weiterfahren"
