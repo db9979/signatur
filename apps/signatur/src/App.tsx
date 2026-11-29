@@ -20,15 +20,39 @@ import { applyTheme, discardNotice, loadGame, loadSettings, randomSeed, saveGame
 import { isCampaignLeg, loadCampaign, loadDaily, loadResults, recordResult, saveCampaign } from "./ablage.ts";
 import { probeRules } from "./probe.ts";
 import { useMedia } from "./util/bewegung.ts";
+import { useKonto } from "./konto/useKonto.ts";
+import { submittable } from "./konto/einreichen.ts";
+import { SubmitCard } from "./components/konto/Einreichen.tsx";
+import { KontoScreen, type MailLinkInfo } from "./screens/KontoScreen.tsx";
+import { BestenlisteScreen } from "./screens/BestenlisteScreen.tsx";
+import { FahrtAnsicht } from "./screens/FahrtAnsicht.tsx";
+import { AdminScreen } from "./screens/AdminScreen.tsx";
 
-type Screen = "start" | "brief" | "equip" | "play" | "debrief" | "werft" | "feldzug-ausruestung" | "auszeichnungen";
+type Screen = "start" | "brief" | "equip" | "play" | "debrief" | "werft" | "feldzug-ausruestung" | "auszeichnungen" | "konto" | "bestenliste" | "fahrt-ansicht" | "admin";
+
+/** Einstieg über einen Link aus einer Mail (/bestaetigen?t=…, /passwort-neu?t=…, /bestenliste, /anmelden). */
+function entryFromUrl(): { screen: Screen; link: MailLinkInfo } {
+  if (typeof location === "undefined") return { screen: "start", link: null };
+  const path = location.pathname.replace(/\/+$/, "");
+  const t = new URLSearchParams(location.search).get("t");
+  let r: { screen: Screen; link: MailLinkInfo } = { screen: "start", link: null };
+  if ((path === "/bestaetigen" || path === "/passwort-neu") && t) r = { screen: "konto", link: { kind: path.slice(1) as "bestaetigen" | "passwort-neu", token: t } };
+  else if (path === "/bestenliste") r = { screen: "bestenliste", link: null };
+  else if (path === "/anmelden" || path === "/konto") r = { screen: "konto", link: null };
+  if (path && path !== "/" && path !== "/index.html") history.replaceState(null, "", "/");
+  return r;
+}
+const ENTRY = entryFromUrl();
 
 export function App() {
   const [settings, setSettings] = useState<Settings>(loadSettings);
   const [game, setGame] = useState<GameState | null>(loadGame);
   const [campaign, setCampaign] = useState<CampaignState | null>(loadCampaign);
   const [notice] = useState<string | null>(discardNotice);
-  const [screen, setScreen] = useState<Screen>("start");
+  const [screen, setScreen] = useState<Screen>(ENTRY.screen);
+  const konto = useKonto();
+  const [mailLink, setMailLink] = useState<MailLinkInfo>(ENTRY.link);
+  const [viewRun, setViewRun] = useState<{ id: number; back: Screen } | null>(null);
   const [orders, setOrders] = useState<Orders>(defaultOrders);
   const [menu, setMenu] = useState(false);
   const [intro, setIntro] = useState<number | null>(null);
@@ -149,6 +173,9 @@ export function App() {
           onCampaignResume={resumeCampaign}
           onCampaignDrop={() => setCampaign(null)}
           onAwards={() => setScreen("auszeichnungen")}
+          account={konto.user ? konto.user.name : null}
+          onKonto={() => setScreen("konto")}
+          onBoard={() => setScreen("bestenliste")}
         />
       )}
       {screen === "brief" && game && <BriefScreen state={game} onGo={() => setScreen(game.equipped ? "play" : "equip")} onBack={() => setScreen("start")} />}
@@ -200,6 +227,11 @@ export function App() {
           onReplay={() => start({ seed: game.seed, difficulty: game.difficulty, shipClass: game.ship.cls, mission: game.mission ?? "durchbruch", theater: game.theater ?? "sund" })}
           onYard={() => setScreen("werft")}
           onHome={() => setScreen("start")}
+          extra={
+            intro === null && submittable(game, legOf(game)) ? (
+              <SubmitCard key={`${game.seed}-${game.log.length}`} game={game} loggedIn={!!konto.user} onLogin={() => setScreen("konto")} onBoard={() => setScreen("bestenliste")} />
+            ) : null
+          }
         />
       )}
       {screen === "werft" && campaign && (
@@ -215,6 +247,24 @@ export function App() {
         />
       )}
       {screen === "auszeichnungen" && <AwardsScreen results={loadResults()} onBack={() => setScreen("start")} />}
+      {screen === "konto" && (
+        <KontoScreen
+          konto={konto}
+          link={mailLink}
+          onLinkDone={() => {
+            setMailLink(null);
+            void konto.refresh();
+          }}
+          onBack={() => setScreen("start")}
+          onBoard={() => setScreen("bestenliste")}
+          onAdmin={() => setScreen("admin")}
+        />
+      )}
+      {screen === "bestenliste" && (
+        <BestenlisteScreen loggedIn={!!konto.user} offline={konto.offline} onLogin={() => setScreen("konto")} onBack={() => setScreen("start")} onView={(id) => (setViewRun({ id, back: "bestenliste" }), setScreen("fahrt-ansicht"))} />
+      )}
+      {screen === "fahrt-ansicht" && viewRun && <FahrtAnsicht runId={viewRun.id} onBack={() => setScreen(viewRun.back)} />}
+      {screen === "admin" && konto.user?.role === "admin" && <AdminScreen onBack={() => setScreen("konto")} onView={(id) => (setViewRun({ id, back: "admin" }), setScreen("fahrt-ansicht"))} />}
 
       <SettingsSheet
         open={menu}

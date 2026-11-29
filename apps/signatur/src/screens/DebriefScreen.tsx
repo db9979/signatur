@@ -1,6 +1,6 @@
 // Nachbesprechung: Wertung, Gegnersicht Zug für Zug, Kettenverlauf, verräterische Signatur, wahre Lage aller
 // Bedrohungen samt Lagebrief-Fehlern und Wetter, Kontakte je Zug mit Wahrscheinlichkeit.
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import type { CampaignState, GameState } from "../core.ts";
 import { AWARDS, RULES, SIG_NAMES, WEATHER_NAMES, buildDebrief, dailyShareText, envLabel, missionName, shareText, threatName } from "../core.ts";
 import { findResult } from "../ablage.ts";
@@ -19,6 +19,7 @@ export function DebriefScreen(props: {
   onReplay: () => void;
   onYard: () => void;
   onHome: () => void;
+  extra?: ReactNode; // z. B. „Ergebnis einreichen“ (Bestenliste)
 }) {
   const s = props.state;
   const d = buildDebrief(s, RULES);
@@ -195,6 +196,7 @@ export function DebriefScreen(props: {
         <Button kind="ghost" onClick={copy} testId="teilen">
           {copied === "kopiert" ? "Kopiert" : copied === "geteilt" ? "Geteilt" : s.daily ? "Tagesergebnis teilen" : "Ergebnis als Text kopieren"}
         </Button>
+        {props.extra}
       </div>
     </div>
   );
