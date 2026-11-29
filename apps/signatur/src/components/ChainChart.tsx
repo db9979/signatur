@@ -4,12 +4,13 @@ import { CHAIN_NAMES, RULES } from "../core.ts";
 
 const COLORS = ["var(--sg-siegel)", "var(--sg-see)", "var(--sg-brass)", "var(--sg-moos)"];
 
-export function ChainChart({ series }: { series: ChainSeries[] }) {
+export function ChainChart({ series, turns: given }: { series: ChainSeries[]; turns?: number }) {
   const W = 320;
   const H = 150;
   const L = 62;
   const B = 18;
-  const turns = RULES.turns;
+  // Zuganzahl der Fahrt (Missionen und Schnellfahrt weichen von RULES.turns ab), nie weniger als gefahren
+  const turns = Math.max(2, given ?? RULES.turns, ...series.map((x) => x.values.length));
   const x = (t: number) => L + ((t - 1) / (turns - 1)) * (W - L - 8);
   const y = (v: number) => 8 + (1 - v / 5) * (H - B - 8);
   return (
