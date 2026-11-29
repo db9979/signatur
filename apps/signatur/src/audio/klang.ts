@@ -1,12 +1,23 @@
 // Töne, Vibration und Klangkulisse. Alle Klänge werden mit WebAudio erzeugt (keine Tondateien). Der AudioContext
 // entsteht erst bei der ersten Berührung – vorher bleibt es still (Browser-Regel und Wunsch: „Ton aus bis zur ersten
-// Berührung“). Zwei Busse am selben Context: Signale (cue-Töne) und Kulisse (Dauerklänge, eigene Lautstärke).
+// Berührung“). Zwei Busse am selben Context: Signale (cue-Töne, signale.ts) und Kulisse (Dauerklänge, eigene
+// Lautstärke); beide laufen über einen Begrenzer (nie übersteuert). Alle Pegeländerungen gleiten (glide) – kein Knacken.
+//
+// iOS/Safari: der Context startet „suspended“ und kann nach einem Anruf, dem Sperrbildschirm oder einem Wechsel der App
+// „interrupted“ oder wieder „suspended“ sein. Er wird bei jeder Berührung fortgesetzt (touchend/pointerdown/keydown;
+// resume() wirkt dort nur in einer Benutzergeste), bei verborgener Seite weich ausgeblendet und angehalten, beim
+// Zurückkehren fortgesetzt und wieder eingeblendet.
 import { sceneKey, sceneLevels, type AmbienceScene } from "./kulisse.ts";
 import { AmbienceEngine } from "./kulisse-motor.ts";
+import { glide, playCue, type Cue } from "./signale.ts";
 
 export type { AmbienceScene, SceneLevels } from "./kulisse.ts";
 export { sceneLevels } from "./kulisse.ts";
-export type Cue = "ping" | "aktivsonar" | "warn" | "alarm" | "abwehr" | "treffer" | "klick";
+export type { Cue } from "./signale.ts";
+
+/** Vorgaben der Lautstärken (wie in den Einstellungen): Kulisse leise, Signale deutlich, aber nicht schrill. */
+export const DEFAULT_AMBIENCE_VOLUME = 0.35;
+export const DEFAULT_SIGNAL_VOLUME = 0.8;
 
 let ctx: AudioContext | null = null;
 let sigBus: GainNode | null = null;
@@ -14,9 +25,10 @@ let ambBus: GainNode | null = null;
 let soundOn = true;
 let vibrateOn = true;
 let unlocked = false;
+let primed = false;
 let ambienceOn = true;
-let ambienceVol = 0.35;
-let signalVol = 0.8;
+let ambienceVol = DEFAULT_AMBIENCE_VOLUME;
+let signalVol = DEFAULT_SIGNAL_VOLUME;
 
 let scene: AmbienceScene | null = null;
 let engine: AmbienceEngine | null = null;
@@ -31,19 +43,21 @@ const PREVIEW_SCENE: AmbienceScene = { sea: "seegang", speed: "marsch", submerge
 
 const clamp01 = (v: number | undefined, d: number): number => (typeof v === "number" && Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : d);
 const visible = (): boolean => typeof document === "undefined" || document.visibilityState !== "hidden";
+/** Läuft der Context nicht (suspended, oder unter iOS „interrupted“)? */
+const halted = (c: AudioContext): boolean => (c.state as string) !== "running" && c.state !== "closed";
 
 /** Einstellungen übernehmen. sound: false schaltet alles stumm; Lautstärken 0..1. */
 export function configureFeedback(o: { sound: boolean; vibration: boolean; ambience?: boolean; ambienceVolume?: number; signalVolume?: number }): void {
   soundOn = o.sound;
   vibrateOn = o.vibration;
   ambienceOn = o.ambience ?? true;
-  ambienceVol = clamp01(o.ambienceVolume, 0.35);
-  signalVol = clamp01(o.signalVolume, 0.8);
+  ambienceVol = clamp01(o.ambienceVolume, DEFAULT_AMBIENCE_VOLUME);
+  signalVol = clamp01(o.signalVolume, DEFAULT_SIGNAL_VOLUME);
   if (unlocked && soundOn) ensureContext();
   refresh();
 }
 
-/** Bei der ersten Berührung aufrufen (pointerdown/keydown), danach dürfen Töne klingen. */
+/** Bei jeder Berührung aufrufen (pointerdown/keydown): erlaubt Töne und setzt einen angehaltenen Context fort. */
 export function unlockAudio(): void {
   unlocked = true;
   if (!soundOn) return;
@@ -51,22 +65,53 @@ export function unlockAudio(): void {
   refresh();
 }
 
+/** In einer Benutzergeste: angehaltenen Context fortsetzen; beim ersten Mal ein stummer Puffer (ältere iOS-Versionen). */
+function wake(): void {
+  if (!ctx || !soundOn || !visible()) return;
+  if (!primed) {
+    primed = true;
+    try {
+      const src = ctx.createBufferSource();
+      src.buffer = ctx.createBuffer(1, 1, ctx.sampleRate);
+      src.connect(ctx.destination);
+      src.start(0);
+    } catch {
+      /* egal: nur eine Hilfe für alte Safari-Versionen */
+    }
+  }
+  if (halted(ctx)) void ctx.resume().catch(() => {});
+}
+
 function ensureContext(): void {
   try {
     const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!AC) return;
     if (!ctx) {
-      ctx = new AC();
+      ctx = new AC({ latencyHint: "interactive" });
+      // Begrenzer als Sicherheit: greift erst knapp unter Vollaussteuerung, sonst unhörbar
+      const limiter = ctx.createDynamicsCompressor();
+      limiter.threshold.value = -6;
+      limiter.knee.value = 3;
+      limiter.ratio.value = 20;
+      limiter.attack.value = 0.002;
+      limiter.release.value = 0.2;
+      limiter.connect(ctx.destination);
       sigBus = ctx.createGain();
-      sigBus.gain.value = signalVol;
-      sigBus.connect(ctx.destination);
+      sigBus.gain.value = 0;
+      sigBus.connect(limiter);
       ambBus = ctx.createGain();
       ambBus.gain.value = 0;
-      ambBus.connect(ctx.destination);
+      ambBus.connect(limiter);
       ctx.onstatechange = () => refresh();
-      if (typeof document !== "undefined") document.addEventListener("visibilitychange", onVisibility);
+      if (typeof document !== "undefined") {
+        document.addEventListener("visibilitychange", onVisibility);
+        window.addEventListener("pagehide", onVisibility);
+        window.addEventListener("pageshow", onVisibility);
+        // iOS zählt touchend (nicht pointerdown) als Geste, die Audio freigibt
+        for (const ev of ["touchend", "pointerdown", "keydown"]) window.addEventListener(ev, wake, { capture: true, passive: true });
+      }
     }
-    if (ctx.state === "suspended" && visible()) void ctx.resume().catch(() => {});
+    wake();
   } catch {
     ctx = null;
     sigBus = null;
@@ -79,24 +124,22 @@ function onVisibility(): void {
   if (suspendTimer) clearTimeout(suspendTimer);
   suspendTimer = null;
   if (visible()) {
-    if (soundOn && ctx.state === "suspended") void ctx.resume().catch(() => {});
+    if (soundOn && halted(ctx)) void ctx.resume().catch(() => {});
     refresh();
   } else {
     // erst weich ausblenden, dann anhalten (spart Akku, keine Klicks)
-    fadeBus(ambBus, 0, 0.15);
-    fadeBus(sigBus, 0, 0.15);
+    fadeBus(ambBus, 0, 0.05);
+    fadeBus(sigBus, 0, 0.05);
     suspendTimer = setTimeout(() => {
       suspendTimer = null;
       if (ctx && !visible() && ctx.state === "running") void ctx.suspend().catch(() => {});
-    }, 700);
+    }, 400);
   }
 }
 
 function fadeBus(bus: GainNode | null, v: number, tau: number): void {
   if (!bus || !ctx) return;
-  const t = ctx.currentTime;
-  bus.gain.cancelScheduledValues(t);
-  bus.gain.setTargetAtTime(v, t, tau);
+  glide(bus.gain, v, ctx.currentTime, tau);
 }
 
 /** Bringt Busse und Kulisse auf den aktuellen Stand (Einstellungen, Szene, Vorhören, Sichtbarkeit). */
@@ -177,37 +220,6 @@ export function canVibrate(): boolean {
   return typeof navigator !== "undefined" && typeof navigator.vibrate === "function";
 }
 
-function tone(c: AudioContext, out: AudioNode, o: { at: number; freq: number; to?: number; dur: number; type?: OscillatorType; gain?: number }): void {
-  const osc = c.createOscillator();
-  const g = c.createGain();
-  osc.type = o.type ?? "sine";
-  osc.frequency.setValueAtTime(o.freq, o.at);
-  if (o.to) osc.frequency.exponentialRampToValueAtTime(o.to, o.at + o.dur);
-  const peak = o.gain ?? 0.15;
-  g.gain.setValueAtTime(0.0001, o.at);
-  g.gain.exponentialRampToValueAtTime(peak, o.at + 0.012);
-  g.gain.exponentialRampToValueAtTime(0.0001, o.at + o.dur);
-  osc.connect(g).connect(out);
-  osc.start(o.at);
-  osc.stop(o.at + o.dur + 0.05);
-}
-
-function noise(c: AudioContext, out: AudioNode, o: { at: number; dur: number; gain?: number; lowpass?: number }): void {
-  const len = Math.max(1, Math.floor(c.sampleRate * o.dur));
-  const buf = c.createBuffer(1, len, c.sampleRate);
-  const data = buf.getChannelData(0);
-  for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len) ** 2;
-  const src = c.createBufferSource();
-  src.buffer = buf;
-  const f = c.createBiquadFilter();
-  f.type = "lowpass";
-  f.frequency.value = o.lowpass ?? 900;
-  const g = c.createGain();
-  g.gain.value = o.gain ?? 0.4;
-  src.connect(f).connect(g).connect(out);
-  src.start(o.at);
-}
-
 const VIBES: Record<Cue, number[]> = {
   ping: [],
   aktivsonar: [40, 60, 40],
@@ -228,36 +240,5 @@ export function cue(c: Cue): void {
     }
   }
   if (!soundOn || !ctx || !sigBus || ctx.state !== "running") return;
-  const out = sigBus;
-  const t = ctx.currentTime + 0.02;
-  switch (c) {
-    case "ping": // Sonar: heller Ton mit Nachhall
-      tone(ctx, out, { at: t, freq: 1480, to: 1400, dur: 0.9, gain: 0.12 });
-      tone(ctx, out, { at: t + 0.35, freq: 1480, to: 1400, dur: 0.6, gain: 0.04 });
-      break;
-    case "aktivsonar": // gegnerisches Aktivsonar: harter, tieferer Doppelping mit langem Nachhall
-      for (let i = 0; i < 2; i++) {
-        tone(ctx, out, { at: t + i * 0.55, freq: 3400, to: 3300, dur: 0.08, type: "square", gain: 0.05 });
-        tone(ctx, out, { at: t + i * 0.55, freq: 1100, to: 1050, dur: 1.1, gain: 0.13 });
-      }
-      break;
-    case "klick":
-      tone(ctx, out, { at: t, freq: 900, dur: 0.05, type: "triangle", gain: 0.05 });
-      break;
-    case "warn": // zwei Töne: Spur gehalten
-      tone(ctx, out, { at: t, freq: 660, dur: 0.18, type: "square", gain: 0.06 });
-      tone(ctx, out, { at: t + 0.22, freq: 880, dur: 0.22, type: "square", gain: 0.06 });
-      break;
-    case "alarm": // An- und abschwellend: Anflug
-      for (let i = 0; i < 3; i++) tone(ctx, out, { at: t + i * 0.32, freq: 520, to: 1040, dur: 0.28, type: "sawtooth", gain: 0.07 });
-      break;
-    case "abwehr": // kurzer Abschuss
-      noise(ctx, out, { at: t, dur: 0.18, gain: 0.25, lowpass: 2400 });
-      tone(ctx, out, { at: t, freq: 180, to: 60, dur: 0.2, type: "triangle", gain: 0.12 });
-      break;
-    case "treffer": // dumpfer Schlag
-      noise(ctx, out, { at: t, dur: 0.7, gain: 0.6, lowpass: 420 });
-      tone(ctx, out, { at: t, freq: 90, to: 35, dur: 0.6, type: "sine", gain: 0.3 });
-      break;
-  }
+  playCue(ctx, sigBus, c, ctx.currentTime + 0.02);
 }

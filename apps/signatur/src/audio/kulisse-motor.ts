@@ -1,7 +1,9 @@
 // Klangkulisse: WebAudio-Graph der Dauerklänge (Wellen, Maschine, Gefahrpuls) und der Funkrausch-Burst.
-// Alle Änderungen laufen über setTargetAtTime (weich, ohne Klicks). Die Knoten hängen an einem Ausgang
+// Alle Änderungen gleiten vom augenblicklichen Wert aus (glide, weich, ohne Klicks); läuft auch im OfflineAudioContext
+// (Pegelmessung in test/klang.test.ts). Die Knoten hängen an einem Ausgang
 // (dem Kulisse-Bus in klang.ts); Ein- und Ausblenden der ganzen Kulisse macht der Bus.
 import { ENGINE_THUMP_DEPTH, type SceneLevels } from "./kulisse.ts";
+import { glide } from "./signale.ts";
 
 /** Zeitkonstante der weichen Übergänge in Sekunden (≈ 3 τ bis zum Ziel). */
 const TAU = 0.6;
@@ -26,7 +28,7 @@ function noiseBuffer(c: BaseAudioContext, seconds: number): AudioBuffer {
 }
 
 export class AmbienceEngine {
-  private readonly c: AudioContext;
+  private readonly c: BaseAudioContext;
   private readonly noise: AudioBuffer;
   private readonly nodes: AudioScheduledSourceNode[] = [];
   private readonly waveFilter: BiquadFilterNode;
@@ -45,7 +47,7 @@ export class AmbienceEngine {
   private readonly danAmt: GainNode;
   private stopped = false;
 
-  constructor(c: AudioContext, out: AudioNode) {
+  constructor(c: BaseAudioContext, out: AudioNode) {
     this.c = c;
     this.noise = noiseBuffer(c, 3);
     const t = c.currentTime;
@@ -114,10 +116,7 @@ export class AmbienceEngine {
   apply(l: SceneLevels): void {
     if (this.stopped) return;
     const t = this.c.currentTime;
-    const to = (p: AudioParam, v: number, tau = TAU): void => {
-      p.cancelScheduledValues(t);
-      p.setTargetAtTime(v, t, tau);
-    };
+    const to = (p: AudioParam, v: number, tau = TAU): void => glide(p, v, t, tau);
     to(this.waveGain.gain, l.waveGain, 1.2);
     to(this.swellAmt.gain, l.waveGain * l.swellDepth, 1.2);
     to(this.swellLfo.frequency, l.swellRate, 2);
@@ -156,7 +155,7 @@ export class AmbienceEngine {
 }
 
 /** Funkrauschen: 0,4–0,7 s gefiltertes Rauschen mit kurzen Aussetzern, weich ein- und ausgeblendet. */
-export function radioBurst(c: AudioContext, out: AudioNode, noise: AudioBuffer, gain: number): void {
+export function radioBurst(c: BaseAudioContext, out: AudioNode, noise: AudioBuffer, gain: number): void {
   const t = c.currentTime + 0.02;
   const dur = 0.4 + Math.random() * 0.3;
   const src = c.createBufferSource();
