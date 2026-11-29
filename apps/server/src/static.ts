@@ -19,6 +19,7 @@ const TYPES: Record<string, string> = {
   ".woff": "font/woff",
   ".woff2": "font/woff2",
   ".txt": "text/plain; charset=utf-8",
+  ".pdf": "application/pdf",
 };
 const GZIP = new Set([".html", ".js", ".mjs", ".css", ".json", ".webmanifest", ".svg", ".txt"]);
 
@@ -73,7 +74,7 @@ export class StaticFiles {
     let served = rel;
     if (!e) {
       // Programmteile, die fehlen, nie durch index.html ersetzen (sonst lädt der Browser HTML als Skript)
-      if (rel.startsWith("/assets/") || /\.(js|css|png|svg|woff2?|json|webmanifest)$/.test(rel)) return false;
+      if (rel.startsWith("/assets/") || /\.(js|css|png|svg|woff2?|json|webmanifest|pdf)$/.test(rel)) return false;
       e = this.load("/index.html");
       served = "/index.html";
       if (!e) return false;
