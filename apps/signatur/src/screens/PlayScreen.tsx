@@ -34,6 +34,7 @@ import { nextCursor } from "../components/fahrt/Zielwahl.ts";
 import { mapText } from "../lage/vorlesen.ts";
 import { useFinger, useGroesse, useKopfHoehe } from "../components/layout/Geruest.tsx";
 import { useUnitCard } from "../components/Einheitenkarte.tsx";
+import type { PartnerKarte } from "../components/karte/Partner.tsx";
 
 const sw = (c: string, dash = false) => <span aria-hidden="true" className="inline-block h-3 w-3 rounded-sm" style={{ background: dash ? "transparent" : c, border: `1px ${dash ? "dashed" : "solid"} ${c}` }} />;
 
@@ -65,6 +66,8 @@ export function PlayScreen(props: {
   onSheet?: (open: boolean) => void;
   onSubmit?: (o: Orders) => void; // 0.7.0 Partie: Befehle an den Server statt lokal auswerten
   waiting?: string | null; // 0.7.0 Partie: abgegeben, „Warte auf Gegner“ (Ausführen gesperrt)
+  partner?: PartnerKarte | null; // 0.8.0 Gemeinsam: Partner auf der Karte
+  zusatz?: { lage?: ReactNode; befehle?: ReactNode; karte?: ReactNode }; // 0.8.0 Gemeinsam: Partner, Datenlink, Nachrichten
 }) {
   const { state: s } = props;
   const size = useGroesse();
@@ -332,6 +335,7 @@ export function PlayScreen(props: {
       highlight={highlight}
       cursor={cursor}
       description={srMap}
+      partner={props.partner ?? null}
       live={{ speed: orders.speed, tracking: (coast?.stage ?? 0) >= 2 && !!coast?.sure, attacks, pings, onCue: cue, onSettled: setSettled }}
       zoom={{ enabled: true, focus: desktop ? null : focus, focusKey, tapZoom: finger }}
       fill
@@ -406,6 +410,8 @@ export function PlayScreen(props: {
         error={error}
         overlay={overlay}
         srLage={srLage}
+        zusatzLage={props.zusatz?.lage}
+        zusatzBefehle={props.zusatz?.befehle}
       />
     );
 
@@ -439,6 +445,7 @@ export function PlayScreen(props: {
       error={error}
       eventBadge={eventBadge}
       srLage={srLage}
+      zusatzKarte={props.zusatz?.karte}
       sheet={
         tab === "massnahmen" ? (
           <div className="grid gap-4" data-testid="details">

@@ -46,6 +46,7 @@ export function FahrtHandy(p: {
   eventBadge: string | null; // laufendes Ereignis (Plakette)
   overlay: ReactNode; // Bildkarte
   srLage: string; // Lage für Bildschirmleser
+  zusatzKarte?: ReactNode; // 0.8.0 Gemeinsam: ausklappbare Partner-/Nachrichtenleiste über der Karte (unten rechts)
 }) {
   const [fbOpen, setFbOpen] = useState(false);
   const pop = p.pop;
@@ -99,6 +100,7 @@ export function FahrtHandy(p: {
             Legende
           </button>
         </div>
+        {p.zusatzKarte}
         {(covered || fbOpen) && <button type="button" aria-label="Tafel schließen" className="absolute inset-0 z-30 bg-black/25" onClick={closeAll} data-testid="karte-abdecken" />}
         {pop === "lage" && (
           <Tafel title="Lage" onClose={() => p.onPop(null)} testId="lage-tafel">

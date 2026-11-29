@@ -44,10 +44,13 @@ export function FahrtPC(p: {
   error: string | null;
   overlay: ReactNode;
   srLage: string;
+  zusatzLage?: ReactNode; // 0.8.0 Gemeinsam: Partner und Nachrichten oben in der Lage-Spalte
+  zusatzBefehle?: ReactNode; // 0.8.0 Gemeinsam: Datenlink und Fla-Schirm oben bei den Befehlen
 }) {
   const [sigOpen, setSigOpen] = useState(() => typeof window !== "undefined" && window.innerHeight >= 900); // große Fenster: gleich offen
   const lage = (
     <>
+      {p.zusatzLage}
       <WarningList warnings={p.warnings} onHelp={p.onHelp} activeHighlight={p.highlight} />
       <ChainPanel state={p.state} known={p.known} />
       <Rule />
@@ -62,6 +65,7 @@ export function FahrtPC(p: {
   );
   const befehle = (
     <>
+      {p.zusatzBefehle}
       <div className="grid gap-3">{p.controls}</div>
       {p.measures}
       {p.bearing}

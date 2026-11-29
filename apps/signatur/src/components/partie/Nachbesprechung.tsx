@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import type { Rolle } from "../../core.ts";
 import { RULES, buildDebrief, turnsOf } from "../../core.ts";
 import type { Nachbesprechung as NB, PartieAnsicht } from "../../konto/partien.ts";
-import { ROLLEN_NAME } from "../../konto/partien.ts";
+import { rollenName } from "../../konto/partien.ts";
 import { ChainChart } from "../ChainChart.tsx";
 import { EnemyReplay } from "../EnemyReplay.tsx";
 import { WahreLage } from "../nachbesprechung/WahreLage.tsx";
@@ -55,7 +55,8 @@ export function PartieNachbesprechung(p: { a: PartieAnsicht; onBack: () => void;
   useKopfHoehe();
   const me: Rolle = p.a.rolle;
   const won = e.sieger === me;
-  const titel = e.sieger === null ? "Ohne Wertung" : won ? `Sieg als ${ROLLEN_NAME[me]}` : `Niederlage als ${ROLLEN_NAME[me]}`;
+  const art = p.a.art;
+  const titel = e.sieger === null ? "Ohne Wertung" : won ? `Sieg als ${rollenName(art, me)}` : `Niederlage als ${rollenName(art, me)}`;
   const rv = p.a.revanche;
   const revanche = rv ? (
     rv.vonMir ? (
@@ -77,11 +78,11 @@ export function PartieNachbesprechung(p: { a: PartieAnsicht; onBack: () => void;
   const kopf = (
     <div className="grid gap-2">
       <SeitenKopf back={{ label: "Partien", onClick: p.onBack }} kicker={`Partie gegen ${p.a.gegner ?? "?"} · Nachbesprechung`} title={titel} testId="partie-ergebnis" />
-      <p className="px-1 text-sm">{GRUND[e.grund ?? ""] ?? ""}{e.aufgegeben ? ` (${ROLLEN_NAME[e.aufgegeben]})` : ""}</p>
+      <p className="px-1 text-sm">{GRUND[e.grund ?? ""] ?? ""}{e.aufgegeben ? ` (${rollenName(art, e.aufgegeben)})` : ""}</p>
       {e.wertung.gewertet && (
         <div className="grid gap-2 sm:grid-cols-2" data-testid="wertung-beide">
-          <Wertung titel="Jäger" w={e.wertung.jaeger} sieger={e.sieger === "jaeger"} />
-          <Wertung titel="Gejagter" w={e.wertung.gejagter} sieger={e.sieger === "gejagter"} />
+          <Wertung titel={rollenName(art, "jaeger")} w={e.wertung.jaeger} sieger={e.sieger === "jaeger"} />
+          <Wertung titel={rollenName(art, "gejagter")} w={e.wertung.gejagter} sieger={e.sieger === "gejagter"} />
         </div>
       )}
       <div className="grid gap-2">{revanche}</div>

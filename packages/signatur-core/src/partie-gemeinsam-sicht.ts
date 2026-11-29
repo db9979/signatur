@@ -75,7 +75,7 @@ function mitDatenlink(own: GameState, partner: GameState, zug: number): GameStat
   const bearings = partner.bearings.filter((b) => b.turn >= zug).map((b) => ({ ...b, label: `${b.label} (Partner)` }));
   const msgs: Message[] = partner.messages
     .filter((m) => m.turn === zug && m.event && GETEILT.has(m.event.art))
-    .map((m) => ({ turn: m.turn, level: m.level, text: `Datenlink – Partner: ${m.text}`, event: { art: "funkspruch" as const, zug: m.turn } }));
+    .map((m) => ({ turn: m.turn, level: m.level, text: `Datenlink – Partner: ${m.text}` })); // ohne Ereignis: zählt nicht zur eigenen Kette
   return { ...own, marks: [...own.marks, ...marks], bearings: [...own.bearings, ...bearings], messages: [...own.messages, ...msgs] };
 }
 

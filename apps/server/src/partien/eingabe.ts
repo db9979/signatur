@@ -169,7 +169,6 @@ export function parseNeuePartie(raw: unknown): NeuePartieEingabe {
   if (art === "gemeinsam") mission = oneOf(o.mission ?? "geleit", ["geleit", "durchbruch2"] as const, "Mission");
   else if (art === "ujagd") {
     mission = schauplatz === "offen" ? "sperrlinie" : oneOf(o.mission ?? "durchbruch", PARTIE.ujagd.missionen, "Mission");
-    if (schauplatz === "zufall" && mission !== "durchbruch") bad("Mission (Lauschposten nur mit festem Küstenschauplatz)");
   }
   return {
     art,

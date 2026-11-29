@@ -1,24 +1,28 @@
 // Zug des Jägers (VORLAGE-MEHRSPIELER 3.2): Lagebild nur aus eigenem Wissen – eigene Mittel, Kontakte mit
 // Unsicherheit, Kette je Seite, vermuteter Ort. Befehle mit 3 Befehlspunkten: Sensor senden/schweigen (0), Schnellboot
 // oder U-Boot bewegen (1), Aufklärer-Kurs (1), Feuerbefehl ab Kette 4 auf den vermuteten Ort (1, mit Rückfrage),
-// Scheinmeldung (2). PC dreispaltig (Lage · Karte · Befehle), Handy: Karte über die Resthöhe, Befehle und Lage im Blatt.
+// Scheinmeldung (2). U-Boot gegen U-Jäger (VORLAGE 4): Fregatte bewegen (1) und aktives Sonar (0, verrät sie dem
+// U-Boot), Hubschrauber-Tauchpunkt (1), Bojenfeld des Aufklärers (1). PC dreispaltig (Lage · Karte · Befehle), Handy:
+// Karte über die Resthöhe, Befehle und Lage im Blatt.
 import { useMemo, useState } from "react";
 import type { Hex, JaegerBefehle, JaegerEinheit, JaegerSicht, Richtung, ScheinVorlage, Threat } from "../../core.ts";
-import { PARTIE, RICHTUNGEN, RULES, SCHEIN_VORLAGEN, allHexes, befehlsPunkte, canMove, dist, key, leereBefehle, splitUnit, unitSpeed } from "../../core.ts";
+import { PARTIE, RICHTUNGEN, RULES, SCHEIN_VORLAGEN, allHexes, befehlsPunkte, canMove, dist, isWater, key, leereBefehle, splitUnit, unitSpeed } from "../../core.ts";
 import { Button, Chip, Confirm, Segmented, Sheet, choiceLook } from "../ui.tsx";
 import { RESTHOEHE, useGroesse, useKopfHoehe } from "../layout/Geruest.tsx";
 import { Lagekarte } from "./Lagekarte.tsx";
 import { JaegerLage, JaegerMeldungen } from "./JaegerLage.tsx";
 
-const MOBIL = ["schnellboot", "uboot"];
+const MOBIL = ["schnellboot", "uboot", "ujagdfregatte", "ujagdheli"];
+type Modus = "bewegen" | "kurs" | "bojen";
 
 function asThreat(e: JaegerEinheit): Threat {
   return { id: e.id, ...splitUnit(e.art), side: e.seite, pos: e.pos, alive: e.alive, ammo: e.ammo, active: e.active, dir: 1, row: e.pos.r } as Threat;
 }
 
 /** Felder, die eine Einheit in diesem Zug erreichen kann (der Kern prüft dasselbe noch einmal). */
-export function zielFelder(js: JaegerSicht, e: JaegerEinheit, art: "bewegen" | "kurs"): Hex[] {
+export function zielFelder(js: JaegerSicht, e: JaegerEinheit, art: Modus): Hex[] {
   if (art === "kurs") return allHexes(js.map);
+  if (art === "bojen") return allHexes(js.map).filter((h) => isWater(js.map, h) && dist(h, e.pos) <= PARTIE.ujagd.bojenWeite);
   const t = asThreat(e);
   const sp = unitSpeed(t, js.schauplatz === "offen", RULES);
   return allHexes(js.map).filter((h) => dist(h, e.pos) <= sp && dist(h, e.pos) > 0 && canMove(t, h, js.map, sp));
@@ -35,9 +39,10 @@ export function JaegerZug(p: {
   onAufgeben: () => void;
 }) {
   const js = p.sicht;
-  const [b, setB] = useState<JaegerBefehle>(() => p.start ?? { ...leereBefehle(), schweigen: js.einheiten.filter((e) => e.schweigt && e.alive).map((e) => e.id) });
+  const ujagd = js.art === "ujagd";
+  const [b, setB] = useState<JaegerBefehle>(() => p.start ?? { ...leereBefehle(), schweigen: js.einheiten.filter((e) => e.schweigt && e.alive).map((e) => e.id), ...(ujagd ? { aktiv: js.einheiten.filter((e) => e.aktiv && e.alive).map((e) => e.id), bojen: {} } : {}) });
   const [sel, setSel] = useState<string | null>(null);
-  const [modus, setModus] = useState<"bewegen" | "kurs" | null>(null);
+  const [modus, setModus] = useState<Modus | null>(null);
   const [feuerAsk, setFeuerAsk] = useState<string | null>(null);
   const [sheet, setSheet] = useState<"befehle" | "lage" | null>(null);
   const [busy, setBusy] = useState(false);
@@ -58,10 +63,13 @@ export function JaegerZug(p: {
   const onHex = (h: Hex) => {
     if (!unit || !modus) return;
     if (modus === "bewegen") set({ bewegen: { ...b.bewegen, [unit.id]: h } });
+    else if (modus === "bojen") set({ bojen: { ...(b.bojen ?? {}), [unit.id]: h }, kurs: without(b.kurs, unit.id) });
     else set({ kurs: { ...b.kurs, [unit.id]: h } });
     setModus(null);
   };
   const toggleSchweigen = (id: string) => set({ schweigen: b.schweigen.includes(id) ? b.schweigen.filter((x) => x !== id) : [...b.schweigen, id] });
+  const aktiv = b.aktiv ?? [];
+  const toggleAktiv = (id: string) => set({ aktiv: aktiv.includes(id) ? aktiv.filter((x) => x !== id) : [...aktiv, id] });
   const send = async () => {
     if (bp > PARTIE.bp) return setErr(`Höchstens ${PARTIE.bp} Befehlspunkte.`);
     setBusy(true);
@@ -79,6 +87,7 @@ export function JaegerZug(p: {
   const plan = [
     ...Object.entries(b.bewegen).map(([id, h]) => ({ von: js.einheiten.find((e) => e.id === id)?.pos as Hex, nach: h, art: "bewegen" as const })),
     ...Object.entries(b.kurs).map(([id, h]) => ({ von: js.einheiten.find((e) => e.id === id)?.pos as Hex, nach: h, art: "kurs" as const })),
+    ...Object.entries(b.bojen ?? {}).map(([id, h]) => ({ von: js.einheiten.find((e) => e.id === id)?.pos as Hex, nach: h, art: "kurs" as const })),
   ].filter((x) => x.von);
   const karte = (
     <Lagekarte
@@ -104,10 +113,13 @@ export function JaegerZug(p: {
 
   const einheitZeile = (e: JaegerEinheit) => {
     const mobile = MOBIL.includes(e.art);
+    const heli = e.art === "ujagdheli";
     const air = e.art === "aufklaerer";
     const sensor = e.art !== "minenfeld" && e.art !== "batterie";
     const moved = b.bewegen[e.id];
     const course = b.kurs[e.id];
+    const boje = b.bojen?.[e.id];
+    const heliWartet = heli && !e.active && js.zug < (e.abZug ?? 2);
     const on = sel === e.id;
     return (
       <div key={e.id} className={`grid gap-1 rounded-lg border px-2 py-1.5 ${on ? choiceLook(true) : "border-rule2 bg-card"}`} data-testid={`einheit-${e.id}`}>
@@ -117,7 +129,9 @@ export function JaegerZug(p: {
           </span>
           <span className="text-xs font-normal text-ink2">
             {e.art === "minenfeld" ? `${e.felder?.length ?? 1} ${(e.felder?.length ?? 1) === 1 ? "Feld" : "Felder"}` : e.ammo ? `${e.ammo} Salven` : ""}
-            {air && !e.active ? ` ab Zug ${e.abZug}` : ""}
+            {(air || heli) && !e.active ? ` ab Zug ${e.abZug}` : ""}
+            {e.bisZug ? ` hört bis Zug ${e.bisZug}` : ""}
+            {e.aktiv ? " · sendete aktiv" : ""}
           </span>
         </button>
         {on && !warten && (
@@ -129,11 +143,22 @@ export function JaegerZug(p: {
                   Fahrt nach {moved.c},{moved.r} aufheben
                 </Button>
               ) : (
-                <Button kind="ghost" disabled={left < PARTIE.kosten.bewegen} onClick={() => setModus(modus === "bewegen" ? null : "bewegen")} testId="bewegen">
-                  {modus === "bewegen" ? "Ziel auf der Karte wählen …" : "Bewegen (1 BP)"}
+                <Button kind="ghost" disabled={left < PARTIE.kosten.bewegen || heliWartet} onClick={() => setModus(modus === "bewegen" ? null : "bewegen")} testId="bewegen">
+                  {modus === "bewegen" ? "Ziel auf der Karte wählen …" : heli ? (heliWartet ? `Tauchpunkt ab Zug ${e.abZug}` : "Tauchpunkt wählen (1 BP)") : "Bewegen (1 BP)"}
                 </Button>
               ))}
-            {air &&
+            {e.art === "ujagdfregatte" && <Chip on={aktiv.includes(e.id)} label={aktiv.includes(e.id) ? "Aktives Sonar an" : "Aktives Sonar aus"} hint="0 BP · findet sicher, verrät die Fregatte" onClick={() => toggleAktiv(e.id)} testId="aktivsonar" />}
+            {air && ujagd && e.active &&
+              (boje ? (
+                <Button kind="ghost" onClick={() => set({ bojen: without(b.bojen ?? {}, e.id) })} testId="bojen-aufheben">
+                  Bojenfeld {boje.c},{boje.r} aufheben
+                </Button>
+              ) : (
+                <Button kind="ghost" disabled={left < PARTIE.kosten.bojen || !(e.bojen ?? 0)} onClick={() => setModus(modus === "bojen" ? null : "bojen")} testId="bojen">
+                  {modus === "bojen" ? "Feld für die Bojen wählen …" : `Bojenfeld legen (1 BP · noch ${e.bojen ?? 0})`}
+                </Button>
+              ))}
+            {air && !boje &&
               (course ? (
                 <Button kind="ghost" onClick={() => set({ kurs: without(b.kurs, e.id) })} testId="kurs-aufheben">
                   Kurs {course.c},{course.r} aufheben
@@ -244,7 +269,7 @@ export function JaegerZug(p: {
             <span aria-hidden="true">◀</span> Partien
           </button>
           <h1 className="font-serif text-2xl font-semibold" tabIndex={-1}>
-            Die Küste führen
+            {ujagd ? "Die U-Jagd führen" : "Die Küste führen"}
           </h1>
           {lage}
           {meldungen}
@@ -278,7 +303,7 @@ export function JaegerZug(p: {
         ))}
       </div>
       <div className="min-h-0 flex-1">{karte}</div>
-      {modus && <p className="text-sm text-see" aria-live="polite">{modus === "bewegen" ? "Ziel für die Fahrt antippen (umrandet)." : "Kursziel des Aufklärers antippen."}</p>}
+      {modus && <p className="text-sm text-see" aria-live="polite">{modus === "bewegen" ? "Ziel antippen (umrandet)." : modus === "bojen" ? "Feld für das Bojenfeld antippen (umrandet)." : "Kursziel des Aufklärers antippen."}</p>}
       <div className="grid grid-cols-[auto_auto_1fr] items-center gap-1.5 pb-2">
         <Button kind="ghost" onClick={() => setSheet("befehle")} testId="blatt-befehle">
           Befehle {bp}/{PARTIE.bp}
