@@ -27,7 +27,7 @@ export function K02Schnellstart() {
       <p>
         Der <b>Lagebrief</b> zeigt die Karte mit den <b>vermuteten</b> Gegnern als Marken und eine Wettervorhersage. Auf Leicht stimmt alles, was dort steht. Auf Normal ist {R.brief.errors.normal === 1 ? "eine Angabe" : `${R.brief.errors.normal} Angaben`} falsch, auf Schwer sind es {R.brief.errors.schwer} – entweder fehlt ein Gegner, oder einer ist erfunden.
       </p>
-      <Bild name="lagebrief-handy" legende={{ karte: "Karte mit vermuteten Gegnern (gestrichelt, mit „?“).", text: "Lagetext: wer wo vermutet wird.", verlass: "Wie verlässlich der Lagebrief ist.", vorhersage: "Wettervorhersage für die Fahrt.", weiter: "Weiter zur Ausrüstung." }} />
+      <Bild name="lagebrief-handy" legende={{ karte: "Karte mit vermuteten Gegnern (gestrichelt, mit „?“).", text: "Lagetext: wer wo vermutet wird.", verlass: "Wie verlässlich der Lagebrief ist.", vorhersage: "Wettervorhersage für die Fahrt.",}} />
 
       <H2 id="schnell-ausruestung">4. Ausrüstung wählen</H2>
       <p>

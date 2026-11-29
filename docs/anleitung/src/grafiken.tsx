@@ -117,7 +117,7 @@ export function WarnzeitGrafik() {
     { name: "kurz", wann: `Abstrahlung still oder Schütze ≤ ${d.shortMaxDist} Felder`, schritte: ["Nahbereich"] },
   ];
   return (
-    <svg className="kette-grafik" viewBox="0 0 174 40" role="img" aria-label="Warnzeit lang, normal, kurz">
+    <svg className="kette-grafik" viewBox="0 0 174 40" role="img" aria-label="Warnzeit lang, normal, kurz" style={{ width: "135mm" }}>
       {stufen.map((s, i) => (
         <g key={s.name} transform={`translate(0 ${i * 13})`}>
           <text x={0} y={7.5} fontSize={4.6} fontWeight={600} fill="#14243a" fontFamily="Fraunces, serif">

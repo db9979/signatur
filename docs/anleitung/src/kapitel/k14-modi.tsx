@@ -59,7 +59,7 @@ export function K14Modi() {
         </li>
       </ul>
       <BildZeile>
-        <Bild name="werft-handy" legende={{ punkte: "Werftpunkte und Kosten des Auftrags.", rumpf: "Rumpf reparieren.", fla: "Fla-FK nachladen.", fahrten: "Bisherige Fahrten des Feldzugs.", weiter: "Weiter zur nächsten Fahrt." }} />
+        <Bild name="werft-handy" legende={{ punkte: "Werftpunkte und Kosten des Auftrags.", rumpf: "Rumpf reparieren.", fla: "Fla-FK nachladen.", fahrten: "Bisherige Fahrten des Feldzugs."}} />
         <Bild name="feldzug-stand" unter="Der laufende Feldzug auf der Startseite." breite={80} />
       </BildZeile>
       <Merke>

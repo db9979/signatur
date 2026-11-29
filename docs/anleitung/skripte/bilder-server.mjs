@@ -102,7 +102,7 @@ export async function serverbilder(album, browser) {
   const srv = await startServer(18093);
   try {
     let code = null;
-    const adminDev = await album.geraet(browser, PC, { uhr: false });
+    const adminDev = await album.geraet(browser, PC, { uhr: false, bleibt: true });
     const admin = adminDev.page;
     await album.szene("Admin", async () => {
       await register(admin, srv, ADMIN, "Admiral", null, null, null);

@@ -14,10 +14,11 @@ export class Fotoalbum {
     this.dir = dir;
     this.bilder = {};
     this.fehler = [];
+    this.offen = [];
   }
 
   /** Neues Gerät; `einstellungen` landet vor dem ersten Laden im Speicher des Spiels. */
-  async geraet(browser, vp, { uhr = true, einstellungen = { introSeen: true, theme: "light" }, bewegung = "reduce", stand = null } = {}) {
+  async geraet(browser, vp, { uhr = true, einstellungen = { introSeen: true, theme: "light" }, bewegung = "reduce", stand = null, bleibt = false } = {}) {
     const mobile = vp.width < 600;
     const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: 2, isMobile: mobile, hasTouch: mobile, colorScheme: "light", reducedMotion: bewegung, locale: "de-DE", timezoneId: "Europe/Berlin" });
     if (uhr) await ctx.clock.setFixedTime(UHR);
@@ -32,6 +33,7 @@ export class Fotoalbum {
     );
     const page = await ctx.newPage();
     page.mobile = mobile;
+    if (!bleibt) this.offen.push(ctx);
     return { ctx, page };
   }
 
@@ -43,6 +45,7 @@ export class Fotoalbum {
     try {
       await page.waitForTimeout(pause);
       let clip = { x: 0, y: 0, width: page.viewportSize().width, height: page.viewportSize().height };
+      let altesFenster = null;
       if (voll) {
         // ganze Seite (oben beginnend), höchstens 1,5 Bildschirmhöhen
         await page.evaluate(() => window.scrollTo(0, 0));
@@ -56,9 +59,26 @@ export class Fotoalbum {
         // mittig ins Bild holen: oben klebt sonst die feste Kopfzeile darüber
         await target.evaluate((e) => e.scrollIntoView({ block: "center" }));
         await page.waitForTimeout(150);
-        const b = await target.boundingBox();
+        let b = await target.boundingBox();
         if (!b) throw new Error(`Ausschnitt ${element} nicht sichtbar`);
+        if (b.height > clip.height - 120) {
+          // höher als der Bildschirm: Fenster für dieses Bild vergrößern (Kopfzeile bleibt so an ihrem Platz)
+          altesFenster = page.viewportSize();
+          await page.setViewportSize({ width: altesFenster.width, height: Math.ceil(b.height + 200) });
+          await target.evaluate((e) => e.scrollIntoView({ block: "center" }));
+          await page.waitForTimeout(200);
+          b = (await target.boundingBox()) ?? b;
+        }
         clip = { x: b.x, y: b.y, width: b.width, height: b.height };
+        // feste Kopfzeile des Spiels nicht mit abbilden
+        const kopf = await target.evaluate((e) => {
+          const h = document.querySelector("header");
+          return h && !h.contains(e) && getComputedStyle(h).position !== "static" ? h.getBoundingClientRect().bottom : 0;
+        });
+        if (clip.y < kopf) {
+          clip.height -= kopf - clip.y;
+          clip.y = kopf;
+        }
       }
       const datei = `${name}.jpg`;
       const opts = { path: join(this.dir, datei), type: "jpeg", quality: 84 };
@@ -87,6 +107,7 @@ export class Fotoalbum {
         }
         marken.push({ id, x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h) });
       }
+      if (altesFenster) await page.setViewportSize(altesFenster);
       this.bilder[name] = { datei, w: Math.round(clip.width), h: Math.round(clip.height), art: art ?? (element ? "ausschnitt" : page.mobile ? "handy" : "pc"), marken };
       console.log(`  Bild ${name}${marken.length ? ` (${marken.length} Markierungen)` : ""}`);
     } catch (e) {
@@ -94,13 +115,19 @@ export class Fotoalbum {
     }
   }
 
-  /** Eine Szene ausführen; Fehler kosten nur die Bilder dieser Szene. */
+  /** Eine Szene ausführen (bei einem Fehler ein zweites Mal); Fehler kosten nur die Bilder dieser Szene. */
   async szene(titel, fn) {
-    console.log(`Szene: ${titel}`);
-    try {
-      await fn();
-    } catch (e) {
-      this.fehler.push(`Szene „${titel}“ abgebrochen: ${String(e).split("\n")[0]}`);
+    for (const versuch of [1, 2]) {
+      console.log(`Szene: ${titel}${versuch > 1 ? " (zweiter Versuch)" : ""}`);
+      try {
+        await fn();
+        return;
+      } catch (e) {
+        if (versuch === 2) this.fehler.push(`Szene „${titel}“ abgebrochen: ${String(e).split("\n")[0]}`);
+      } finally {
+        // offene Geräte dieser Szene schließen (auch nach einem Fehler)
+        for (const c of this.offen.splice(0)) await c.close().catch(() => undefined);
+      }
     }
   }
 

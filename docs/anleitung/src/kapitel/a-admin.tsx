@@ -59,7 +59,7 @@ export function AnhangAdmin() {
           <b>Fahrten:</b> eingereichte Fahrten sehen und Einträge aus der Bestenliste entfernen.
         </li>
       </ul>
-      <Bild name="admin-spieler-pc" legende={{ suche: "Spieler suchen.", zeile: "Ein Spieler mit Status.", sperren: "Sperren oder freischalten." }} />
+      <Bild name="admin-spieler-pc" legende={{ suche: "Spieler suchen.", zeile: "Ein Spieler mit Status."}} />
       <Bild name="admin-fahrten-pc" legende={{ fahrten: "Eingereichte Fahrten.", entfernen: "Eintrag aus der Bestenliste entfernen." }} />
 
       <H2 id="admin-anleitung">Diese Anleitung</H2>

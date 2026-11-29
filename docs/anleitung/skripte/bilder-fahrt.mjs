@@ -20,8 +20,7 @@ export async function startbilder(album, browser, base) {
         marks: [
           ["tagesfahrt", T("tagesfahrt-info")],
           ["feldzug", T("feldzug-neu")],
-          ["frei", T("schiff-korvette")],
-          ["lagebrief", T("lagebrief")],
+          ...(suf === "pc" ? [["frei", T("schiff-korvette")]] : []),
           ["auszeichnungen", T("auszeichnungen-oeffnen")],
           ["bestenliste", T("bestenliste-oeffnen")],
           ["konto", T("konto-oeffnen")],

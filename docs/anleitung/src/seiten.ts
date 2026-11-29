@@ -53,7 +53,13 @@ export function paginate(fluss: HTMLElement, ziel: HTMLElement, kopf: Kopf): Umb
   function trailingHeadings(): Element[] {
     const out: Element[] = [];
     if (!inhalt) return out;
-    for (let el = inhalt.lastElementChild; el && isHeading(el); el = el.previousElementSibling) out.unshift(el);
+    let el = inhalt.lastElementChild;
+    // Ein kurzer Absatz direkt nach einer Überschrift (Einleitung zum folgenden Bild oder zur Tabelle) zieht mit um
+    if (el && el.tagName === "P" && el.previousElementSibling && isHeading(el.previousElementSibling) && el.getBoundingClientRect().height < 80) {
+      out.unshift(el);
+      el = el.previousElementSibling;
+    }
+    for (; el && isHeading(el); el = el.previousElementSibling) out.unshift(el);
     if (out.length === inhalt.children.length) return []; // Seite nur aus Überschriften: nicht umziehen
     return out;
   }

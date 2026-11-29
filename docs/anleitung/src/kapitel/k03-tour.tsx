@@ -49,7 +49,7 @@ export function K03Tour() {
         Am Handy liegen die Einzelheiten in einem Blatt, das du über <b>Maßnahmen</b> hochziehst und mit „Ausblenden“ wieder schließt. Am PC stehen sie dauerhaft rechts neben der Karte.
       </p>
       <BildZeile>
-        <Bild name="blatt-handy" legende={{ risiko: "Risiko-Vorschau für den nächsten Zug.", signatur: "Signaturleiste: deine sechs Signaturen im nächsten Zug.", bezug: "Bezugspeilung: wohin Bug oder Breitseite zeigen.", griff: "Blatt ausblenden." }} />
+        <Bild name="blatt-handy" legende={{ risiko: "Risiko-Vorschau für den nächsten Zug.", signatur: "Signaturleiste: deine sechs Signaturen im nächsten Zug.", griff: "Blatt ausblenden." }} />
         <Bild name="blatt-massnahmen-handy" legende={{ kp: "Kommandopunkte dieses Zugs.", ir: "IR-Unterdrückung.", abdunkeln: "Abdunkeln (nachts).", entmag: "Entmagnetisierung (mit Anlage).", stoeren: "Stören (mit Störsender).", heli: "Bordhubschrauber starten.", geschuetz: "Bordgeschütz.", brand: "Brand bekämpfen." }} />
       </BildZeile>
 
