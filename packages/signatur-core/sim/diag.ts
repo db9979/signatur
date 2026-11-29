@@ -2,7 +2,7 @@
 // Aufruf: node sim/diag.ts [Spielweise] [normal] [korvette] [seeds]
 import type { Difficulty, ShipClass } from "../src/index.ts";
 import { RULES } from "../src/index.ts";
-import { STRATEGIES } from "./strategies.ts";
+import { LOADOUTS, STRATEGIES } from "./strategies.ts";
 import { playOne } from "./simulate.ts";
 
 const [name = "Rennfahrer", diff = "normal", cls = "korvette", n = "300"] = process.argv.slice(2);
@@ -10,7 +10,7 @@ const first4: Record<string, number> = {};
 const end: Record<string, number> = {};
 const pattern: Record<string, number> = {};
 for (let i = 0; i < Number(n); i++) {
-  const s = playOne(`sim-${i}`, diff as Difficulty, cls as ShipClass, STRATEGIES[name]!, RULES);
+  const s = playOne(`sim-${i}`, diff as Difficulty, cls as ShipClass, STRATEGIES[name]!, RULES, LOADOUTS[name]);
   const f = s.log.find((t) => (t.chains.kueste ?? 0) >= 4)?.turn ?? "-";
   first4[f] = (first4[f] ?? 0) + 1;
   end[`${s.status}@${s.log.length}`] = (end[`${s.status}@${s.log.length}`] ?? 0) + 1;

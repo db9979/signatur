@@ -1,0 +1,28 @@
+Signatur – Simulation, 2000 Seeds je Feld (Zahlen nach Stufe 1), Standardausrüstung je Spielweise
+Ziele (Normal): Rennfahrer < 20 %, Vorsichtiger 50–65 %, Kluger 75–85 % (Schwer 45–60 %)
+Zusatz (Leicht): Rennfahrer ≤ 70 %, Kluger ≥ 90 %
+
+== Korvette ==
+Spielweise     Schwierigkeit  Erfolg   versenkt  Zeit    Ø Züge  Ø Treffer  Ø Anflüge  Ø Kette max
+Rennfahrer     leicht         78.5 %   20.6 %    0.8 %    7.3      0.62       0.79        3.36
+Rennfahrer     normal         53.6 %   46.1 %    0.3 %    6.7      1.24       1.25        3.78
+Rennfahrer     schwer         40.2 %   59.8 %    0.1 %    6.2      1.57       1.55        3.95
+Vorsichtiger   leicht         95.0 %    3.8 %    1.2 %    8.3      0.15       0.21        2.15
+Vorsichtiger   normal         89.4 %    9.9 %    0.7 %    8.1      0.35       0.52        3.02
+Vorsichtiger   schwer         73.5 %   25.6 %    0.9 %    7.7      0.75       1.01        3.65
+Kluger         leicht         97.9 %    0.7 %    1.4 %    8.5      0.05       0.02        1.36
+Kluger         normal         96.8 %    2.6 %    0.6 %    8.9      0.10       0.13        2.42
+Kluger         schwer         88.2 %    9.9 %    1.9 %    9.2      0.31       0.29        3.14
+
+== Fregatte ==
+Spielweise     Schwierigkeit  Erfolg   versenkt  Zeit    Ø Züge  Ø Treffer  Ø Anflüge  Ø Kette max
+Rennfahrer     leicht         88.1 %   11.8 %    0.1 %    7.7      0.81       1.00        3.52
+Rennfahrer     normal         55.4 %   44.5 %    0.1 %    6.9      1.77       1.62        3.80
+Rennfahrer     schwer         46.5 %   53.5 %    0.0 %    6.9      2.18       2.02        3.96
+Vorsichtiger   leicht         96.6 %    3.4 %    0.1 %    8.2      0.23       0.34        2.53
+Vorsichtiger   normal         90.5 %    9.4 %    0.1 %    8.1      0.54       0.75        3.16
+Vorsichtiger   schwer         79.3 %   20.6 %    0.1 %    8.0      1.16       1.46        3.78
+Kluger         leicht         99.0 %    0.8 %    0.1 %    8.7      0.06       0.04        1.74
+Kluger         normal         95.7 %    3.7 %    0.7 %    9.1      0.19       0.22        2.68
+Kluger         schwer         86.7 %   11.6 %    1.8 %    9.4      0.58       0.53        3.47
+

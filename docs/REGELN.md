@@ -1,6 +1,6 @@
 # Vorlage: Eigenständiges Spiel „Signatur“
 
-**Status: FREIGEGEBEN** (29.11.2026) als Startwerte; Simulation darf Zahlen anpassen. Umsetzung Stufe 1 läuft. Weg A vom Nutzer gewählt: eigenständiges
+**Status: FREIGEGEBEN** (29.11.2026) als Startwerte; Simulation darf Zahlen anpassen. Stufe 1 und Stufe 2 umgesetzt. Weg A vom Nutzer gewählt: eigenständiges
 Einzelspieler-Browserspiel im TIDEFRONT-Repository. Thema: Signaturen und Verwundbarkeit eines Kriegsschiffs. Angeregt
 durch ein Lehrspiel aus dem Schiffbau-Studium; **eigene Regeln, eigene Karte, eigene Namen und Zahlen, nichts
 übernommen.** Alle Zahlen sind Startwerte und werden vor der Umsetzung per Simulation geprüft (Abschnitt 11).
@@ -41,7 +41,7 @@ Signaturen auf einer Skala **1 (kaum zu finden) bis 6 (leuchtet)**. *Abstrahlung
 | **Fahrt** Schleich (1 Hex) | Akustik −1, IR −1 | – |
 | Fahrt Marsch (2 Hex) | – | – |
 | Fahrt Äußerste (3 Hex) | Akustik +2, IR +1, Sicht +1 (Bugwelle) | – |
-| **Abstrahlung** Frei | Abstrahlung 5; eigenes Radar sieht Überwasser bis 4 Hex | – |
+| **Abstrahlung** Frei | Abstrahlung 5 (Sim Stufe 2: 6); eigenes Radar sieht Überwasser bis 4 Hex | – |
 | Abstrahlung Begrenzt | Abstrahlung 3; Navigationsradar 1 Hex | – |
 | Abstrahlung Still | Abstrahlung 1; nur passiv (Peilungen) | – |
 | **Lage zur Bedrohung** Bug | Radar −2 gegenüber der gewählten Peilung | – |
@@ -183,9 +183,9 @@ Schleich. Rumpf 0: gesunken.
 
 | Schwierigkeit | Bedrohungen | Lagebrief | Entdeckungsschwelle |
 |---|---|---|---|
-| Leicht | 3–4, keine Batterie | richtig | 11 (Sim: 10) |
-| Normal | 5–6 | 1 Angabe falsch | 10 (Sim: 9) |
-| Schwer | 7–8 | 2 Angaben falsch | 9 |
+| Leicht | 3–4, keine Batterie | richtig | 11 (Sim: 10, Stufe 2: 9) |
+| Normal | 5–6 | 1 Angabe falsch | 10 (Sim: 9, Stufe 2: 8) |
+| Schwer | 7–8 | 2 Angaben falsch | 9 (Stufe 2: 7) |
 
 ## 10. Nachbesprechung und Wertung
 
@@ -250,6 +250,70 @@ Zeit unter Beobachtung, und eine Salve aus zwei Flugkörpern wird fast immer abg
 fehlen die Sensoren, die Eile zusätzlich bestrafen (Schnellboot, Fischer, Minen); mit Stufe 2 erneut prüfen.
 Leicht ist ohne Batterie fast nicht zu verlieren (nur das U-Boot schießt) – mit Stufe 2 nachschärfen.
 
+### 11.2 Ergebnis der Simulation (Stufe 2, 29.11.2026)
+
+Aufruf wie 11.1; `--stufe1` rechnet die Regeln von Stufe 2 mit den Zahlen nach Stufe 1 (vorher),
+`--ohne-ausruestung` lässt die Ausrüstung weg. Ergebnisdateien: `sim/ergebnis-stufe2-vorher.txt` und `sim/ergebnis.txt`.
+Neu in der Simulation: Ausrüstung, Wetterplan, Schnellboot, Fischer, Minen. Jede Spielweise fährt mit einer
+**Standardausrüstung** (10 Punkte):
+
+- Rennfahrer: Beschichtung, Abgaskühlung, Fla-FK, Täuschkörper, Schlepptäuschkörper (setzt auf Abwehr).
+- Vorsichtiger: Beschichtung, entkoppelte Maschinen, Abgaskühlung, Täuschkörper.
+- Kluger: Beschichtung, entkoppelte Maschinen, Entmagnetisierungsanlage, Täuschkörper, Schlepptäuschkörper; entmagnetisiert
+  im Flachwasser, meidet vermutete Minen, schaltet ein gesichtetes Schnellboot mit dem Bordgeschütz aus.
+
+**Vorher (Regeln Stufe 2, Zahlen Stufe 1):** Ausrüstung senkt die Signaturen dauerhaft, alles wird zu leicht
+(Normal: Rennfahrer 54 / 55 %, Vorsichtiger 89 / 91 %, Kluger 97 / 96 %; Leicht Rennfahrer 79 / 88 %).
+
+**Nachher (Erfolg in %, Korvette / Fregatte, 2000 Seeds):**
+
+| Spielweise | Leicht | Normal | Schwer | Ziel |
+|---|---|---|---|---|
+| Rennfahrer | **44 / 48** | **14 / 17** | 5 / 8 | Normal < 20, Leicht ≤ 70 |
+| Vorsichtiger | 88 / 89 | **56 / 58** | 25 / 33 | Normal 50–65 |
+| Kluger | **97 / 97** | **81 / 77** | **52 / 49** | Normal 75–85, Schwer 45–60, Leicht ≥ 90 |
+
+Alle Ziele erreicht, auch für die Fregatte (in Stufe 1 lag der Rennfahrer noch darüber).
+
+**Geänderte Zahlen** (in `rules.ts` mit „Sim:“ markiert):
+- Entdeckungsschwelle 10/9/9 → **9/8/7**.
+- Abstrahlung **Frei 5 → 6** (freies Radar leuchtet; trifft den Rennfahrer, der sonst über Abwehr durchkommt).
+- Batterie: Salve 3 → **4** Flugkörper. Schnellboot (Startwerte Stufe 2): Salve 2 → **3**, Vorrat 2 → **3** Salven.
+- Täuschkörper: **35 % + 25 % je Punkt unter 4** (Stufe 1: 25 % + 15 %), 0–90 %; Anteil Radarsuchköpfe 70 → **85 %**.
+  Die Lehre wird schärfer: Radar 2 → 85 %, Radar 3 → 60 %, Radar 5 und mehr → 10 % bzw. 0 %.
+- Bedrohungen je Schwierigkeit (Abschnitt 9 bleibt bei 3–4 / 5–6 / 7–8):
+  Leicht Küstenradar, Peilstation, **Schnellboot** (+ U-Boot, Fischer oder Minenfeld);
+  Normal 2 Küstenradar, Peilstation, Batterie, **Schnellboot** (+ U-Boot, Fischer, Minenfeld oder Aufklärer);
+  Schwer 3 Küstenradar, Peilstation, Batterie, U-Boot, **Schnellboot** (+ Fischer, Minenfeld, Aufklärer oder Batterie).
+  Das Schnellboot macht Leicht verlierbar.
+
+**Festgelegte Regeln Stufe 2** (in der Vorlage offen):
+- Ausrüstung wird **nach dem Lagebrief** gewählt (Ablauf: Start → Lagebrief → Ausrüstung → Auslaufen), jede höchstens einmal.
+- Lagebrief-Fehler: je Fehler 50 % „fehlt“ (eine echte Bedrohung samt Marke und Text weg) oder „zu viel“ (erfundene
+  Bedrohung mit Marke). Die Nachbesprechung deckt beides auf.
+- Wetter: Start klar 50 %, Dunst 20 %, Seegang 15 %, Überreichweite 15 %; 0/1/2 Wechsel mit 30/45/25 %, zwischen Zug 3
+  und 10, je Wechsel 35 % Tag/Nacht, sonst anderes Wetter. Vorhersage: Zeitraum von 3 Zügen um den wahren Wechsel,
+  mit 20 % „X oder Y“. Dunst senkt auch die eigene Sichtweite um 1; Überreichweite gilt für Küstenradar, Aufklärer,
+  Schnellboot und das eigene Radar.
+- Störsender (1 KP): Kette −1 bei jeder Seite mit Radarsensor in Reichweite; gestörte Radarsensoren würfeln in
+  diesem Zug nicht über Radar oder Abstrahlung (nur noch Sicht); dafür Abstrahlung 6 – die Peilstation ortet dich.
+- Bordhubschrauber: 0 KP, einmal je Fahrt; zeigt alle Bedrohungen außer Minen im Umkreis von 4 Hex als Marke.
+- Schleppsonar: bei Schleichfahrt U-Boote bis 3 Hex als Marke mit Ort.
+- Bordgeschütz (2 KP): nur auf eine **eigene Sichtung** (Radar, Ausguck, Hubschrauber) aus dem letzten Zug, höchstens
+  3 Hex, 75 % Treffer; Sicht +3 in diesem Zug. Beim Fischer wird der Funkmast zerstört (er meldet nichts mehr).
+- Schnellboot: 2 Hex je Zug, mit Spur auf den gemeldeten Ort zu (bis 2 Hex heran), sonst Streife im Norden; gehört
+  zur Küste und ist dort Schütze wie die Batterie. Sein Navigationsradar ist per ESM zu peilen.
+- Fischer: treibt (30 % je Zug ein Feld); eine **Fehlmeldung** führt die Kette an den falschen Ort – schießt die
+  Küste darauf (≥ 2 Hex daneben), fliegen die Flugkörper vorbei. Eigene Ortung schlägt Fischermeldung.
+- Minenfeld: ein Flachwasserfeld und bis zu zwei flache Nachbarn, höchstens ein Wurf je Feld und Zug; ein Treffer
+  hinterlässt eine Marke „Minen!“. Keine Kette.
+- Nachbesprechung aus Gegnersicht: Schieberegler Gesamtbild/Zug 1…n; je Zug Orte aller Bedrohungen, Würfe mit
+  Wahrscheinlichkeit (Kontakt rot, Fehlwurf grau), Meldungen samt Fehlmeldungen, Kettenstand und vermuteter Ort je
+  Seite, verräterische Signatur; dazu wahre Lage mit Lagebrief-Fehlern und Wetterverlauf.
+
+**Offen:** Schwer ist für den Vorsichtigen (25 / 33 %) deutlich härter als in Stufe 1 (38 %) – gewollt, aber im
+Spieltest prüfen. Jagd mit dem Bordgeschütz auf Fischer bewertet die Simulation nicht.
+
 ## 12. Technik
 
 - `packages/signatur-core`: Regeln als reine Funktionen, Zufall aus Seed (deterministisch), Tests mit `node --test`,
@@ -262,8 +326,9 @@ Leicht ist ohne Batterie fast nicht zu verlieren (nur das U-Boot schießt) – m
 
 1. **Kern**: Karte, Korvette und Fregatte, Haltung, Signaturleiste, Kette, Küstenradar, Peilstation,
    Seefernaufklärer, Batterie, U-Boot; Mission Durchbruch; einfache Nachbesprechung. Simulation.
-2. **Tiefe**: Ausrüstung, Lagebrief mit Fehlern, Wetter, Schnellboot, Fischer, Minen, Schwierigkeiten, Lehrmodus,
-   vollständige Nachbesprechung mit Gegnersicht.
+2. **Tiefe** – **erledigt** (29.11.2026, Branch `stufe-2`): Ausrüstung, Lagebrief mit Fehlern, Wetter, Schnellboot,
+   Fischer, Minen, Schwierigkeiten, Lehrmodus (bleibt standardmäßig aus), vollständige Nachbesprechung mit Gegnersicht.
+   Simulation: Abschnitt 11.2.
 3. **Mehr**: Mission Lauschposten, Tagesfahrt mit Teilen, Zerstörer, danach Geleit und Minenlücke.
 
 ## 14. Entscheidungen (29.11.2026)

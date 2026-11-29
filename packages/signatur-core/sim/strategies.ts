@@ -1,6 +1,6 @@
 // Drei Spielweisen für die Simulation (Vorlage Abschnitt 11). Sie sehen nur, was auch der Spieler sieht:
 // Karte, Lagebrief-Marken, Meldungen und Peilungen – nie die wahre Lage.
-import type { GameState, Hex, Orders, Rules, Speed } from "../src/index.ts";
+import type { EquipKey, GameState, Hex, Orders, Rules, Speed } from "../src/index.ts";
 import {
   allHexes,
   allowedSpeeds,
@@ -21,6 +21,10 @@ import {
   planPath,
   reachable,
   threshold,
+  envOf,
+  gunTargets,
+  hasEquip,
+  terrain,
 } from "../src/index.ts";
 
 export type Strategy = (s: GameState, R: Rules) => Orders;
@@ -30,7 +34,7 @@ function exitDist(s: GameState): Map<string, number> {
 }
 
 function bestSpeed(s: GameState, want: Speed, R: Rules): Speed {
-  const ok = allowedSpeeds(s.ship, R);
+  const ok = allowedSpeeds(s.ship, R, envOf(s));
   return ok.includes(want) ? want : (ok[ok.length - 1] as Speed);
 }
 
@@ -83,18 +87,32 @@ function alarmed(s: GameState): boolean {
 /** Gefährdung eines Feldes durch die vermuteten Sensoren (nur Lagebrief-Marken), bei leiser Haltung. */
 function riskMap(s: GameState, o: Orders, R: Rules): Map<string, number> {
   const th = threshold(s, R);
-  const sig = signatures(s.ship, o, s.night, R);
+  const sig = signatures(s.ship, o, envOf(s), R);
   const out = new Map<string, number>();
   for (const h of allHexes(s.map)) {
     if (!isWater(s.map, h)) continue;
     let risk = 0;
     for (const m of s.marks) {
+      if (m.kind === "minenfeld" && (m.source === "lagebrief" || m.source === "mine") && dist(m.pos, h) <= 1 && terrain(s.map, h) === "flach") {
+        risk += 0.5; // vermutete Minen meiden
+        continue;
+      }
       if (m.source !== "lagebrief" || m.kind === "batterie") continue;
       const sensor = R.sensors[m.kind];
       const d = dist(m.pos, h);
       if (d > sensor.range || (sensor.los && !hasLos(s.map, m.pos, h))) continue;
-      const v = m.kind === "kuestenradar" ? sig.radar : m.kind === "uboot" ? sig.akustik : sig.abstrahlung;
-      risk += detectionChance(v, d, th);
+      if (m.kind === "minenfeld") continue;
+      const v =
+        m.kind === "kuestenradar"
+          ? sig.radar
+          : m.kind === "uboot"
+            ? sig.akustik
+            : m.kind === "schnellboot"
+              ? Math.max(sig.radar, sig.sicht)
+              : m.kind === "fischer"
+                ? sig.sicht
+                : sig.abstrahlung;
+      risk += detectionChance(v, Math.round(d * (sensor.distFactor ?? 1)), th);
     }
     out.set(key(h), risk);
   }
@@ -143,13 +161,15 @@ export const kluger: Strategy = (s, R) => {
   const hadHeading = s.ship.track.length > 1;
   const shortest = ed.get(key(s.ship.pos)) ?? 99;
   let best: { o: Orders; score: number } | null = null;
-  for (const speed of allowedSpeeds(s.ship, R)) {
+  for (const speed of allowedSpeeds(s.ship, R, envOf(s))) {
     const options = [[], ...movePaths(s, speed, R).values()] as Hex[][];
     for (const path of options) {
       const end = path.length ? (path[path.length - 1] as Hex) : s.ship.pos;
       const left = ed.get(key(end)) ?? 99;
       if (end.r !== 0 && left > 2 * (turnsLeft - 1) + 1) continue; // sonst reicht die Zeit nicht
       const o: Orders = { ...base, speed, path };
+      if (hasEquip(s.ship, "entmag") && path.some((h) => terrain(s.map, h) === "flach")) o.degauss = true;
+      if (o.degauss && o.irSuppression && o.fightFire) o.irSuppression = false;
       const risk = end.r === 0 ? 0 : forecast(s, o, th, R).reduce((sum, f) => sum + f.prob, 0);
       const slack = 2 * (turnsLeft - 1) - left;
       let score = risk * 4 + (ctg.get(key(end)) ?? 99) * 0.6 + (slack < 2 ? (2 - slack) * 2 : 0);
@@ -160,8 +180,20 @@ export const kluger: Strategy = (s, R) => {
       if (!best || score < best.score) best = { o, score };
     }
   }
-  if (best) return best.o;
+  if (best) {
+    // Schnellboot in Geschützreichweite gesichtet: ausschalten (kostet 2 KP, verrät den Ort).
+    const target = gunTargets(s, R).find((m) => m.kind === "schnellboot");
+    if (target && !best.o.fightFire) return { ...best.o, gunTarget: target.id, irSuppression: false, degauss: false };
+    return best.o;
+  }
   return rennfahrer(s, R);
 };
 
 export const STRATEGIES: Record<string, Strategy> = { Rennfahrer: rennfahrer, Vorsichtiger: vorsichtiger, Kluger: kluger };
+
+/** Standardausrüstung je Spielweise (10 Punkte): Rennfahrer setzt auf Abwehr, der Kluge auf kleine Signaturen. */
+export const LOADOUTS: Record<string, EquipKey[]> = {
+  Rennfahrer: ["ram", "abgas", "flaPlus", "tkPlus", "schlepptk"], // 3+3+2+1+1 = 10
+  Vorsichtiger: ["ram", "entkopplung", "abgas", "tkPlus"], // 3+3+3+1 = 10
+  Kluger: ["ram", "entkopplung", "entmag", "tkPlus", "schlepptk"], // 3+3+2+1+1 = 10
+};
