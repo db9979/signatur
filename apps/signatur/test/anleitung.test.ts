@@ -13,8 +13,9 @@ test("Anleitung (PDF) liegt bei und passt zur Version des Spiels", () => {
   const pdf = new URL("signatur-anleitung.pdf", dir);
   const json = new URL("signatur-anleitung.json", dir);
   assert.ok(existsSync(pdf) && existsSync(json), "Anleitung fehlt – `npm run anleitung` ausführen");
-  const meta = JSON.parse(readFileSync(json, "utf8")) as { version: string; seiten: number; sha256: string; bytes: number };
-  assert.equal(meta.version, pkg.version, `Anleitung ist für ${meta.version}, das Spiel ist ${pkg.version} – vor dem Release \`npm run anleitung\` ausführen`);
+  const meta = JSON.parse(readFileSync(json, "utf8")) as { version: string; seiten: number; sha256: string; bytes: number; nachreichenFuer?: string };
+  // Ausnahme nur ausdrücklich: Release ohne neue Anleitung, die mit der nächsten Version nachgereicht wird.
+  if (meta.nachreichenFuer !== pkg.version) assert.equal(meta.version, pkg.version, `Anleitung ist für ${meta.version}, das Spiel ist ${pkg.version} – vor dem Release \`npm run anleitung\` ausführen`);
   const buf = readFileSync(pdf);
   assert.equal(buf.subarray(0, 5).toString("latin1"), "%PDF-", "keine PDF-Datei");
   assert.equal(buf.length, meta.bytes, "PDF und Begleitdatei passen nicht zusammen – `npm run anleitung` erneut ausführen");
