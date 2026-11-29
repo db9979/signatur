@@ -846,7 +846,7 @@ Fregatte und U-Boot je Feld in der Ergebnisdatei.
 **Befund:**
 - **„Alles abschießen“ ist keine Dominanzstrategie.** Der Draufgänger liegt in jeder Stufe deutlich unter dem Klugen
   (Normal −11 / −11 / −18 Punkte, Schwer −12 bis −15, Leicht −3 bis −13), wird fast doppelt so oft versenkt und holt
-  rund 115 Punkte weniger – obwohl er je Fahrt 0,8–0,9 Gegner ausschaltet. Nur im Geleit über die offene See liegt er gleichauf (Fregatte 76 zu 75 %: der Versorger lenkt ab, Schüsse auf den Zerstörer treffen dort selten den Falschen).
+  rund 115 Punkte weniger – obwohl er je Fahrt 0,8–0,9 Gegner ausschaltet. Nur im Geleit über die offene See liegt er gleichauf (Fregatte 76 zu 75 %, innerhalb der Streuung von 500 Seeds).
 - **Mit Verstand eingesetzt sind Waffen ein Werkzeug, keine Abkürzung:** K und KW liegen ±1 Punkt bei K0 (Ø Punkte
   gleich oder knapp darüber). Minen bringen dem U-Boot über das Nebenziel „Engpass sperren“ Punkte (+34 je Fahrt), aber
   keinen Erfolg; die Waffenausrüstung kostet Stealth-Punkte (KW in der Minenlücke ohne Entmagnetisierung −5 bis −8).
