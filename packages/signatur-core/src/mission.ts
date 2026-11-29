@@ -1,7 +1,7 @@
 // Missionen (Abschnitt 15.2 und 15.8): Zielsetzung, Zuganzahl, Kartenänderung der Minenlücke, Zielfelder für Anzeige
 // und Simulation, Erfolgsprüfung. Erfolg ist für jede Mission der Status „durchbruch“ (Auftrag erfüllt).
 import type { Hex } from "./hex.ts";
-import { key, same } from "./hex.ts";
+import { key, neighbors, same } from "./hex.ts";
 import type { Rng } from "./rng.ts";
 import { chance, int, pick } from "./rng.ts";
 import type { Rules } from "./rules.ts";
@@ -66,7 +66,9 @@ export function carveMineGap(rng: Rng, m: GameMap): { map: GameMap; segment: Hex
     const map = { ...m, cells };
     if (exitDistances(map).get(key(map.start)) === undefined) continue;
     const segment = cols.sort((a, b) => a - b).map((c) => ({ c, r: p.r }));
-    return { map, segment, gap: pick(rng, segment) };
+    // Sim: die Lücke muss von Süd nach Nord direkt befahrbar sein (sonst führt der einzige Weg über ein vermintes Feld)
+    const through = segment.filter((h) => neighbors(h).some((n) => n.r < h.r && isWater(map, n)) && neighbors(h).some((n) => n.r > h.r && isWater(map, n)));
+    return { map, segment, gap: pick(rng, through.length ? through : segment) };
   }
   return null;
 }

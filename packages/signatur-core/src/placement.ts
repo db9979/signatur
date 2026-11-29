@@ -32,6 +32,8 @@ export function unitList(rng: Rng, c: PlaceCtx, R: Rules): UnitKey[] {
     if (c.difficulty !== "leicht" && list.filter((u) => u === "uboot").length < 2) list.push("uboot");
   }
   if (c.mission === "abschuetteln" && !list.includes("aufklaerer")) list.push("aufklaerer");
+  // Sim: im Fjord ein Küstenradar weniger (die Felswände bündeln die Sicht; die Peilstation steht dafür mit Blick in die Rinne)
+  if (c.theater === "fjord" && !sub && list.filter((u) => u === "kuestenradar").length >= 2) list.splice(list.indexOf("kuestenradar"), 1, "peilstation");
   if (c.mission === "minenluecke") return list.filter((u) => u !== "minenfeld");
   return list;
 }
@@ -132,9 +134,14 @@ export function placeUnits(rng: Rng, m: GameMap, list: UnitKey[], c: PlaceCtx, R
         pos = cands.length ? weighted(rng, cands) : null;
         break;
       }
-      case "peilstation":
-        pos = choose(land.filter((h) => h.r <= f(7) && free(h, 2)), []);
+      case "peilstation": {
+        if (c.theater === "fjord") {
+          // Sim: im Fjord steht die Peilstation an der Felswand mit Blick in die Rinne (sonst hört sie hinter Fels nichts)
+          const cands = coast.filter((h) => h.r <= f(9) && dist(h, m.start) >= 4 && free(h, 2)).map((h) => ({ item: h, w: Math.max(1, coverage(m, h, 9) - 6) ** 2 }));
+          pos = cands.length ? weighted(rng, cands) : null;
+        } else pos = choose(land.filter((h) => h.r <= f(7) && free(h, 2)), []);
         break;
+      }
       case "batterie":
         pos = choose(land.filter((h) => h.r <= f(6) && free(h, 2)), []);
         break;
