@@ -6,7 +6,7 @@ import { chance, d6, p2d6AtLeast, pick } from "./rng.ts";
 import type { Rules } from "./rules.ts";
 import { allHexes, isWater } from "./map.ts";
 import { sensorRange } from "./detection.ts";
-import { THREAT_NAMES } from "./threats.ts";
+import { MARK_LABELS, THREAT_NAMES } from "./threats.ts";
 import type { AttackRecord, ContactRecord, Env, GameState, Mark, Message, MineRecord, Orders, Side, Sigs, Threat } from "./types.ts";
 
 /** Ziele für das Bordgeschütz: eigene Sichtungen aus dem letzten Zug (Schnellboot, Fischer). */
@@ -55,7 +55,7 @@ export function launchHeli(s: GameState, R: Rules): { marks: Mark[]; messages: M
   const marks: Mark[] = seen.map((t) => ({
     id: `heli-${t.id}-${turn}`,
     kind: t.type,
-    label: THREAT_NAMES[t.type],
+    label: MARK_LABELS[t.type].replace("?", ""),
     pos: t.pos,
     source: "heli",
     turn,
