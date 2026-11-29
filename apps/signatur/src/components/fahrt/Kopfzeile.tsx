@@ -80,7 +80,7 @@ export function PlayHeader({ game }: { game: GameState }) {
             </span>
             <span aria-label={`Torpedos: ${ship.torpedoes ?? 0}`} className="flex items-center gap-0.5">
               <Icon d={TORP} title="Torpedos" />
-              <span className="text-xs">Torp.</span>
+              <span className="hidden text-xs sm:inline">Torp.</span>
               <span className="font-mono text-head-ink">{ship.torpedoes ?? 0}</span>
             </span>
             <span aria-label={`Geräuschtäuschkörper: ${ship.noiseDecoys ?? 0}`} className="flex items-center gap-0.5">

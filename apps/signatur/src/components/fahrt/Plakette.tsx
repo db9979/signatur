@@ -15,7 +15,7 @@ export function missionBadge(s: GameState, known: SideKnowledge[]): Badge {
   const mission = s.mission ?? "durchbruch";
   const name = missionName(mission, RULES);
   const left = Math.max(0, turnsOf(s, RULES) - s.turn + 1);
-  let text = `${name} · noch ${left}`;
+  let text = left <= 3 ? `${name} · noch ${left}` : name; // Zugzahl steht in der Kopfzeile; knapp wird sie gezeigt
   let urgent = false;
   if (o && mission === "lauschposten") text = o.phase === "zurueck" || o.phase === "fertig" ? `${name} · zurück` : `${name} ${o.quiet}/${o.quietNeed}`;
   else if (o && mission === "geleit" && s.escort) text = `Geleit · Versorger ${Math.max(0, s.escort.hull)}/${s.escort.hullMax}`;

@@ -60,7 +60,7 @@ export function Segmented<T extends string>(props: {
   const c = props.compact;
   return (
     <div role="radiogroup" aria-label={props.label} data-testid={props.testId}>
-      <div className={`${c ? "mb-0.5 text-[11px]" : "mb-1 text-xs"} flex items-baseline justify-between gap-1 font-semibold uppercase tracking-wide text-ink2`}>
+      <div className={`${c ? "mb-0.5 text-xs" : "mb-1 text-xs"} flex items-baseline justify-between gap-1 font-semibold uppercase tracking-wide text-ink2`}>
         <span>{props.label}</span>
         {props.labelExtra}
       </div>

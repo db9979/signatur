@@ -50,7 +50,7 @@ export function SatelliteTimeline({ state: s }: { state: GameState }) {
         <div className="absolute inset-x-0 top-2 h-1 rounded bg-track" />
         <div className="absolute top-1 h-3 w-0.5 bg-accent" style={{ left: `${((s.turn - 0.5) / n) * 100}%` }} />
         {passes.map((p) => (
-          <span key={p.turn} className={`absolute top-0.5 h-4 w-4 -translate-x-1/2 rounded-full border text-center text-[9px] font-bold leading-[14px] ${p.turn < s.turn ? "border-rule bg-track text-ink2" : "border-siegel bg-siegel-bg text-siegel"}`} style={{ left: `${((p.turn - 0.5) / n) * 100}%` }}>
+          <span key={p.turn} className={`absolute top-0.5 h-4 w-4 -translate-x-1/2 rounded-full border text-center text-[10px] font-bold leading-[14px] ${p.turn < s.turn ? "border-rule bg-track text-ink2" : "border-siegel bg-siegel-bg text-siegel"}`} style={{ left: `${((p.turn - 0.5) / n) * 100}%` }}>
             {p.turn}
           </span>
         ))}

@@ -54,7 +54,7 @@ export function SignatureBar(props: { state: GameState; orders: Orders; aspect: 
             <div className="grid grid-cols-[6.2rem_minmax(0,1fr)_1.4rem] items-center gap-2">
               <div className="text-sm font-semibold leading-tight">{SIG_NAMES[k]}</div>
               {none ? (
-                <div className="rounded-sm border border-dashed border-moos px-1 text-center text-[11px] font-semibold leading-3 text-moos" data-testid="nicht-erfassbar">
+                <div className="rounded-sm border border-dashed border-moos px-1 text-center text-xs font-semibold leading-3 text-moos" data-testid="nicht-erfassbar">
                   nicht erfassbar
                 </div>
               ) : (
@@ -71,7 +71,7 @@ export function SignatureBar(props: { state: GameState; orders: Orders; aspect: 
             <div className="mt-0.5 text-xs leading-snug text-ink2">
               {none ? "in dieser Tiefe kein Ziel für diesen Sensor" : `Grund ${p.base}`}
               {none ? "" : [...mods, ...env].map((m) => ` · ${m}`).join("")}
-              <span className="block text-[11px] opacity-80">genutzt von: {users[k]}</span>
+              <span className="block text-xs opacity-80">genutzt von: {users[k]}</span>
             </div>
           </div>
         );
@@ -90,7 +90,7 @@ export function MiniSignature(props: { values: Record<SigKey, number> }) {
           <span className={`flex h-4 w-2.5 flex-col-reverse overflow-hidden rounded-sm ${props.values[k] === 0 ? "border border-dashed border-moos" : "bg-track"}`}>
             <span className={tone(props.values[k])} style={{ height: `${(props.values[k] / 6) * 100}%` }} />
           </span>
-          <span className="text-[9px] leading-none text-ink2">{short[k]}</span>
+          <span className="text-xs leading-none text-ink2">{short[k]}</span>
         </span>
       ))}
     </span>

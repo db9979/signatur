@@ -72,7 +72,7 @@ export function BatteryGauge(p: { state: GameState; orders: Orders; compact?: bo
   const empty = after < 0;
   return (
     <div data-testid="batterie" data-wert={now} data-danach={after}>
-      <div className={`${p.compact ? "text-[10px]" : "text-xs"} flex justify-between font-semibold uppercase tracking-wide text-ink2`}>
+      <div className={`${p.compact ? "text-xs" : "text-xs"} flex justify-between font-semibold uppercase tracking-wide text-ink2`}>
         <span>Batterie</span>
         <span className={`font-mono normal-case ${empty ? "text-siegel" : low ? "text-warn" : ""}`}>
           {now} → {Math.max(0, after)}/{max}
@@ -111,7 +111,7 @@ export function SubMeasures(p: { state: GameState; orders: Orders; set: SetOrder
         />
         <div className="rounded-lg border border-rule px-3 py-1 text-sm leading-tight" data-testid="gtk">
           <span className="block font-semibold">Geräuschtäuschkörper: {s.ship.noiseDecoys ?? 0}</span>
-          <span className="block text-[11px] text-ink2">automatisch, +{Math.round(RULES.sub.evade.gtk * 100)} % je Torpedoangriff</span>
+          <span className="block text-xs text-ink2">automatisch, +{Math.round(RULES.sub.evade.gtk * 100)} % je Torpedoangriff</span>
         </div>
       </div>
       <p className="rounded-lg bg-inset px-2 py-1 text-xs" data-testid="sprungschicht">

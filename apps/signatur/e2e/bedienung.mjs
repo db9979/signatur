@@ -3,7 +3,7 @@
 // dann Rückfrage in der Fahrt), Rückfrage bei neuer Fahrt über einer laufenden, Neuladen in die laufende Fahrt,
 // Tastatur (Sprunglink, Ziel mit Pfeilen und Leertaste, M/L, Fokusfalle im Menü). Bilder für die Prüfung 0.6.0.
 import { mkdirSync } from "node:fs";
-import { closeSheet, fail, noOverflow, noPageScroll, vorbereiten, watch } from "./hilfen.mjs";
+import { closeSheet, fail, noOverflow, noPageScroll, pickTowardExit, vorbereiten, watch } from "./hilfen.mjs";
 import { FAHRT_SEED } from "../src/szenen.ts";
 
 const attr = (page, a) => page.evaluate((x) => document.documentElement.getAttribute(x), a);
@@ -169,6 +169,44 @@ async function fahrt(browser, base, out, tag, viewport) {
   await ctx.close();
 }
 
+/** U-Boot: Batterie leer fahren, bis die Warnung (ab 6) erscheint; leere Batterie sperrt „Ausführen“ mit Grund. */
+async function batterie(browser, base, out, tag, viewport) {
+  const mobile = viewport.width < 600;
+  const ctx = await vorbereiten(await browser.newContext({ viewport, deviceScaleFactor: 1, isMobile: mobile, hasTouch: mobile, colorScheme: "light" }));
+  const page = await ctx.newPage();
+  const errors = watch(page);
+  await page.goto(base);
+  await page.getByTestId("einfuehrung-nein").click();
+  await page.getByTestId("schiff-uboot").click();
+  await page.getByTestId("schauplatz-sund").click();
+  await page.fill("#seed", "Tide-421");
+  await page.getByTestId("lagebrief").last().click();
+  await page.getByTestId("zur-ausruestung").click();
+  await page.getByTestId("auslaufen").click();
+  await page.getByTestId("tiefe").waitFor();
+  let warned = false;
+  for (let t = 0; t < 14 && !warned; t++) {
+    if (await page.getByTestId("nachbesprechung").count()) break;
+    const fast = page.getByRole("radio", { name: /Äußerste/ });
+    if (await fast.isEnabled()) await fast.click();
+    if (await page.locator('[data-testid="kopf-batterie"][data-schwach="1"]').count()) {
+      warned = true;
+      if (!(await page.getByTestId(mobile ? "warnung-kurz" : "warnung").count())) fail(`${tag}: Batterie schwach ohne Warnung`);
+      if (mobile) await page.getByTestId("lageband").getByTestId("kette").click();
+      await page.waitForTimeout(300);
+      await snap(page, out, `${tag}-uboot-batterie-warnung`, `${tag} U-Boot Batterie`);
+      break;
+    }
+    if (await page.getByTestId("zug-ausfuehren").isDisabled()) break;
+    await pickTowardExit(page);
+    await page.getByTestId("zug-ausfuehren").click();
+    await page.waitForTimeout(900);
+  }
+  if (!warned) fail(`${tag}: U-Boot-Batterie nie schwach geworden`);
+  if (errors.length) fail(`${tag} U-Boot: Konsolenfehler: ${errors.join(" | ")}`);
+  await ctx.close();
+}
+
 export async function bedienungRuns(browser, base, out) {
   mkdirSync(out, { recursive: true });
   const handy = { width: 390, height: 844 };
@@ -177,5 +215,7 @@ export async function bedienungRuns(browser, base, out) {
   await neuling(browser, base, out, "pc", pc);
   await fahrt(browser, base, out, "handy", handy);
   await fahrt(browser, base, out, "pc", pc);
+  await batterie(browser, base, out, "handy", handy);
+  await batterie(browser, base, out, "pc", pc);
   console.log("Bedienung: Laufbahn-Sperren, Menü, Barrierefreiheit, Zurück-Taste, Rückfragen, Neuladen, Tastatur – fertig");
 }

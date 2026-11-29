@@ -91,7 +91,7 @@ export function FahrtPC(p: {
         data-ziel={p.moving ? "1" : "0"}
       >
         {p.goLabel}
-        <kbd className="ml-2 rounded border border-current/40 px-1 align-middle font-mono text-xs font-normal opacity-80">Enter</kbd>
+        <kbd className="ml-2 rounded border border-current/40 pointer-coarse:hidden px-1 align-middle font-mono text-xs font-normal opacity-80">Enter</kbd>
       </button>
     </div>
   );
