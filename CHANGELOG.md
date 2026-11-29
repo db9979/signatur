@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.5.0 (29.11.2026)
+- Server im Container (Node 22, SQLite im Volume ./data, tägliche Sicherung) ersetzt nginx
+- Konto: Registrierung mit Einladungscode, Bestätigungsmail, Passwort vergessen, Konto löschen; Solo bleibt ohne Konto
+- Bestenliste: Tagesfahrt (erster Versuch), Woche, ewig, Freunde; Server spielt jede Fahrt nach; Fahrten ansehen (eigene Sicht und Gegnersicht)
+- E-Mails im Funkspruch-Stil (Bestätigung, Passwort, Wochenrückblick, Testmail), Abmelden mit einem Klick; Push vorbereitet
+- Admin-Bereich: Spieler, Einladungscodes, Mailserver mit Testmail und Protokoll, Bestenliste, Sicherungen
+
 ## 0.4.4 (29.11.2026)
 - Details-Blatt lässt sich oben mit „Ausblenden ✕“ und unten mit „Ausblenden ▾“ wieder schließen
 
