@@ -3,6 +3,11 @@
 Ablauf vor jedem Release: Version in `package.json` erhöhen, Eintrag hier, dann `npm run anleitung` (Anleitung als PDF
 neu erzeugen und mit einchecken – `npm test` prüft, dass sie zur Version passt).
 
+## 0.8.2 (29.11.2026)
+- Ausrüstung: Seezielflugkörper, zusätzliche Leichttorpedos und Minen sind jetzt wählbar (fehlten in der Auswahl)
+- Einheitliche Begriffe in allen Texten (Glossar, automatische Prüfung)
+- Anleitung neu: 111 Seiten mit Kapiteln zu eigenen Waffen, Mehrspieler, Einführungen, Glossar und Admin-Betrieb
+
 ## 0.8.1 (29.11.2026)
 - Sicherheit und Betrieb gehärtet (Ratenbegrenzung nur über die eingetragene Proxy-Adresse, Push nur an bekannte Dienste, Spieldaten mit Budget und Aufbewahrung, Bestenliste mit Start-Token für die Tagesfahrt, saubere Partie-Beendigung beim Löschen eines Kontos, Container-Grenzen und weitere Punkte)
 - Fehlerberichte ohne Personenbezug im Admin-Bereich, Überwachung mit Mail an den Admin, Wächter-Skript für den Pi

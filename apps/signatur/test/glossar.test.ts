@@ -2,6 +2,7 @@
 // einen Namen je Sache.
 // Quelltexte (Zeichenketten, JSX-Text, HTML) und – falls vorhanden – das gebaute Bundle in dist/.
 import { test } from "node:test";
+import { existsSync } from "node:fs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
@@ -12,7 +13,9 @@ test("App und Server: keine verbotenen Varianten in sichtbaren Texten", () => {
   assert.equal(treffer.length, 0, `Glossar verletzt:\n${treffer.map(zeige).join("\n")}`);
 });
 
-test("Anleitung: keine verbotenen Varianten in Kapiteln und Bausteinen", () => {
+test("Anleitung: keine verbotenen Varianten in Kapiteln und Bausteinen", (t) => {
+  // Im Container-Bau liegt docs/anleitung nicht bei – dort prüft der Test nur App und Server.
+  if (!existsSync(new URL("../../../docs/anleitung/src", import.meta.url))) return t.skip("docs/anleitung fehlt (Container-Bau)");
   const treffer = pruefe(["docs/anleitung/src"]);
   assert.equal(treffer.length, 0, `Glossar verletzt:\n${treffer.map(zeige).join("\n")}`);
 });

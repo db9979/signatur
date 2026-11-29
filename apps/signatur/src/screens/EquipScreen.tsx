@@ -2,24 +2,13 @@
 // Liste je Schiffsklasse über equipKeysFor (das U-Boot hat eine eigene); auch für die Erstausstattung im Feldzug.
 // Ab Tablet stehen die Kategorien nebeneinander; Punkte, Hinweis auf ungenutzte Punkte und „Auslaufen“ bleiben als
 // fester Fuß unten sichtbar. Der Rückweg („◀ Lagebrief“ bzw. Elternseite) steht oben links.
+import { SHIP_GROUPS, SUB_GROUPS } from "../ausruestung-gruppen.ts";
 import { useState } from "react";
 import type { EquipKey, ShipClass } from "../core.ts";
 import { RULES, equipCost, equipKeysFor } from "../core.ts";
 import { Button, Card, Riegel } from "../components/ui.tsx";
 import { SeitenKopf } from "../components/seiten/Kopf.tsx";
 import { Fuss } from "../components/layout/Geruest.tsx";
-
-const SHIP_GROUPS: { title: string; keys: EquipKey[] }[] = [
-  { title: "Signatur dauerhaft senken", keys: ["ram", "abgas", "entkopplung"] },
-  { title: "Maßnahmen freischalten", keys: ["entmag", "stoer", "heli"] },
-  { title: "Abwehr und Sensoren", keys: ["flaPlus", "tkPlus", "schlepptk", "schleppsonar", "minensonar"] },
-];
-
-const SUB_GROUPS: { title: string; keys: EquipKey[] }[] = [
-  { title: "Leiser werden", keys: ["ubAnechoic", "ubSchnorchel", "entmag"] },
-  { title: "Ausdauer und Gehör", keys: ["ubBatterie", "ubAntenne"] },
-  { title: "Waffen und Abwehr", keys: ["ubTorpedo", "ubGtk"] },
-];
 
 export function EquipScreen(props: { cls: ShipClass; initial: EquipKey[]; onGo: (list: EquipKey[]) => void; onBack: () => void; backLabel?: string; goLabel?: string; note?: string }) {
   const [list, setList] = useState<EquipKey[]>(props.initial);

@@ -10,6 +10,15 @@ export interface NeuEintrag {
 
 export const NEU: NeuEintrag[] = [
   {
+    version: "0.8.2",
+    titel: "Waffen in der Ausrüstung und neue Anleitung",
+    punkte: [
+      "Seezielflugkörper, zusätzliche Leichttorpedos und Minen kannst du jetzt vor dem Auslaufen in der Ausrüstung wählen.",
+      "Einheitliche Begriffe überall im Spiel, z. B. immer „Schnellboot“ und „Seefernaufklärer“.",
+      "Die Anleitung (Menü → Hilfe) ist neu – mit Kapiteln zu eigenen Waffen und zum Mehrspieler.",
+    ],
+  },
+  {
     version: "0.8.1",
     titel: "Einführungen und mehr Verlässlichkeit",
     punkte: [
