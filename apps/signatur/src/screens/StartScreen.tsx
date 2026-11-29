@@ -80,6 +80,9 @@ export function StartScreen(props: {
             {props.account ? `Kapitän ${props.account}` : "Anmelden"}
           </Button>
         </div>
+        <a href="/anleitung/signatur-anleitung.pdf" target="_blank" rel="noopener" className="px-1 text-center text-sm font-semibold text-accent underline-offset-2 hover:underline" data-testid="anleitung-link">
+          Anleitung (PDF) – alles zum Nachlesen
+        </a>
       </div>
       <div className="grid min-w-0 content-start gap-3 xl:grid-cols-2 xl:items-start">
         <h2 className="px-1 font-serif text-xl font-semibold xl:col-span-2">Freie Fahrt</h2>

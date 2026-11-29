@@ -16,6 +16,7 @@
     "server:dev": "npm run dev -w @signatur/server",
     "server:test": "npm test -w @signatur/server",
     "server:mails": "npm run mails -w @signatur/server",
-    "e2e:server": "node apps/signatur/e2e/server.mjs"
+    "e2e:server": "node apps/signatur/e2e/server.mjs",
+    "anleitung": "node --disable-warning=ExperimentalWarning docs/anleitung/skripte/anleitung.mjs"
   }
 }

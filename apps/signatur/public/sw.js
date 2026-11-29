@@ -1,6 +1,6 @@
 // Service Worker für Signatur: App-Hülle und alle Programmteile (precache.json, beim Bau erzeugt) offline ablegen.
 // Navigation zuerst aus dem Netz (damit Updates ankommen), sonst aus dem Cache; Teile alter Versionen fliegen raus.
-// Die Schnittstelle (/api/) wird nie zwischengespeichert. Dazu Web-Push (Testpush, ab 0.6.0 „Du bist dran“).
+// Die Schnittstelle (/api/) wird nie zwischengespeichert; die Anleitung (/anleitung/) zuerst aus dem Netz, offline aus dem Cache. Dazu Web-Push (Testpush, ab 0.6.0 „Du bist dran“).
 const CACHE = "signatur-v1";
 const SHELL = ["/", "/index.html", "/manifest.webmanifest", "/icon.svg", "/icon-192.png", "/icon-512.png"];
 
@@ -47,6 +47,22 @@ self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== "GET" || url.origin !== location.origin) return;
   if (url.pathname.startsWith("/api/") || url.pathname === "/healthz" || url.pathname === "/version") return; // immer Netz
+  if (url.pathname.startsWith("/anleitung/")) {
+    // Anleitung (PDF): zuerst aus dem Netz, damit sie aktuell ist; eine Kopie bleibt für offline liegen.
+    // Vor dem Navigationszweig, sonst landete das PDF als /index.html im Cache.
+    e.respondWith(
+      fetch(e.request)
+        .then((res) => {
+          if (res.status === 200) {
+            const copy = res.clone();
+            caches.open(CACHE).then((c) => c.put(url.pathname, copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match(url.pathname).then((hit) => hit ?? Response.error())),
+    );
+    return;
+  }
   if (e.request.mode === "navigate") {
     e.respondWith(
       fetch(e.request)
