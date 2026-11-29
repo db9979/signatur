@@ -255,6 +255,10 @@ export function rollUnit(
           causes.push(`${sm > 0 ? "gut" : "schlecht"} tragender Schallbereich ${sm > 0 ? "+" : ""}${sm}`);
         }
       }
+      if (ch.mod && !active) {
+        value += ch.mod;
+        causes.push(`${ch.label} ${ch.mod}`);
+      }
       value = clampSig(value, R);
       const dd = Math.round(ex.d * (ch.distFactor ?? 1));
       const need = detectionNeed(value, dd, threshold);

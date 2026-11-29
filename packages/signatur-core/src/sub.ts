@@ -180,7 +180,7 @@ export function subEvadeChance(fullSpeed: boolean, gtk: boolean, layerCross: boo
   return Math.min(e.max, (fullSpeed ? e.aeusserste : 0) + (gtk ? e.gtk : 0) + (layerCross ? e.layer : 0));
 }
 
-export function subTorpedoDefense(rng: Rng, ship: ShipState, fullSpeed: boolean, layerCross: boolean, R: Rules): { hit: boolean; line: string } {
+export function subTorpedoDefense(rng: Rng, ship: ShipState, fullSpeed: boolean, layerCross: boolean, R: Rules): { hit: boolean; line: string; p: number } {
   const gtk = (ship.noiseDecoys ?? 0) > 0;
   if (gtk) {
     ship.noiseDecoys = (ship.noiseDecoys ?? 0) - 1;
@@ -188,6 +188,6 @@ export function subTorpedoDefense(rng: Rng, ship: ShipState, fullSpeed: boolean,
   }
   const p = subEvadeChance(fullSpeed, gtk, layerCross, R);
   const how = [fullSpeed ? "Ausweichen" : "", gtk ? "Geräuschtäuschkörper" : "", layerCross ? "Wechsel durch die Sprungschicht" : ""].filter(Boolean).join(", ");
-  if (p > 0 && chance(rng, p)) return { hit: false, line: `${how}: Torpedo verliert dich (${Math.round(p * 100)} %).` };
-  return { hit: true, line: `Torpedotreffer! (Abwehr ${Math.round(p * 100)} %)` };
+  if (p > 0 && chance(rng, p)) return { hit: false, line: `${how}: Torpedo verliert dich (${Math.round(p * 100)} %).`, p };
+  return { hit: true, line: `Torpedotreffer! (Abwehr ${Math.round(p * 100)} %)`, p };
 }

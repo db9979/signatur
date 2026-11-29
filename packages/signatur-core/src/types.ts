@@ -253,9 +253,22 @@ export interface AttackRecord {
   by: string;
   kind: "flugkoerper" | "torpedo" | "mine" | "geschuetz";
   target?: "schiff" | "versorger" | string; // Stufe 3: Ziel (Versorger oder beim eigenen Torpedo die Bedrohungs-ID)
+  detail?: AttackDetail; // Stufe 3: strukturiert zusätzlich zu lines
   count: number;
   hits: number;
   lines: string[];
+}
+
+/** Angriff strukturiert: je Flugkörper, was die Abwehr erreicht hat (null = Stufe nicht eingesetzt). */
+export interface AttackDetail {
+  anzahl: number;
+  warnzeit?: "lang" | "normal" | "kurz";
+  flugkoerper?: { fla: boolean | null; tk: boolean | null; ciws: boolean | null; treffer: boolean }[];
+  abwehrChance?: number; // Torpedo: Ausweich-/Täuschchance
+  fehlziel?: boolean; // Angriff auf einen falschen Ort
+  treffer: number;
+  schaden: number; // Rumpfpunkte
+  ziel: "schiff" | "versorger";
 }
 
 export interface TurnRecord {
@@ -294,6 +307,35 @@ export interface Message {
   turn: number;
   level: MsgLevel;
   text: string;
+  event?: PlayerEvent; // Stufe 3: dasselbe strukturiert (nur Spielerwissen)
+}
+
+/** Strukturiertes Ereignis für die Spielersicht – genau das, was der Spieler wissen darf. */
+export type PlayerEventKind =
+  | "peilung" // ESM: Sender tastet
+  | "verfolgung" // Radar schaltet auf Verfolgung
+  | "feuerleitung" // Feuerleitradar: Feuerlösung
+  | "funkspruch" // abgefangene Meldung
+  | "anflug" // Flugkörperanflug
+  | "torpedo" // Torpedo auf dich
+  | "mine" // Minentreffer oder Minenmeidesonar
+  | "wetter" // Wetter- oder Tag/Nacht-Wechsel
+  | "sichtung" // eigenes Radar, Ausguck, Sehrohr, Hubschrauber
+  | "sonar" // eigenes Sonar / Schleppsonar
+  | "aktivsonar" // gegnerisches Aktivsonar gehört
+  | "eigener_schuss" // Bordgeschütz oder eigener Torpedo
+  | "auftrag" // Missionsfortschritt
+  | "kette"; // eigene Eingriffe gegen die Kette (Haken, Störsender)
+
+export interface PlayerEvent {
+  art: PlayerEventKind;
+  zug: number;
+  quelle?: string; // z. B. „Küstenradar“, „Schnellboot“ (nur wenn der Spieler es wissen kann)
+  peilung?: number; // Grad (mit Peilfehler, wie gemeldet)
+  hex?: Hex; // Ort, wenn bekannt (eigene Sichtung)
+  entfernung?: number;
+  kette?: number; // gemeldeter Kettenstand (Störsender, Haken)
+  ok?: boolean; // Ausgang (Abwehr gelungen, Treffer …)
 }
 
 export interface Mark {

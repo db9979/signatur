@@ -175,3 +175,29 @@ export function missionText(s: GameState, R: Rules): string {
       return `Auftrag: Durchbruch nach Norden in ${n} Zügen.`;
   }
 }
+
+/** Missionsziel für die Anzeige: Beschriftung und Felder der aktuellen Phase (z. B. „Ausgang Nord“). */
+export function objectiveTargets(s: GameState): { label: string; hexes: Hex[] }[] {
+  const o = s.objective;
+  const row = (r: number) => allHexes(s.map).filter((h) => h.r === r && isWater(s.map, h));
+  const mission = missionOf(s);
+  if (!o || mission === "durchbruch" || mission === "minenluecke" || mission === "sperrlinie") return [{ label: "Ausgang Nord", hexes: row(0) }];
+  switch (mission) {
+    case "lauschposten":
+      return o.phase === "zurueck"
+        ? [{ label: "Rückkehr Süd", hexes: row(s.map.rows - 1) }]
+        : o.target
+          ? [{ label: `Lauschposten (${o.quiet}/${o.quietNeed})`, hexes: [o.target] }]
+          : [];
+    case "geleit":
+      return [{ label: o.shipArrived ? "Warten auf den Versorger" : "Ausgang Nord (mit Versorger)", hexes: row(0) }];
+    case "treffpunkt":
+      return o.target ? [{ label: o.meetTurn ? `Treffpunkt ab Zug ${o.meetTurn}` : "Treffpunkt", hexes: [o.target] }] : [];
+    case "abfangen":
+      return o.convoyHit ? [{ label: "Absetzen Nord", hexes: row(0) }, { label: "Absetzen Süd", hexes: row(s.map.rows - 1) }] : [{ label: "Geleitzug finden", hexes: [] }];
+    case "abschuetteln":
+      return [{ label: `Kette ${o.zeroTurns}/2 Züge auf 0`, hexes: [] }];
+    default:
+      return [];
+  }
+}

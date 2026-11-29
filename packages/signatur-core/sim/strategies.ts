@@ -25,12 +25,14 @@ import {
   gunTargets,
   hasEquip,
   terrain,
+  turnsOf,
 } from "../src/index.ts";
+import { goalDist, goalsOf, missionOverride, turnsLeft as turnsLeftOf } from "./common.ts";
 
 export type Strategy = (s: GameState, R: Rules) => Orders;
 
 function exitDist(s: GameState): Map<string, number> {
-  return exitDistances(s.map);
+  return goalDist(s);
 }
 
 function bestSpeed(s: GameState, want: Speed, R: Rules): Speed {
@@ -51,6 +53,8 @@ function fireOrders(s: GameState, o: Orders): Orders {
 export const rennfahrer: Strategy = (s, R) => {
   const ed = exitDist(s);
   const o = fireOrders(s, { ...defaultOrders(), speed: bestSpeed(s, "aeusserste", R), emission: "frei" });
+  const ov = missionOverride(s, o, R);
+  if (ov) return { ...ov, emission: "frei" };
   const cands = reachable(s, o.speed, R).sort((a, b) => (ed.get(key(a)) ?? 99) - (ed.get(key(b)) ?? 99));
   return goTo(s, cands[0] ?? null, o, R);
 };
@@ -67,6 +71,8 @@ function knownThreatBearing(s: GameState, from: Hex): number | null {
 export const vorsichtiger: Strategy = (s, R) => {
   const ed = exitDist(s);
   const o = fireOrders(s, { ...defaultOrders(), speed: bestSpeed(s, "marsch", R), emission: "begrenzt" });
+  const ov = missionOverride(s, o, R);
+  if (ov) return ov.speed === "schleich" && !ov.path.length && ov.emission === "still" ? ov : { ...ov, emission: "begrenzt" };
   const cands = reachable(s, o.speed, R);
   const bestD = Math.min(...cands.map((h) => ed.get(key(h)) ?? 99));
   const ties = cands.filter((h) => (ed.get(key(h)) ?? 99) <= bestD);
@@ -123,8 +129,7 @@ function riskMap(s: GameState, o: Orders, R: Rules): Map<string, number> {
 function costToGo(s: GameState, risk: Map<string, number>, weight: number): Map<string, number> {
   const best = new Map<string, number>();
   const open: { h: Hex; c: number }[] = [];
-  for (let c = 0; c < s.map.cols; c++) {
-    const h = { c, r: 0 };
+  for (const h of goalsOf(s)) {
     if (isWater(s.map, h)) {
       best.set(key(h), 0);
       open.push({ h, c: 0 });
@@ -150,11 +155,14 @@ function costToGo(s: GameState, risk: Map<string, number>, weight: number): Map<
 /** Kluger: still, IR unterdrückt; wählt Fahrstufe und Ziel nach vermuteter Gefährdung (Schatten, Lage, Tempo)
  *  und schlägt Haken, sobald eine Meldung oder Feuerleitung zu vermuten ist. */
 export const kluger: Strategy = (s, R) => {
-  const turnsLeft = R.turns - s.turn + 1;
+  const turnsLeft = turnsLeftOf(s, R);
   // Immer still: „Begrenzt“ wurde geprüft und ist schlechter, weil die Peilstation die Kette dann bis „Verfolgen“ treibt.
   const base: Orders = fireOrders(s, { ...defaultOrders(), emission: "still", darken: s.night, irSuppression: true });
   if (base.fightFire) base.irSuppression = false;
-  const ed = exitDistances(s.map);
+  const ov = missionOverride(s, base, R);
+  if (ov) return ov;
+  const ed = goalDist(s);
+  const goalSet = new Set(goalsOf(s).map(key));
   const th = threshold(s, R);
   const ctg = costToGo(s, riskMap(s, { ...base, speed: "marsch" }, R), 3);
   const alarm = alarmed(s);
@@ -166,11 +174,16 @@ export const kluger: Strategy = (s, R) => {
     for (const path of options) {
       const end = path.length ? (path[path.length - 1] as Hex) : s.ship.pos;
       const left = ed.get(key(end)) ?? 99;
-      if (end.r !== 0 && left > 2 * (turnsLeft - 1) + 1) continue; // sonst reicht die Zeit nicht
+      if (!goalSet.has(key(end)) && left > 2 * (turnsLeft - 1) + 1 && left < 99) continue; // sonst reicht die Zeit nicht
       const o: Orders = { ...base, speed, path };
       if (hasEquip(s.ship, "entmag") && path.some((h) => terrain(s.map, h) === "flach")) o.degauss = true;
       if (o.degauss && o.irSuppression && o.fightFire) o.irSuppression = false;
-      const risk = end.r === 0 ? 0 : forecast(s, o, th, R).reduce((sum, f) => sum + f.prob, 0);
+      const done = goalSet.has(key(end)) && s.objective?.mission !== "geleit" && s.objective?.mission !== "lauschposten" && s.objective?.mission !== "treffpunkt";
+      let risk = done ? 0 : forecast(s, o, th, R).reduce((sum, f) => sum + f.prob, 0);
+      if (s.cover) {
+        if (s.cover.fronts.some((f) => dist(f.center, end) <= f.radius)) risk -= 0.3;
+        if (s.cover.freighters.some((f) => dist(f.pos, end) <= 1)) risk -= 0.2;
+      }
       const slack = 2 * (turnsLeft - 1) - left;
       let score = risk * 4 + (ctg.get(key(end)) ?? 99) * 0.6 + (slack < 2 ? (2 - slack) * 2 : 0);
       if (alarm && shortest + 3 <= 2 * (turnsLeft - 1)) {
@@ -188,6 +201,9 @@ export const kluger: Strategy = (s, R) => {
   }
   return rennfahrer(s, R);
 };
+
+void turnsOf;
+void exitDistances;
 
 export const STRATEGIES: Record<string, Strategy> = { Rennfahrer: rennfahrer, Vorsichtiger: vorsichtiger, Kluger: kluger };
 

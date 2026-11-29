@@ -8,7 +8,7 @@ import { envOf } from "./env.ts";
 import { hasEquip } from "./equipment.ts";
 import { evalSignature } from "./detection.ts";
 import { signatures } from "./ship.ts";
-import { applyDamage, defendSalvo, torpedoAttack, warningTime } from "./defense.ts";
+import { applyDamage, defendSalvo, torpedoAttack, torpedoChance, warningTime } from "./defense.ts";
 import { damageEscort, defendEscort } from "./escort.ts";
 import { subTorpedoDefense } from "./sub.ts";
 import { threatName, weaponOf } from "./units.ts";
@@ -32,33 +32,37 @@ export function fire(rng: Rng, s: GameState, shooter: Threat, where: Hex | null,
   const missed = !!where && dist(where, ship.pos) >= 2 && !atEscort;
   if (w?.kind === "leicht" || w?.kind === "schwer") {
     const name = w.kind === "leicht" ? "Leichttorpedo" : dist(shooter.pos, ship.pos) <= 1 ? "Wasserbomben" : "Schwergewichtstorpedo";
-    if (missed) return { turn: s.turn, by: shooter.id, kind: "torpedo", count: 1, hits: 0, lines: [`${name.toUpperCase()}! (${who}, Peilung ${b})`, "Der Angriff gilt einem falschen Ort – vorbei."] };
-    const res = subTorpedoDefense(rng, ship, o.speed === "aeusserste", ctx.layerCross, R);
-    applyDamage(ship, w.kind === "leicht" ? R.sub.damage.leicht : R.sub.damage.schwer, res.hit ? 1 : 0);
-    return { turn: s.turn, by: shooter.id, kind: "torpedo", count: 1, hits: res.hit ? 1 : 0, lines: [`${name.toUpperCase()}! (${who}, Peilung ${b})`, res.line] };
+    if (missed) return { turn: s.turn, by: shooter.id, kind: "torpedo", count: 1, hits: 0, lines: [`${name.toUpperCase()}! (${who}, Peilung ${b})`, "Der Angriff gilt einem falschen Ort – vorbei."], detail: { anzahl: 1, fehlziel: true, treffer: 0, schaden: 0, ziel: "schiff" } };
+    const res = subTorpedoDefense(rng, ship, o.speed === "aeusserste" && ctx.depth !== "aufgetaucht", ctx.layerCross, R);
+    const dmg = w.kind === "leicht" ? R.sub.damage.leicht : R.sub.damage.schwer;
+    applyDamage(ship, dmg, res.hit ? 1 : 0);
+    return { turn: s.turn, by: shooter.id, kind: "torpedo", count: 1, hits: res.hit ? 1 : 0, lines: [`${name.toUpperCase()}! (${who}, Peilung ${b})`, res.line], detail: { anzahl: 1, abwehrChance: res.p, treffer: res.hit ? 1 : 0, schaden: res.hit ? dmg : 0, ziel: "schiff" } };
   }
   if (w?.kind === "torpedo") {
     if (atEscort && e) {
       damageEscort(e, R.damage.torpedo, 1);
-      return { turn: s.turn, by: shooter.id, kind: "torpedo", count: 1, hits: 1, target: "versorger", lines: [`TORPEDO auf den Versorger! Peilung ${b}.`, "Torpedotreffer auf den Versorger!"] };
+      return { turn: s.turn, by: shooter.id, kind: "torpedo", count: 1, hits: 1, target: "versorger", lines: [`TORPEDO auf den Versorger! Peilung ${b}.`, "Torpedotreffer auf den Versorger!"], detail: { anzahl: 1, abwehrChance: 0, treffer: 1, schaden: R.damage.torpedo, ziel: "versorger" } };
     }
     const res = torpedoAttack(rng, o.speed === "aeusserste", R, hasEquip(ship, "schlepptk"));
     applyDamage(ship, R.damage.torpedo, res.hit ? 1 : 0);
-    return { turn: s.turn, by: shooter.id, kind: "torpedo", count: 1, hits: res.hit ? 1 : 0, lines: [`TORPEDO! Peilung ${b}.`, res.line] };
+    const p = torpedoChance(o.speed === "aeusserste", hasEquip(ship, "schlepptk"), R);
+    return { turn: s.turn, by: shooter.id, kind: "torpedo", count: 1, hits: res.hit ? 1 : 0, lines: [`TORPEDO! Peilung ${b}.`, res.line], detail: { anzahl: 1, abwehrChance: p, treffer: res.hit ? 1 : 0, schaden: res.hit ? R.damage.torpedo : 0, ziel: "schiff" } };
   }
   const count = shooter.variant === "zerstoerer" ? R.units.zerstoerer.salvo : shooter.type === "schnellboot" ? R.fastBoat.salvo : R.battery.salvo;
   const head = `ANFLUG! ${count} Flugkörper (${who}), Peilung ${b}.`;
-  if (missed) return { turn: s.turn, by: shooter.id, kind: "flugkoerper", count, hits: 0, lines: [head, "Die Flugkörper suchen an einem falschen Ort – Fehlmeldung, sie fliegen vorbei."] };
+  if (missed) return { turn: s.turn, by: shooter.id, kind: "flugkoerper", count, hits: 0, lines: [head, "Die Flugkörper suchen an einem falschen Ort – Fehlmeldung, sie fliegen vorbei."], detail: { anzahl: count, fehlziel: true, treffer: 0, schaden: 0, ziel: "schiff" } };
   if (atEscort && e) {
-    const res = defendEscort(rng, ship, e, count, warningTime(o.emission, dist(e.pos, shooter.pos), R), R);
+    const warn = warningTime(o.emission, dist(e.pos, shooter.pos), R);
+    const res = defendEscort(rng, ship, e, count, warn, R);
     damageEscort(e, R.damage.missile, res.hits);
-    return { turn: s.turn, by: shooter.id, kind: "flugkoerper", count, hits: res.hits, target: "versorger", lines: [`ANFLUG auf den Versorger! ${count} Flugkörper (${who}), Peilung ${b}.`, ...res.lines] };
+    return { turn: s.turn, by: shooter.id, kind: "flugkoerper", count, hits: res.hits, target: "versorger", lines: [`ANFLUG auf den Versorger! ${count} Flugkörper (${who}), Peilung ${b}.`, ...res.lines], detail: { anzahl: count, warnzeit: warn, treffer: res.hits, schaden: res.hits * R.damage.missile, ziel: "versorger" } };
   }
   const d = dist(ship.pos, shooter.pos);
   const env = envOf(s);
   const radar = evalSignature(ship, o, env, ship.heading, ship.pos, { ...shooter, type: "kuestenradar", variant: undefined } as Threat, R);
   const sigs = signatures(ship, o, env, R);
   const res = defendSalvo(rng, ship, count, warningTime(o.emission, d, R), radar ? radar.value : sigs.radar, sigs.ir, R);
-  applyDamage(ship, ctx.sub ? R.sub.damage.missile : R.damage.missile, res.hits);
-  return { turn: s.turn, by: shooter.id, kind: "flugkoerper", count, hits: res.hits, lines: [head, ...res.lines] };
+  const dmg = ctx.sub ? R.sub.damage.missile : R.damage.missile;
+  applyDamage(ship, dmg, res.hits);
+  return { turn: s.turn, by: shooter.id, kind: "flugkoerper", count, hits: res.hits, lines: [head, ...res.lines], detail: { anzahl: count, warnzeit: res.warning, flugkoerper: res.missiles, treffer: res.hits, schaden: res.hits * dmg, ziel: "schiff" } };
 }

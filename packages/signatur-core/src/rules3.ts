@@ -11,6 +11,7 @@ export interface Channel {
   label: string;
   distFactor?: number;
   surfaceSonar?: boolean;
+  mod?: number; // Aufschlag auf den Signaturwert (MAD und Sonarbojen sind unschärfer)
 }
 
 const ch = (list: Channel[]): Channel[] => list;
@@ -27,6 +28,12 @@ export const STUFE3 = {
     sperrlinie: { name: "Durch die Sperrlinie", turns: 16 },
     treffpunkt: { name: "Treffpunkt mit Versorger", turns: 16, window: 3, minDist: 9, maxDist: 12 },
     abschuetteln: { name: "Abschütteln", turns: 10, zeroNeed: 2, startChain: 2 },
+  },
+  /** Schwellen-Aufschlag je Mission, Schauplatz und Schiff (Stellschrauben der Simulation; + = schwerer zu finden). */
+  thresholdMod: {
+    mission: { durchbruch: 0, lauschposten: 0, geleit: 0, minenluecke: 0, abfangen: 0, sperrlinie: 0, treffpunkt: 0, abschuetteln: 0 } as Record<MissionKey, number>,
+    theater: { sund: 0, fjord: 0, inselkette: 0, kueste: 0, offen: 0 } as Record<TheaterKey, number>,
+    uboot: 0,
   },
   /** Zuganzahl: kürzester nötiger Weg ≈ pathShare der Marschreichweite (2 Hex je Zug), dazu feste Zusatzzüge
    *  (Lauschen). Sund/Durchbruch bleibt bei 12 Zügen. */
@@ -87,8 +94,8 @@ export const STUFE3 = {
     aufklaerer: ch([
       { sig: "radar", range: 4, los: false, label: "Radar" },
       { sig: "sicht", range: 4, los: false, label: "Sicht" },
-      { sig: "akustik", range: 2, los: false, label: "Sonarbojen" },
-      { sig: "magnetik", range: 1, los: false, label: "MAD" },
+      { sig: "akustik", range: 2, los: false, label: "Sonarbojen", mod: -1 }, // Sim: Bojen unschärfer
+      { sig: "magnetik", range: 1, los: false, label: "MAD", mod: -2 }, // Sim: MAD nur im Überflug
     ]),
     schnellboot: ch([{ sig: "sicht", range: 3, los: true, label: "Sicht" }, { sig: "radar", range: 3, los: true, label: "Radar" }]),
     fischer: ch([{ sig: "sicht", range: 2, los: true, label: "Sicht" }]),
@@ -144,7 +151,7 @@ export const STUFE3 = {
     schwer: { base: units(["satellit", "aufklaerer", "aufklaerer", "zerstoerer", "uboot", "uboot"]), extra: units(["zerstoerer", "horchkette"]) },
   },
   /** Aktivsonar der Fregatte (und des Hubschraubers): Wert nach Tiefe statt Akustik. */
-  activeSonar: { range: 4, aufgetaucht: 6, sehrohr: 5, tief: 4, unterSchicht: 2, heardAt: 8 },
+  activeSonar: { range: 4, aufgetaucht: 5, sehrohr: 4, tief: 3, unterSchicht: 1, heardAt: 8 }, // Sim: 6/5/4/2 → 5/4/3/1
   // Eigenes U-Boot (15.7)
   sub: {
     depths: {
@@ -164,8 +171,8 @@ export const STUFE3 = {
     torpedo: { kp: 2, range: 3, hit: 0.7, hitFregatte: 0.55, akustik: 2 },
     noiseDecoys: 0,
     gtkPlus: 3,
-    evade: { aeusserste: 0.3, gtk: 0.4, layer: 0.3, max: 0.9 },
-    damage: { leicht: 3, schwer: 4, mine: 4, missile: 3 },
+    evade: { aeusserste: 0.3, gtk: 0.35, layer: 0.3, max: 0.9 }, // Sim: Täuschkörper 0.4 → 0.35; Ausweichen nur getaucht
+    damage: { leicht: 4, schwer: 5, mine: 4, missile: 3 }, // Sim: 3/4 → 4/5 (ein Torpedotreffer ist fast immer das Ende)
     sonar: { range: 4, surfaced: 3, antenne: 2 },
     periscope: 2,
     anechoic: -1,

@@ -17,17 +17,17 @@ import { hasEquip } from "./equipment.ts";
 import type { TargetInfo } from "./detection.ts";
 import { rollUnit } from "./detection.ts";
 import type { ChainResult } from "./chain.ts";
-import { advanceChain, afterLaunch, courseChange, playerBreaks, shooters } from "./chain.ts";
-import { applyDamage } from "./defense.ts";
+import { advanceChain, afterLaunch, courseChange, playerBreaks } from "./chain.ts";
 import { fireGun, fisherReport, gunTargets, jamChains, launchHeli, rollMines, sideViews, threatSnapshot } from "./actions.ts";
 import { gatherIntel } from "./view.ts";
+import { escortSignatureValues, freighterParts, mineHits, missionAfterTurn, revealTo, tag } from "./turn.ts";
 import { fire } from "./attacks.ts";
 import type { EnemyController } from "./enemy.ts";
 import { applyEnemyOrders, enemyView, prepareEnemies } from "./enemy.ts";
 import { enemyAI } from "./enemy-ai.ts";
 import { batteryAfter, crossesLayer, fireOwnTorpedo, isSub, orderDepth, subSteps, validateSubOrders } from "./sub.ts";
 import { damageEscort, escortSignatureParts, moveEscort } from "./escort.ts";
-import { finishIndex, quietTurn, turnsOf } from "./mission.ts";
+import { finishIndex, turnsOf } from "./mission.ts";
 import { moveCover } from "./cover.ts";
 import { applyCarry, newScenario, type Carry } from "./scenario.ts";
 import { threatName } from "./units.ts";
@@ -91,8 +91,10 @@ function legacyGame(opts: NewGameOptions, R: Rules): GameState {
   };
 }
 
+/** Entdeckungsschwelle: Schwierigkeit, Stufe 3 dazu Aufschläge je Mission, Schauplatz und U-Boot. */
 export function threshold(s: GameState, R: Rules = RULES): number {
-  return R.threshold[s.difficulty];
+  const M = R.thresholdMod;
+  return R.threshold[s.difficulty] + M.mission[s.mission ?? "durchbruch"] + M.theater[s.theater ?? "sund"] + (s.ship.cls === "uboot" ? M.uboot : 0);
 }
 
 /** Höchstzahl Hex für einen Weg: Äußerste Fahrt nur im Tiefwasser (sonst höchstens Marschfahrt). */
@@ -193,7 +195,7 @@ function end(s: GameState, status: GameState["status"], text: string, record: Tu
 }
 
 const SUCCESS: Partial<Record<MissionKey, string>> = {
-  durchbruch: "Durchbruch! Der Ausgang liegt hinter dir.",
+  durchbruch: "Durchbruch! Der Sund liegt hinter dir.",
   minenluecke: "Durch die Minenlücke – Durchbruch geschafft.",
   sperrlinie: "Die Sperrlinie liegt hinter dir.",
   lauschposten: "Zurück vom Lauschposten – Auftrag erfüllt.",
@@ -231,6 +233,7 @@ export function resolveTurn(input: GameState, orders: Orders, R: Rules = RULES, 
     if (g) {
       record.attacks.push(g.attack);
       events.push(...g.attack.lines);
+      tag(g.messages, { art: "eigener_schuss", zug: turn, quelle: "Bordgeschütz", ok: g.attack.hits > 0 });
       messages.push(...g.messages);
     }
   }
@@ -238,16 +241,18 @@ export function resolveTurn(input: GameState, orders: Orders, R: Rules = RULES, 
     const t = fireOwnTorpedo(rng, s, o, R);
     record.attacks.push(t.attack);
     events.push(...t.attack.lines);
+    tag(t.messages, { art: "eigener_schuss", zug: turn, quelle: "Torpedo", ok: t.attack.hits > 0 });
     messages.push(...t.messages);
     if (t.target?.variant === "geleitzug" && !t.target.alive && s.objective) {
       s.objective.convoyHit = true;
-      messages.push({ turn, level: "info", text: "Geleitzug getroffen! Jetzt absetzen: Nord- oder Südrand." });
+      messages.push({ turn, level: "info", text: "Geleitzug getroffen! Jetzt absetzen: Nord- oder Südrand.", event: { art: "auftrag", zug: turn } });
     }
     revealTo(s, from, turn, R, { sub, depth });
   }
   const heliMarks = o.heli ? launchHeli(s, R) : null;
   if (heliMarks) {
     events.push(...heliMarks.messages.map((m) => m.text));
+    tag(heliMarks.messages, { art: "sichtung", zug: turn, quelle: "Bordhubschrauber" });
     messages.push(...heliMarks.messages);
   }
 
@@ -271,7 +276,7 @@ export function resolveTurn(input: GameState, orders: Orders, R: Rules = RULES, 
   if (ship.hull <= 0) return end(s, "versenkt", "Das Schiff sinkt. Fahrt beendet.", record, messages, rng);
   if (exitAt >= 0) {
     if (mission === "geleit" && s.objective) {
-      if (!s.objective.shipArrived) messages.push({ turn, level: "info", text: "Am Nordrand. Warte auf den Versorger." });
+      if (!s.objective.shipArrived) messages.push({ turn, level: "info", text: "Am Nordrand. Warte auf den Versorger.", event: { art: "auftrag", zug: turn } });
       s.objective.shipArrived = true;
     } else return end(s, "durchbruch", SUCCESS[mission] ?? "Auftrag erfüllt.", record, messages, rng);
   }
@@ -280,14 +285,14 @@ export function resolveTurn(input: GameState, orders: Orders, R: Rules = RULES, 
   for (const side of s.sides) {
     for (const e of playerBreaks(side, path.length, change, o.emission === "still", R)) {
       events.push(e);
-      if (side.id === "kueste") messages.push({ turn, level: "info", text: e });
+      if (side.id === "kueste") messages.push({ turn, level: "info", text: e, event: { art: "kette", zug: turn, kette: side.chain } });
     }
   }
   const jamming = o.jam && hasEquip(ship, "stoer");
   if (jamming) {
     const ev = jamChains(s, env, R);
     events.push(...ev);
-    for (const e of ev) messages.push({ turn, level: "info", text: e });
+    for (const e of ev) messages.push({ turn, level: "info", text: e, event: { art: "kette", zug: turn, quelle: "Störsender", kette: Number(/auf (\d)/.exec(e)?.[1] ?? 0) } });
   }
 
   // Gegenseite entscheidet (nur mit gegnerischem Wissen), Deckung zieht, Versorger folgt.
@@ -307,7 +312,7 @@ export function resolveTurn(input: GameState, orders: Orders, R: Rules = RULES, 
       record.mines.push(m);
       if (m.hit && s.escort) {
         damageEscort(s.escort, R.damage.mine, 1);
-        messages.push({ turn, level: "gefahr", text: "MINE! Der Versorger ist getroffen." });
+        messages.push({ turn, level: "gefahr", text: "MINE! Der Versorger ist getroffen.", event: { art: "mine", zug: turn, quelle: "Versorger", hex: m.at, ok: false } });
       }
     }
   }
@@ -340,7 +345,12 @@ export function resolveTurn(input: GameState, orders: Orders, R: Rules = RULES, 
     if (res.launch) {
       const att = fire(rng, s, res.launch, res.where, o, R, { sub, depth, layerCross });
       record.attacks.push(att);
-      messages.push({ turn, level: "gefahr", text: att.lines[0] as string });
+      messages.push({
+        turn,
+        level: "gefahr",
+        text: att.lines[0] as string,
+        event: { art: att.kind === "torpedo" ? "torpedo" : "anflug", zug: turn, quelle: threatName(res.launch), peilung: bearing(ship.pos, res.launch.pos), ok: att.hits === 0 },
+      });
       for (const l of att.lines.slice(1)) messages.push({ turn, level: att.hits ? "gefahr" : "info", text: l });
       afterLaunch(side, R);
     }
@@ -363,100 +373,28 @@ export function resolveTurn(input: GameState, orders: Orders, R: Rules = RULES, 
   ];
   record.sightings = [...new Set([...(heliMarks?.marks ?? []), ...intel.marks].map((m) => m.threatId).filter((x): x is string => !!x))];
   messages.push(...intel.messages);
-  if (s.status === "laufend") missionAfterTurn(s, path.length > 0, o, contacts, messages, R);
+  if (s.status === "laufend") {
+    const before = messages.length;
+    missionAfterTurn(s, path.length > 0, o, contacts, messages, R);
+    tag(messages.slice(before), { art: "auftrag", zug: turn });
+  }
   if (!messages.length) messages.push({ turn, level: "info", text: "Ruhige Lage. Keine Meldungen." });
   finish(s, record, messages, rng);
   if (s.status === "laufend" && turn >= turnsOf(s, R)) {
     s.status = "zeit";
-    s.messages.push({ turn, level: "gefahr", text: "Zeit abgelaufen – der Auftrag ist gescheitert." });
+    s.messages.push({ turn, level: "gefahr", text: (s.mission ?? "durchbruch") === "durchbruch" ? "Zeit abgelaufen – der Durchbruch ist gescheitert." : "Zeit abgelaufen – der Auftrag ist gescheitert." });
   }
   if (s.status === "laufend") {
     s.turn = turn + 1;
     const nextEnv = envAt(s.envPlan, s.turn);
     if (nextEnv.night !== s.night || nextEnv.weather !== s.weather) {
       const what = nextEnv.night !== s.night ? (nextEnv.night ? "Es wird Nacht" : "Es wird Tag") : `Wetterwechsel: ${envLabel(nextEnv)}`;
-      s.messages.push({ turn, level: "vorsicht", text: `${what} (ab Zug ${s.turn}: ${WEATHER_EFFECTS[nextEnv.weather]}${nextEnv.night ? ", Nacht: Sicht −2" : ""}).` });
+      s.messages.push({ turn, level: "vorsicht", text: `${what} (ab Zug ${s.turn}: ${WEATHER_EFFECTS[nextEnv.weather]}${nextEnv.night ? ", Nacht: Sicht −2" : ""}).`, event: { art: "wetter", zug: turn } });
     }
     s.night = nextEnv.night;
     s.weather = nextEnv.weather;
   }
   return s;
-}
-
-function mineHits(s: GameState, record: TurnRecord, messages: Message[], sub: boolean, R: Rules): void {
-  for (const m of record.mines) {
-    record.events.push(`Minenfeld bei ${m.at.c},${m.at.r}: ${m.sig === "magnetik" ? "Magnetik" : "Akustik"} ${m.value} → braucht ${m.need}, gewürfelt ${m.roll}${m.hit ? " – TREFFER" : ""}`);
-    if (!m.hit) continue;
-    applyDamage(s.ship, sub ? R.sub.damage.mine : R.damage.mine, 1);
-    record.attacks.push({ turn: s.turn, by: m.threatId, kind: "mine", count: 1, hits: 1, lines: ["MINE! Treffer im Flachwasser."] });
-    messages.push({ turn: s.turn, level: "gefahr", text: "MINE! Treffer im Flachwasser – Feuer an Bord." });
-    s.marks.push({ id: `mine-${m.threatId}-${s.turn}`, kind: "minenfeld", label: "Minen!", pos: m.at, source: "mine", turn: s.turn });
-  }
-}
-
-function escortSignatureValues(s: GameState, env: ReturnType<typeof envOf>, R: Rules) {
-  const p = escortSignatureParts(s.escort as NonNullable<GameState["escort"]>, env, R);
-  return { radar: p.radar.value, ir: p.ir.value, akustik: p.akustik.value, magnetik: p.magnetik.value, sicht: p.sicht.value, abstrahlung: p.abstrahlung.value };
-}
-
-function freighterParts(R: Rules): TargetInfo["parts"] {
-  const p = (v: number) => ({ base: v, mods: [], weather: 0, envMods: [], value: v });
-  return { radar: p(5), ir: p(4), akustik: p(5), magnetik: p(5), sicht: p(5), abstrahlung: p(R.emission.begrenzt.abstrahlung) };
-}
-
-/** Eigener Torpedoabschuss verrät den Ort: die Küste kennt ihn sofort (Kette mindestens 2, mit Schütze 3). */
-function revealTo(s: GameState, at: Hex, turn: number, R: Rules, ctx: { sub: boolean; depth?: Depth }): void {
-  const side = s.sides.find((x) => x.id === "kueste");
-  if (!side) return;
-  side.track = at;
-  side.fixes = [...(side.fixes ?? []), { pos: at, turn }].slice(-4);
-  side.chain = Math.max(side.chain, 2);
-  if (shooters(side, s.threats, R, ctx).length) {
-    side.chain = Math.max(side.chain, 3);
-    side.report = { pos: at, turn };
-  }
-  side.maxChain = Math.max(side.maxChain, side.chain);
-}
-
-/** Missionsfortschritt am Ende des Zugs: Lauschposten, Treffpunkt, Abschütteln, Geleit. */
-function missionAfterTurn(s: GameState, moved: boolean, o: Orders, contacts: ContactRecord[], messages: Message[], R: Rules): void {
-  const ob = s.objective;
-  if (!ob) return;
-  const turn = s.turn;
-  if (ob.mission === "lauschposten" && ob.phase !== "zurueck") {
-    if (ob.target && same(s.ship.pos, ob.target)) ob.phase = "lauschen";
-    if (quietTurn(s, moved, o.emission === "still", s.ship.depth === "aufgetaucht")) {
-      ob.quiet++;
-      messages.push({ turn, level: "info", text: `Lauschposten: ${ob.quiet} von ${ob.quietNeed} stillen Zügen.` });
-      if (ob.quiet >= ob.quietNeed) {
-        ob.phase = "zurueck";
-        messages.push({ turn, level: "info", text: "Genug gehört. Zurück zum Südrand!" });
-      }
-    }
-  }
-  if (ob.mission === "treffpunkt" && ob.target && ob.meetTurn !== null && turn >= ob.meetTurn && same(s.ship.pos, ob.target)) {
-    const seen = contacts.some((c) => c.hit && c.target !== "frachter");
-    if (seen) messages.push({ turn, level: "vorsicht", text: "Treffpunkt: du wirst erfasst – der Versorger dreht ab und versucht es im nächsten Zug." });
-    else {
-      ob.met = true;
-      s.status = "durchbruch";
-      ob.phase = "fertig";
-      messages.push({ turn, level: "info", text: "Treffpunkt: Übergabe ungesehen gelungen – Auftrag erfüllt." });
-    }
-  }
-  if (ob.mission === "abschuetteln") {
-    ob.zeroTurns = s.sides.every((x) => x.chain === 0) ? ob.zeroTurns + 1 : 0;
-    if (ob.zeroTurns >= R.missions.abschuetteln.zeroNeed) {
-      s.status = "durchbruch";
-      ob.phase = "fertig";
-      messages.push({ turn, level: "info", text: "Abgeschüttelt: niemand verfolgt dich mehr – Auftrag erfüllt." });
-    }
-  }
-  if (ob.mission === "geleit" && ob.shipArrived && s.escort?.arrived) {
-    s.status = "durchbruch";
-    ob.phase = "fertig";
-    messages.push({ turn, level: "info", text: "Geleit erfüllt: Schiff und Versorger sind durch." });
-  }
 }
 
 export type { AttackRecord };
