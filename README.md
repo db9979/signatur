@@ -7,6 +7,7 @@ Handy zuerst, offline spielbar (PWA), eigenständig auslieferbar.
 - `docs/REGELN.md` – Regelwerk, Simulationsergebnisse und Entscheidungen
 - `packages/signatur-core` – Spielregeln als reine Funktionen (keine Fremdpakete), Tests, Simulation
 - `apps/signatur` – Oberfläche (Vite, React, Tailwind, SVG-Karte)
+- `apps/server` – Server (Node 22, SQLite): liefert das Spiel aus, Konten, Bestenliste, E-Mail, Admin-Bereich
 
 ## Entwickeln
 
@@ -15,9 +16,14 @@ Handy zuerst, offline spielbar (PWA), eigenständig auslieferbar.
     npm run sim       # Simulation der drei Spielweisen
     npm run dev       # Spiel lokal
     npm run e2e       # Durchspieltest (Playwright)
+    npm run server:dev   # Server mit Mails als Datei (.data/mails), nach npm run build
+    npm run e2e:server   # Durchlauf gegen den Container (Konto, Bestenliste, Admin)
 
 ## Ausliefern
 
     docker compose up -d --build
 
-Läuft auf Port 8081 (nginx, statische Dateien). Adresse: https://signatur.metaluna9.i234.me
+Ein Container (Node 22) auf Port 8081, Daten im Volume `./data` (Datenbank, tägliche Sicherungen für 7 Tage,
+VAPID-Schlüssel). Einstellungen in `.env` neben dem Repo (Vorlage `.env.example`): `APP_SECRET` (ohne ihn kein
+Mailversand), `ADMIN_EMAIL` (erste Registrierung damit wird Admin), `PUBLIC_URL`. SMTP richtet der Admin im Spiel ein.
+Solo bleibt ohne Konto und offline spielbar. Adresse: https://signatur.metaluna9.i234.me

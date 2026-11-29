@@ -1,12 +1,21 @@
-# Eigenständige Auslieferung von Signatur (getrennt von TIDEFRONT).
+# Eigenständige Auslieferung von Signatur (getrennt von TIDEFRONT): ein Container, Node 22, SQLite im Volume ./data.
 # Start aus der Wurzel des Repositorys: docker compose up -d --build
+# Geheimnisse (APP_SECRET, ADMIN_EMAIL, PUBLIC_URL) stehen in .env neben dem Repo, nie im Repo (Vorlage: .env.example).
 services:
   signatur:
     build:
       context: .
-      dockerfile: apps/signatur/Dockerfile
+      dockerfile: apps/server/Dockerfile
     image: signatur:latest
     container_name: signatur
     ports:
-      - "8081:80"
+      - "${SIGNATUR_PORT:-8081}:8081"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      PUBLIC_URL: ${PUBLIC_URL:-https://signatur.metaluna9.i234.me}
+      TRUST_PROXY: ${TRUST_PROXY:-1}
+    volumes:
+      - ./data:/data
     restart: unless-stopped

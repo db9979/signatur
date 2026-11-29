@@ -3,3 +3,8 @@
 **/.screens
 **/*.log
 .git
+.env
+.env.*
+data
+.data
+.claude
