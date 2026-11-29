@@ -84,7 +84,7 @@ export function CampaignCard(props: { campaign: CampaignState | null; onNew: (cl
         </div>
       ) : (
         <div className="grid gap-2">
-          <p className="text-sm text-ink2">5–8 Fahrten hintereinander. Schaden und Vorräte bleiben; zwischen den Fahrten repariert, lädt und rüstet die Werft.</p>
+          <p className="text-sm text-ink2">{RULES.campaign.minLegs}–{RULES.campaign.maxLegs} Fahrten hintereinander. Schaden und Vorräte bleiben; zwischen den Fahrten repariert, lädt und rüstet die Werft.</p>
           <div className="grid grid-cols-3 gap-1" role="radiogroup" aria-label="Schiff für den Feldzug">
             {ships.map((k) => (
               <button

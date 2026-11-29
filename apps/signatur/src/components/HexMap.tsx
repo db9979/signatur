@@ -146,7 +146,7 @@ export function HexMap(p: HexMapProps) {
       style={{
         aspectRatio: `${w.toFixed(1)} / ${h.toFixed(1)}`,
         maxHeight: p.maxHeight,
-        maxWidth: p.maxHeight && !zoomOn ? `calc(${p.maxHeight} * ${(w / h).toFixed(4)})` : undefined, touchAction: zoomOn ? "none" : undefined, background: "var(--sg-land)" }}
+        maxWidth: p.maxHeight && !zoomOn ? `calc(${p.maxHeight} * ${(w / h).toFixed(4)})` : undefined, touchAction: zoomOn ? "none" : "pan-y", background: "var(--sg-land)" }}
       data-zoom={zoomed ? "nah" : "gesamt"}
     >
       <svg

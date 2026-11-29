@@ -1,5 +1,9 @@
 # Änderungen
 
+## 0.4.1 (29.11.2026)
+- iPhone: Seite lässt sich nicht mehr seitlich verschieben (kein Seitenzoom durch Doppeltippen oder kleine Eingabefelder)
+- Feldzug-Länge auf der Startseite aus den Regeln (4–6 Fahrten)
+
 ## 0.4.0 (29.11.2026)
 - Eigenes U-Boot spielbar: Tiefe, Batterie, Schnorcheln, Sprungschicht, Torpedos, Geräuschtäuschkörper, eigene Gegner (U-Jagd-Fregatte, Hubschrauber, Sonarbojen/Magnetsensor, Horchkette)
 - Fünf Schauplätze (Sund, Fjord, Inselkette, Küste, Offene See) mit Kartengrößen bis 13×17

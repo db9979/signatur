@@ -133,6 +133,19 @@ body,
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  /* iPhone: kein Seitenzoom durch Doppeltippen (die Karte nutzt Doppeltippen selbst), nie seitlich verschieben */
+  touch-action: manipulation;
+  overflow-x: clip;
+}
+body {
+  overflow-x: clip;
+  max-width: 100vw;
+}
+/* iPhone zoomt die Seite beim Antippen von Eingabefeldern unter 16 px */
+input,
+select,
+textarea {
+  font-size: max(16px, 1em);
 }
 body {
   margin: 0;
