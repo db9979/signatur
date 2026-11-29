@@ -8,9 +8,12 @@ alle als **Briefwechsel** (jeder zieht, wann er Zeit hat), **alles im Docker-Con
 
 - **Der Server rechnet.** Die Regeln laufen als reine Funktionen auf dem Server; jeder Spieler bekommt nur seine
   eigene Sicht. Schummeln über die Entwicklertools ist damit ausgeschlossen.
-- **Ohne Konto.** Beim ersten Start wählt man einen **Kapitänsnamen**; das Gerät bekommt einen geheimen Schlüssel.
-  Ein **Wiederherstellungscode** (12 Zeichen) holt Name und Partien auf ein anderes Gerät. Keine E-Mail, keine
-  Telefonnummer.
+- **Konto (geändert 29.11.2026, ersetzt „ohne Konto“):** Registrierung mit **E-Mail + Passwort** und
+  **Bestätigungsmail**, nur mit **Einladungscode** (Codes verwaltet der Admin, je Code begrenzte Anzahl). Frei wählbarer
+  **Kapitänsname** (eindeutig). Passwort vergessen per Mail. Passwörter nur als starker Hash (scrypt/argon2),
+  Anmeldung per sicherem Sitzungs-Cookie. **Solo bleibt ohne Konto** und offline spielbar; ein Konto braucht man nur
+  für Bestenliste und Mehrspieler. Lokale Solo-Ergebnisse/Auszeichnungen lassen sich beim ersten Anmelden ins Konto
+  übernehmen.
 - **Einladen per Link oder Code** (6 Zeichen), gültig 7 Tage.
 - **Gleichzeitige Züge:** Beide Seiten geben ihre Befehle ab; der Zug wird ausgewertet, sobald beide abgegeben
   haben. Niemand muss auf den anderen warten, um zu planen.
@@ -110,6 +113,26 @@ Variante von 3 mit eigenem Aufstellungskatalog:
   Home-Bildschirm hinzugefügt wurde) und als Liste **„Meine Partien“** im Spiel. Erinnerung 2 h vor Fristende.
 - Höchstens **10 laufende Partien** pro Spieler.
 
+## 6a. Konto-Einstellungen und E-Mail-Benachrichtigung
+
+- Je Spieler einstellbar: **E-Mail bei „Du bist dran“**, **Erinnerung vor Fristende**, **Partie beendet / Ergebnis**,
+  **Einladung erhalten**, **Wochenrückblick** (Tagesfahrt-Platzierung, neue Auszeichnungen); Push und E-Mail getrennt
+  schaltbar. Abmelden aus jeder Mail mit einem Klick (Link ohne Anmeldung).
+- **Stimmungsvolle E-Mails:** gestaltet wie ein Funkspruch bzw. Lagemeldung im Stil des Spiels (Papier, Marinetinte,
+  Siegelrot), z. B. Betreff „FUNKSPRUCH · Zug 7 · Ihr Befehl wird erwartet“; Kopf mit Zeitgruppe, Schiff, Schauplatz;
+  kurzer Lagetext aus **eigener** Sicht (nie Gegnerwissen verraten), großer Knopf „Zum Befehl“. Immer auch als
+  Textfassung. Keine externen Bilder/Tracker; Bilder eingebettet oder reines HTML/CSS.
+
+## 6b. Admin-Bereich
+
+- Erster Admin über Umgebungsvariable `ADMIN_EMAIL` (bekommt beim Registrieren Adminrechte).
+- **Spieler:** Liste, suchen, sperren/entsperren, Kapitänsname ändern, Passwort-Rücksetzung auslösen, löschen.
+- **Einladungscodes:** anlegen (Anzahl, Ablauf), sehen wer welchen genutzt hat, sperren.
+- **E-Mail:** SMTP-Server, Port, Verschlüsselung, Benutzer, Passwort (verschlüsselt gespeichert mit `APP_SECRET`),
+  Absender; **Testmail**-Knopf; Versandprotokoll (letzte 200, Fehler sichtbar).
+- **Partien und Bestenlisten:** laufende Partien sehen, abbrechen; Einträge der Bestenliste entfernen.
+- **Betrieb:** Version, Datenbankgröße, letzte Sicherung, Sicherung jetzt auslösen.
+
 ## 7. Technik (alles im Docker-Container)
 
 - Ein Container `signatur`: **Node 22** mit **Fastify** liefert die Spieldateien und die Schnittstelle aus
@@ -126,7 +149,7 @@ Variante von 3 mit eigenem Aufstellungskatalog:
 
 ## 8. Umsetzungsstufen
 
-1. **0.5.0** Server im Container, Kapitänsname, Wiederherstellungscode, Bestenliste und Fahrt-Vergleich (1).
+1. **0.5.0** Server im Container, Konto (Registrierung mit Einladungscode, Bestätigungsmail), Admin-Bereich, E-Mail-Einstellungen und stimmungsvolle Mails, Bestenliste und Fahrt-Vergleich (1).
 2. **0.6.0** Briefwechsel-Gerüst (Partien, Einladungen, Fristen, Push), Jäger gegen Gejagten (2).
 3. **0.7.0** U-Boot gegen U-Jäger (3) und Gemeinsam (4).
 
@@ -137,3 +160,4 @@ Variante von 3 mit eigenem Aufstellungskatalog:
 3. Fristen 1 h / 12 h / 24 h / 72 h, Standard 24 h, Aufgabe nach 3 verpassten Zügen: **freigegeben**.
 4. Tagesliste zählt nur den **ersten Versuch**.
 5. Partner dürfen **Vorlagen und Freitext** (200 Zeichen) schicken.
+6. Konto mit E-Mail + Passwort und Bestätigungsmail, nur mit Einladungscode; Solo bleibt ohne Konto; SMTP im Admin-Bereich (29.11.2026).
