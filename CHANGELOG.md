@@ -3,6 +3,9 @@
 Ablauf vor jedem Release: Version in `package.json` erhöhen, Eintrag hier, dann `npm run anleitung` (Anleitung als PDF
 neu erzeugen und mit einchecken – `npm test` prüft, dass sie zur Version passt).
 
+## 0.6.1 (29.11.2026)
+- Anleitung (PDF) für 0.6.0 aktualisiert: 84 Seiten, 101 Bilder; neu: Menü, Rückwege, Laufbahn, Lehren, Einsatzbefehl, Ereignisse, Schnellfahrt, Klang und Barrierefreiheit, Spielstand-Abgleich und Datenschutz
+
 ## 0.6.0 (29.11.2026)
 - Fairness: Minen vorhersehbar (nie verschwiegen, „Minen?“ nach Treffer, Schaden 3), tödlicher Treffer wird gezeigt mit „Versenkt durch …“, leise Fahrt lohnt sich, Leicht mit echten Gefahrenmomenten
 - Ehrliche Lage: „keine Hinweise – nicht sicher“, bloßes Tasten grau, Kettensprünge erklärt; U-Boot-Batterie warnt, Schnorcheln direkt neben der Tiefe
