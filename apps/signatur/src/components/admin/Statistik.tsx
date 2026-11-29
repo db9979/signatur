@@ -53,7 +53,7 @@ const day = (d: Date) => d.toISOString().slice(0, 10);
 function Table(props: { dim: Dim | "feld"; rows: Group[] }) {
   if (!props.rows.length) return <p className="text-sm text-ink2">Noch keine Fahrten.</p>;
   return (
-    <div className="overflow-x-auto">
+    <div className="max-w-full overflow-x-auto">
       <table className="w-full min-w-[34rem] text-sm" data-testid={`statistik-${props.dim}`}>
         <thead>
           <tr className="text-left text-xs uppercase tracking-wide text-ink2">
@@ -109,8 +109,8 @@ export function AdminStatistik() {
   };
   const flagged = s ? [...(Object.values(s.dims).flat() as Group[]), ...s.felder].filter((g) => g.flag).length : 0;
   return (
-    <div className="grid gap-3" data-testid="admin-statistik">
-      <Card title="Spieldaten (anonym)">
+    <div className="grid min-w-0 grid-cols-1 gap-3" data-testid="admin-statistik">
+      <Card title="Spieldaten (anonym)" className="min-w-0">
         <div className="grid gap-2 sm:grid-cols-2">
           <Field label="Von (JJJJ-MM-TT)" value={von} onChange={setVon} maxLength={10} testId="statistik-von" />
           <Field label="Bis (JJJJ-MM-TT)" value={bis} onChange={setBis} maxLength={10} testId="statistik-bis" />
@@ -154,7 +154,7 @@ export function AdminStatistik() {
           </a>
         </div>
       </Card>
-      <Card>
+      <Card className="min-w-0">
         <Segmented<Dim | "feld">
           label="Aufteilung"
           value={dim}
@@ -163,7 +163,7 @@ export function AdminStatistik() {
           testId="statistik-dim"
           options={[...(Object.keys(DIM_NAMES) as Dim[]).map((d) => ({ value: d, label: DIM_NAMES[d] })), { value: "feld" as const, label: "Felder" }]}
         />
-        <div className="mt-2">{s && <Table dim={dim} rows={dim === "feld" ? s.felder : s.dims[dim]} />}</div>
+        <div className="mt-2 min-w-0">{s && <Table dim={dim} rows={dim === "feld" ? s.felder : s.dims[dim]} />}</div>
         {s && (
           <p className="mt-2 text-xs text-ink2">
             Erfolg je beendeter Fahrt; Simulation gewichtet nach den gespielten Feldern. ⚑ = Abweichung über {s.flagPp} Prozentpunkte bei mindestens {s.flagMin} Fahrten mit Simulationswert. Quelle der Zielwerte: {s.quelle}. Gespeichert
