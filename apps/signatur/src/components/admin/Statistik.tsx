@@ -142,7 +142,7 @@ export function AdminStatistik() {
         {s && (
           <p className="mt-2 text-sm" data-testid="statistik-summe">
             <b>{s.total.runs}</b> Fahrten, davon {s.total.finished} beendet · Erfolg {pc(s.total.successRate)} (Simulation {pc(s.total.simRate)}) · Abbruch {pc(s.total.abortRate)}
-            {flagged > 0 && <span className="ml-1 font-semibold text-siegel"> · {flagged} auffällig</span>}
+            {flagged > 0 && <span className="ml-1 font-semibold text-siegel"> · {flagged} Markierungen</span>}
           </p>
         )}
         <div className="mt-2 flex flex-wrap gap-2">
