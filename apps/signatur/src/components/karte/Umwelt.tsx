@@ -36,7 +36,7 @@ export function EnvLayer(p: { env: Env; uid: string; w: number; h: number; ship:
           </g>
         </g>
       )}
-      {env.night && <rect x="0" y="0" width={w} height={h} fill="var(--sg-night)" opacity={0.62} mask={mask} />}
+      {env.night && <rect x="0" y="0" width={w} height={h} fill="var(--sg-night)" style={{ opacity: "var(--sg-night-op)" }} mask={mask} />}
       {env.night && ship && <circle cx={ship.x} cy={ship.y} r={r * 0.97} fill="none" stroke="var(--sg-see)" strokeWidth={0.35} strokeDasharray="1 1.5" opacity={0.7} />}
     </g>
   );

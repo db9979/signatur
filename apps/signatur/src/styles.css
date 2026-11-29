@@ -40,6 +40,7 @@
   --sg-coast: #8f7e57;
   --sg-haze: #e9ecef;
   --sg-night: #0b1424;
+  --sg-night-op: 0.62;
   --sg-foam: #ffffff;
   --sg-hl: rgba(47, 107, 79, 0.32);
   --sg-vorsicht: #a37f2c;
@@ -84,6 +85,7 @@
   --sg-coast: #6f80a0;
   --sg-haze: #8a97aa;
   --sg-night: #01040a;
+  --sg-night-op: 0.42;
   --sg-foam: #d8e8f8;
   --sg-hl: rgba(134, 201, 154, 0.3);
   --sg-vorsicht: #d9b25c;

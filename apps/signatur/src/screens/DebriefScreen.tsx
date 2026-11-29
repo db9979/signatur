@@ -7,6 +7,7 @@ import { ChainChart } from "../components/ChainChart.tsx";
 import { EnemyReplay } from "../components/EnemyReplay.tsx";
 import { MAP_SYMBOLS } from "../components/mapGeom.ts";
 import { Button, Card, pct } from "../components/ui.tsx";
+import { ShipSide } from "../components/schiffe/Seitenansicht.tsx";
 
 export function DebriefScreen(props: { state: GameState; onNew: () => void; onReplay: () => void }) {
   const s = props.state;
@@ -25,6 +26,7 @@ export function DebriefScreen(props: { state: GameState; onNew: () => void; onRe
     <div className="mx-auto grid grid-cols-1 max-w-6xl gap-3 p-3 lg:grid-cols-[minmax(0,480px)_1fr]" data-testid="nachbesprechung">
       <div className="grid min-w-0 content-start gap-3">
         <Card>
+          <ShipSide cls={s.ship.cls} damage={1 - s.ship.hull / s.ship.hullMax} fire={s.ship.fire} className="mb-1 h-auto w-48" />
           <div className={`font-serif text-3xl font-bold ${good ? "text-moos" : "text-siegel"}`}>{d.title}</div>
           <div className="mt-1 flex flex-wrap items-baseline gap-x-4 gap-y-1">
             <span className="rounded-lg border border-rule2 px-2 py-0.5 font-semibold" data-testid="rang">
