@@ -5,7 +5,7 @@
 export const INTRO_SEED = "Einfahrt-393";
 
 /** Anflug-Szene (Fregatte, Normal, Sund): mit Äußerster Fahrt und freiem Radar kommt nachts ein Flugkörperanflug mit Abwehr. */
-export const ANFLUG_SEED = "Brandung-104";
+export const ANFLUG_SEED = "Brandung-108";
 
 /** Haupt-Durchspieltest (Korvette, Normal, Sund): Dunst, später Überreichweite, Lagebrief mit einem Fehler. */
 export const FAHRT_SEED = "Kimm-146";

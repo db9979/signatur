@@ -19,7 +19,7 @@ test("Einführung: nach dem ersten Zug tastet ein Sensor, eine Warnung erscheint
   assert.equal(s.ship.hits, 0);
 });
 
-test("Anflug-Szene: nachts Flugkörperanflug auf das Schiff mit Abwehr, vorher kein Angriff", () => {
+test("Anflug-Szene: nachts Flugkörperanflug auf das Schiff mit Abwehr, vorher kein Angriff, Schiff schwimmt danach", () => {
   let s: GameState = applyEquipment(newGame({ seed: ANFLUG_SEED, difficulty: "normal", shipClass: "fregatte" }, RULES), ["flaPlus", "tkPlus", "ram", "abgas"], RULES);
   let found = 0;
   for (let t = 1; t <= 12 && s.status === "laufend" && !found; t++) {
@@ -32,6 +32,7 @@ test("Anflug-Szene: nachts Flugkörperanflug auf das Schiff mit Abwehr, vorher k
     assert.equal(a?.detail?.ziel, "schiff");
     assert.ok(!a?.detail?.fehlziel);
     assert.ok(night, "Anflug soll nachts kommen");
+    assert.equal(s.status, "laufend", "nach dem Anflug muss die Fahrt weitergehen (sonst keine Animation)");
     assert.ok((a?.detail?.flugkoerper ?? []).some((m) => m.fla !== null || m.tk !== null), "Abwehr nicht im Einsatz");
     found = t;
   }
