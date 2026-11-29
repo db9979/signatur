@@ -242,7 +242,7 @@ export function fireWaffe(rng: Rng, s: GameState, o: Orders, R: Rules, ctx: Chai
   messages.push({ turn, level: hit ? "info" : "vorsicht", text: line, event: { art: "eigener_schuss", ok: hit, hex: mark.pos, peilung: bearing(at, mark.pos), entfernung: dist(at, mark.pos), ...ev } });
   if (bruch) {
     const txt = bruch === "melden" ? "Meldung gebrochen: der Aufklärer trug deine Spur – die Küste fällt auf Verfolgen." : bruch === "zuweisen" ? "Feuerlösung gebrochen: der Schütze mit deiner Spur ist weg – die Küste fällt auf Melden." : "Das U-Boot ist versenkt – seine Kette erlischt.";
-    messages.push({ turn, level: "info", text: txt, event: { art: "kette", kette: kueste?.chain ?? 0, ...ev } });
+    messages.push({ turn, level: "info", text: txt, event: bruch === "uboot" ? { art: "eigener_schuss", ok: true, ...ev } : { art: "kette", kette: kueste?.chain ?? 0, ...ev } });
   }
   const sigText = sig.map((x) => `${SIG_KURZ[x.sig]} +${x.delta}`).join(", ");
   const verratText = `Abschuss verrät dich (${sigText}): die Küste hat deinen Ort – Kette ${CHAIN_NAMES[k.vorher]} → ${CHAIN_NAMES[k.nachher]}.`;

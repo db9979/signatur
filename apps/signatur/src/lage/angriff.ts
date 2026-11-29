@@ -1,6 +1,6 @@
 // Angriffe des letzten Zugs für die Animation aufbereiten (was der Spieler erlebt hat: Anflug, Abwehr, Treffer).
 // Gelesen werden AttackRecord.detail (je Flugkörper) und die Peilung aus dem Ereignis der Anflugmeldung.
-import type { AttackRecord, GameState, Message } from "../core.ts";
+import type { AttackRecord, GameState, Hex, Message, WaffenArt } from "../core.ts";
 
 export interface AttackAnim {
   kind: AttackRecord["kind"];
@@ -60,4 +60,20 @@ export function attacksOf(s: GameState, turn: number): AttackAnim[] {
 /** Angriffe des zuletzt gespielten Zugs (ohne eigene Schüsse). */
 export function lastAttacks(s: GameState): AttackAnim[] {
   return attacksOf(s, s.log.length);
+}
+
+/** 0.7: eigener Schuss oder gelegte Mine des letzten Zugs (Ausgangsfeld und Ziel, wie gemeldet) für die Animation. */
+export interface Schuss {
+  art: WaffenArt;
+  from: Hex;
+  to: Hex;
+  ok: boolean;
+}
+
+export function eigeneSchuesse(s: GameState): Schuss[] {
+  const rec = s.log[s.log.length - 1];
+  if (!rec) return [];
+  return s.messages
+    .filter((m) => m.turn === rec.turn && m.event?.waffe && (m.event.art === "eigener_schuss" || m.event.art === "mine_gelegt") && m.event.hex)
+    .map((m) => ({ art: m.event?.waffe as WaffenArt, from: rec.from, to: m.event?.hex as Hex, ok: !!m.event?.ok }));
 }

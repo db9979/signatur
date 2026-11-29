@@ -4,6 +4,8 @@ import type { Aspect, Emission, GameState, Orders, Speed } from "../core.ts";
 import { ASPECT_NAMES, RULES, allowedSpeeds, bearing, dist, envOf, fmtBearing, gunTargets, hasEquip, kpCost } from "../core.ts";
 import { Chip, Segmented } from "./ui.tsx";
 import { DepthControl, SubMeasures } from "./fahrt/UBoot.tsx";
+import { Waffen } from "./fahrt/Waffen.tsx";
+import type { WaffenArt } from "../core.ts";
 
 type SetOrders = (patch: Partial<Orders>) => void;
 
@@ -84,7 +86,13 @@ export function RefBearing(props: { orders: Orders; aspect: Aspect | null; set: 
   );
 }
 
-export function Measures(props: { state: GameState; orders: Orders; set: SetOrders }) {
+/** Kartenzielwahl für eine Waffe (PlayScreen): aktiv, wenn `zielwahl` gesetzt ist. */
+export interface WaffenWahl {
+  zielwahl?: WaffenArt | null;
+  onZielwahl?: (art: WaffenArt | null) => void;
+}
+
+export function Measures(props: { state: GameState; orders: Orders; set: SetOrders } & WaffenWahl) {
   const { state: s, orders: o, set } = props;
   if (s.ship.cls === "uboot") return <SubMeasureBlock {...props} />;
   const targets = gunTargets(s, RULES);
@@ -176,7 +184,7 @@ export function Measures(props: { state: GameState; orders: Orders; set: SetOrde
                   type="button"
                   aria-pressed={on}
                   disabled={!on && !canAfford(RULES.gun.kp)}
-                  onClick={() => set({ gunTarget: on ? null : m.id })}
+                  onClick={() => set({ gunTarget: on ? null : m.id, waffe: null })}
                   className={`min-h-11 rounded-lg border px-2 text-sm disabled:opacity-40 ${on ? "border-siegel bg-siegel-bg font-semibold" : "border-rule bg-card"}`}
                 >
                   {on ? "Feuer: " : ""}
@@ -187,12 +195,13 @@ export function Measures(props: { state: GameState; orders: Orders; set: SetOrde
           </div>
         )}
       </div>
+      <Waffen state={s} orders={o} set={set} zielwahl={props.zielwahl} onZielwahl={props.onZielwahl} />
     </div>
   );
 }
 
 /** Maßnahmen des U-Boots: Batterie, Schnorcheln, Torpedo, dazu Brand und Entmagnetisierung wie beim Schiff. */
-function SubMeasureBlock(props: { state: GameState; orders: Orders; set: SetOrders }) {
+function SubMeasureBlock(props: { state: GameState; orders: Orders; set: SetOrders } & WaffenWahl) {
   const { state: s, orders: o, set } = props;
   const kpMax = RULES.classes[s.ship.cls].kp;
   const used = kpCost(o, RULES);
@@ -237,6 +246,7 @@ function SubMeasureBlock(props: { state: GameState; orders: Orders; set: SetOrde
         )}
         {surfaced && <Chip on={o.darken} label="Abdunkeln" hint={s.night ? `Sicht ${RULES.darken.sicht} (Nacht)` : "wirkt nur nachts"} onClick={() => set({ darken: !o.darken })} testId="abdunkeln" />}
       </div>
+      <Waffen state={s} orders={o} set={set} />
     </div>
   );
 }

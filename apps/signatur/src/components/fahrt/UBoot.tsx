@@ -35,6 +35,7 @@ export function normalizeSub(s: GameState, o: Orders): Orders {
     jam: false,
     heli: false,
     gunTarget: null,
+    waffe: o.waffe?.art === "mine" ? o.waffe : null,
   };
 }
 
@@ -138,7 +139,7 @@ export function SubMeasures(p: { state: GameState; orders: Orders; set: SetOrder
                   type="button"
                   aria-pressed={on}
                   disabled={!on && !canAfford(T.kp)}
-                  onClick={() => set({ torpedoTarget: on ? null : m.id })}
+                  onClick={() => set({ torpedoTarget: on ? null : m.id, waffe: null })}
                   className={`min-h-11 rounded-lg border px-2 text-sm disabled:opacity-40 ${on ? "border-siegel bg-siegel-bg font-semibold" : "border-rule bg-card"}`}
                   data-testid="torpedo-ziel"
                 >

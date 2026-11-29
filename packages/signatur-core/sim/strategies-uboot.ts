@@ -21,6 +21,7 @@ import {
 } from "../src/index.ts";
 import { distField, goalDist, klugDist, klugGoals, klugPathOk, missionOverride, turnsLeft } from "./common.ts";
 import type { Strategy } from "./strategies.ts";
+import { waffenKlug } from "./waffen-spielweisen.ts";
 
 function fire(s: GameState, o: Orders): Orders {
   return s.ship.fire && s.ship.depth === "aufgetaucht" ? { ...o, fightFire: true } : o;
@@ -208,7 +209,7 @@ function shakeOrders(s: GameState, R: Rules): Orders | null {
   return firstValid(s, [best, hide, { ...hide, depth: "sehrohr" }], R);
 }
 
-export const UBOOT_STRATEGIES: Record<string, Strategy> = { Rennfahrer: uRennfahrer, Vorsichtiger: uVorsichtiger, Kluger: uKluger };
+export const UBOOT_STRATEGIES: Record<string, Strategy> = { Rennfahrer: uRennfahrer, Vorsichtiger: uVorsichtiger, Kluger: (s, R) => waffenKlug(s, uKluger(s, R), R) };
 
 /** Standardausrüstung (10 Punkte) je Spielweise. */
 export const UBOOT_LOADOUTS: Record<string, EquipKey[]> = {

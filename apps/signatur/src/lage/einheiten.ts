@@ -35,6 +35,10 @@ function shipSensors(k: UnitKey): SensorLine[] {
 }
 
 const U = RULES.units;
+const W = RULES.waffen;
+// 0.7 Waffen (REGELN 21): was die eigenen Waffen gegen die Einheit ausrichten – und was sie kosten
+const FLA = `Luftabwehr (Fla-FK, Abstrahlung Frei, ${W.fla.range} Hex, ${W.fla.kp} KP): abschießen bricht seine Meldung – verrät dich aber (Kette Küste +${W.fla.kette}); Ersatz nach ${W.fla.ersatz} Zügen.`;
+const SSM = `Seezielflugkörper (Ausrüstung, ${W.seeziel.range} Hex, ${W.seeziel.kp} KP) – sehr laut: Abstrahlung, IR und Sicht +2, Kette Küste +${W.seeziel.kette}.`;
 
 const ART: Record<UnitKey, string> = {
   kuestenradar: "Landstation – Radar mit eigenem Empfänger",
@@ -77,20 +81,20 @@ const WEAPON: Record<UnitKey, string> = {
 const HELP: Record<UnitKey, string[]> = {
   kuestenradar: ["Land zwischen dich und das Radar bringen.", "Bug oder Heck zum Radar zeigen (Marke antippen = Bezugspeilung).", "Radar aus, Abstrahlung still; Beschichtung senkt Radar.", "Nach einer Meldung einen Haken schlagen; Störsender bricht die Spur."],
   peilstation: ["Abstrahlung „Still“ – sie hört nur, was du sendest.", "Land schirmt ab."],
-  aufklaerer: ["Land schirmt nicht ab – klein bleiben: still, Bug zum Flugzeug.", "Nachts abdunkeln, Dunst und Regenschauer nutzen.", "Als U-Boot: tief tauchen."],
+  aufklaerer: ["Land schirmt nicht ab – klein bleiben: still, Bug zum Flugzeug.", "Nachts abdunkeln, Dunst und Regenschauer nutzen.", FLA, "Als U-Boot: tief tauchen."],
   batterie: ["Die Kette vor dem Zuweisen brechen.", "Feuerleitradar geortet: Still und Kurs ändern.", "Abwehr: Flugabwehr-FK und Täuschkörper.", "Außerhalb der Reichweite bleiben."],
-  uboot: ["Leise: Schleichfahrt, entkoppelte Maschinen.", "Schleppsonar hört es bei Schleichfahrt.", "Mehr als Torpedoreichweite Abstand halten; Schlepptäuschkörper."],
-  schnellboot: ["Bordgeschütz auf nahe Boote – das Mündungsfeuer verrät dich.", "Nachts abdunkeln, Radar aus.", "Abstand halten; Abwehr gegen Flugkörper bereit."],
+  uboot: ["Leise: Schleichfahrt, entkoppelte Maschinen.", "Schleppsonar hört es bei Schleichfahrt.", "Mehr als Torpedoreichweite Abstand halten; Schlepptäuschkörper.", `Fregatte (Korvette mit Ausrüstung): Leichttorpedo auf ein geortetes U-Boot, ${W.ujagd.range} Hex, ${Math.round(W.ujagd.hit * 100)} % – leiser als ein Flugkörper (Kette Küste +${W.ujagd.kette}).`],
+  schnellboot: ["Bordgeschütz auf nahe Boote – das Mündungsfeuer verrät dich.", SSM, "Als U-Boot: Mine in seinen Weg (Flachwasser, Engstelle).", "Nachts abdunkeln, Radar aus.", "Abstand halten; Abwehr gegen Flugkörper bereit."],
   fischer: ["Abstand halten – er sieht nur nah.", "Bordgeschütz schaltet ihn aus, verrät dich aber.", "Seine Meldungen sind oft ungenau."],
   minenfeld: ["Entmagnetisierung senkt Magnetik.", "Langsam fahren senkt Akustik.", "Minenmeidesonar zeigt Minen nebenan; Lücke im Lagebrief suchen."],
-  ujagdheli: ["Tief tauchen und leise bleiben.", "Abstand – das Tauchsonar reicht nicht weit.", "Als Überwasserschiff: Radar aus, klein bleiben."],
-  ujagdfregatte: ["Leise fahren – das Passivsonar hört Akustik.", "Tief unter die Sprungschicht.", "Abstand halten."],
+  ujagdheli: ["Tief tauchen und leise bleiben.", "Abstand – das Tauchsonar reicht nicht weit.", "Als Überwasserschiff: Radar aus, klein bleiben.", FLA],
+  ujagdfregatte: ["Leise fahren – das Passivsonar hört Akustik.", "Tief unter die Sprungschicht.", "Abstand halten.", `Als Schiff: ${SSM} Sie wehrt ${Math.round((W.seeziel.abwehr.ujagdfregatte ?? 0) * 100)} % ab.`],
   horchkette: ["Leise fahren – sie hört nur Akustik.", "Abstand halten, die Bojen hören nicht weit."],
   satellit: ["Im Überflugzug den Streifen meiden (Plan im Lagebrief).", "Still und klein bleiben, wenn es nicht anders geht."],
-  zerstoerer: ["Land zwischen dich und das Radar bringen; Bug zeigen.", "Beschichtung senkt Radar; Abwehr gegen Flugkörper bereit.", "Als U-Boot: tief und leise."],
+  zerstoerer: ["Land zwischen dich und das Radar bringen; Bug zeigen.", "Beschichtung senkt Radar; Abwehr gegen Flugkörper bereit.", `${SSM} Er wehrt ${Math.round((W.seeziel.abwehr.zerstoerer ?? 0) * 100)} % ab.`, "Als U-Boot: tief und leise."],
   funkpeil: [`Abstrahlung unter ${RULES.surfaceSensors.funkpeil[0]?.minValue ?? 5} halten – Still oder Begrenzt.`, "Land schirmt nicht ab, die Reichweite ist sehr groß."],
   handel: ["Abstand halten; er meldet oft falsch."],
-  geleitzug: ["Nachts und leise nähern.", "Sicherung des Geleits im Auge behalten."],
+  geleitzug: ["Nachts und leise nähern.", "Sicherung des Geleits im Auge behalten.", "Als U-Boot: auch eine Mine auf seinem Weg zählt als Treffer."],
 };
 
 export function unitKeyOf(kind: ThreatType, variant?: ThreatVariant): UnitKey {

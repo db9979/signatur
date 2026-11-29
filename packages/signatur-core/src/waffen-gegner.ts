@@ -61,7 +61,7 @@ export function eigeneMinen(rng: Rng, s: GameState, vorher: Record<string, Hex>,
       const name = threatName(t);
       const line = `Detonation an deiner Mine (Peilung ${fmtBearing(bearing(s.ship.pos, m.pos))}, ${dist(s.ship.pos, m.pos)} Hex): ein Schiff ist getroffen.`;
       out.records.push({ art: "mine", zug: turn, at: m.pos, ziel: t.id, zielName: name, treffer: true, chance: R.waffen.minen.hit, sig: [], kette: k, detonation: true });
-      out.attacks.push({ turn, by: "spieler", kind: "eigene_mine", target: t.id, count: 1, hits: 1, lines: [`Eigene Mine: ${name} getroffen.`, `Gegnersicht: Minenverdacht am Feld – Kette Küste ${k.vorher} → ${k.nachher}.`] });
+      out.attacks.push({ turn, by: "spieler", kind: "eigene_mine", target: t.id, count: 1, hits: 1, lines: ["Eigene Mine zündete – ein Schiff getroffen.", `Wahre Lage: ${name} versenkt. Gegnersicht: Minenverdacht am Feld – Kette Küste ${k.vorher} → ${k.nachher}.`] });
       out.messages.push({ turn, level: "info", text: line, event: { art: "mine_detoniert", zug: turn, hex: m.pos, ok: true, waffe: "mine", quelle: "Mine" } });
       if (k.nachher > k.vorher) out.messages.push({ turn, level: "vorsicht", text: `Die Küste weiß jetzt von Minen dort – Kette ${CHAIN_NAMES[k.vorher]} → ${CHAIN_NAMES[k.nachher]}.`, event: { art: "verrat", zug: turn, kette: k.nachher, hex: m.pos, waffe: "mine", quelle: "Mine" } });
       if (t.variant === "geleitzug" && s.objective) {

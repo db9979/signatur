@@ -4,7 +4,7 @@
 // Am Handy steht die Schrittleiste (Zug zurück/vor) fest unten, die Karte direkt darüber. Rückweg oben links.
 import { useEffect, useMemo, useState } from "react";
 import type { GameState } from "../core.ts";
-import { DEPTH_NAMES, RULES, SPEED_NAMES, buildDebrief, missionName, resolveTurn } from "../core.ts";
+import { DEPTH_NAMES, RULES, SPEED_NAMES, WAFFEN_NAMEN, buildDebrief, missionName, resolveTurn } from "../core.ts";
 import { get } from "../konto/api.ts";
 import { replayRun, type Submission } from "../konto/einreichen.ts";
 import { ChainChart } from "../components/ChainChart.tsx";
@@ -90,6 +90,7 @@ function OwnReplay({ states, wide }: { states: GameState[]; wide: boolean }) {
           {rec.orders.heli ? ", Hubschrauber" : ""}
           {rec.orders.gunTarget ? ", Geschütz" : ""}
           {rec.orders.torpedoTarget ? ", Torpedo" : ""}
+          {rec.orders.waffe ? `, ${WAFFEN_NAMEN[rec.orders.waffe.art]}` : ""}
         </p>
       ) : (
         <p className="text-sm text-ink2">Ausrüstung: {s.ship.equipment.length ? s.ship.equipment.map((k) => RULES.equipment.items[k].name).join(", ") : "keine"}</p>

@@ -1,7 +1,7 @@
 // Warnungen mit „Was hilft jetzt?“: je Warnung passende Gegenmittel, die der Spieler mit einem Knopf vorwählt.
 // Grundlage ist nur das Spielerwissen (wissen.ts), die eigenen Befehle und die eigenen Sichtungen.
-import type { GameState, Hex, Orders } from "../core.ts";
-import { RULES, allowedSpeeds, angleDiff, bearing, depthAllowedAt, envOf, fmtBearing, gunTargets, hasEquip, kpCost } from "../core.ts";
+import type { GameState, Hex, Orders, WaffenArt } from "../core.ts";
+import { RULES, WAFFEN_NAMEN, allowedSpeeds, angleDiff, bearing, depthAllowedAt, envOf, fmtBearing, gunTargets, hasEquip, kpCost, waffenAn, waffenVorrat, waffenVorschau, waffenZiele } from "../core.ts";
 import type { SideKnowledge, WarnLevel } from "./wissen.ts";
 
 export type Highlight = "haken" | "kurs60";
@@ -30,7 +30,21 @@ function gunHelpTargets(s: GameState) {
 }
 
 function patchActive(o: Orders, p: Partial<Orders>): boolean {
-  return Object.entries(p).every(([k, v]) => (o as unknown as Record<string, unknown>)[k] === v);
+  return Object.entries(p).every(([k, v]) => JSON.stringify((o as unknown as Record<string, unknown>)[k] ?? null) === JSON.stringify(v ?? null));
+}
+
+/** Waffenbefehl als Patch: eine Waffe je Zug (Bordgeschütz und Torpedo weichen); Luftabwehr schaltet auf freie Abstrahlung. */
+export function waffenPatch(art: WaffenArt, ziel: string | null): Partial<Orders> {
+  return { waffe: { art, ziel }, gunTarget: null, torpedoTarget: null, ...(art === "fla" ? { emission: "frei" as const } : {}) };
+}
+
+/** „Was hilft jetzt?“ mit einer Waffe (REGELN 21): je Ziel ein Knopf mit Wirkung und Preis. */
+function weaponHelps(s: GameState, art: WaffenArt, wirkung: string): Help[] {
+  if (!waffenAn(s.ship, RULES).includes(art) || waffenVorrat(s.ship, art, RULES) <= 0) return [];
+  return waffenZiele(s, art, RULES).map((m) => {
+    const v = waffenVorschau(s, art, m.id, RULES);
+    return { id: `waffe-${art}-${m.id}`, label: `${WAFFEN_NAMEN[art]}: ${m.label.replace("?", "")}`, why: `${wirkung} (${Math.round((v.chance ?? 0) * 100)} %, ${v.kp} KP) – ${v.text}`, patch: waffenPatch(art, m.id) };
+  });
 }
 
 /** Gegenmittel prüfen: Kommandopunkte, Ausrüstung, erlaubte Fahrt. */
@@ -100,6 +114,7 @@ function shipWarnings(s: GameState, known: SideKnowledge[], o: Orders): Warning[
           { id: "still-kurs", label: "Still + Kurswechsel ≥ 60°", why: "bricht die Feuerlösung (Warnzeit wird aber kurz)", patch: { emission: "still" }, highlight: "kurs60" },
           ...bow.map((h) => ({ ...h, why: "kleinere Radarsignatur: Täuschkörper wirken besser" })),
           { id: "ir", label: "IR-Unterdrückung", why: "IR −1 gegen Infrarot-Suchköpfe", patch: { irSuppression: true } },
+          ...weaponHelps(s, "seeziel", "trifft er den Schützen, ist die Feuerlösung weg"),
         ]),
       });
     } else if (coast.stage === 3) {
@@ -113,6 +128,7 @@ function shipWarnings(s: GameState, known: SideKnowledge[], o: Orders): Warning[
           { id: "haken", label: "Haken schlagen", why: `≥ ${RULES.haken.minHex} Hex mit ≥ ${RULES.haken.minTurnDeg}° Kursänderung: Meldung wertlos`, highlight: "haken" },
           ...jamHelp,
           ...guns.map((m) => ({ id: `gun-${m.id}`, label: `${m.label} beschießen`, why: `${RULES.gun.kp} KP, verrät dich (Sicht +${RULES.gun.sicht})`, patch: { gunTarget: m.id } })),
+          ...weaponHelps(s, "fla", "trug der Aufklärer die Meldung, ist sie gebrochen"),
         ]),
       });
     } else if (coast.stage === 2) {
@@ -159,6 +175,7 @@ function shipWarnings(s: GameState, known: SideKnowledge[], o: Orders): Warning[
       helps: finish(s, o, [
         { id: "aeusserste", label: "Äußerste Fahrt", why: `Ausweichen ${Math.round(RULES.defense.torpedoEvade * 100)} % beim nächsten Torpedo`, patch: { speed: "aeusserste" } },
         { id: "schleich", label: "Schleichfahrt", why: "Akustik −1: schwerer zu hören", patch: { speed: "schleich" } },
+        ...weaponHelps(s, "ujagd", "versenkt das U-Boot, bevor es nachlädt"),
       ]),
     });
   }

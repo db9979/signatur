@@ -59,6 +59,12 @@ export function evidenceOf(m: Message): { side: SideKey; ev: Evidence } | null {
       return { side: q === "U-Boot" ? "uboot" : "kueste", ev: { stage: e.kette, bearing: b, text: m.text.replace(/^KETTE:\s*/, "") } };
     case "aktivsonar":
       return { side: "kueste", ev: { stage: 1, bearing: b, text: q ? `Aktivsonar (${q}) sucht dich` : "Aktivsonar sucht dich" } };
+    case "verrat":
+      // 0.7: eigener Waffeneinsatz – die Küste kennt deinen Ort (Stand aus der Meldung)
+      if (e.kette === undefined) return null;
+      return { side: "kueste", ev: { stage: e.kette, bearing: null, text: e.waffe === "mine" ? "Minenverdacht an deiner Mine" : "Dein Abschuss verriet dich" } };
+    case "eigener_schuss":
+      return e.waffe === "ujagd" && e.ok ? { side: "uboot", ev: { stage: 0, cap: true, bearing: null, text: "U-Boot versenkt" } } : null;
     case "kette":
       if (e.kette === undefined) return null;
       return { side: "kueste", ev: { stage: e.kette, cap: true, bearing: null, text: e.quelle === "Störsender" ? "Radarspur gestört" : m.text.replace(/[.:].*$/, "") } };

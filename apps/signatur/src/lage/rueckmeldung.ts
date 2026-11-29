@@ -75,6 +75,7 @@ function signatureReasons(c: Ctx, better: boolean, deg: number | null): string[]
     if (cur.jam) out.push("der Störsender strahlt (Abstrahlung 6)");
     if (prev && SP_RANK[cur.speed] > SP_RANK[prev.speed]) out.push("seit du schneller fährst");
     if (cur.gunTarget) out.push("Mündungsfeuer");
+    if (cur.waffe) out.push(cur.waffe.art === "mine" ? "Minenausstoß" : "dein Abschuss verrät dich");
     if (cur.heli) out.push("Hubschrauberstart");
   }
   return out;
@@ -184,7 +185,8 @@ export function turnFeedback(s: GameState): Feedback | null {
   }
   for (const m of msgs) {
     const e = m.event;
-    if (e?.art === "befehl" || e?.art === "ereignis" || e?.art === "nebenziel") lines.push({ tone: e.art === "nebenziel" && e.ok ? "gut" : e.art === "nebenziel" && e.ok === false ? "schlecht" : "info", text: m.text });
+    if (e?.art === "verrat" || (e?.art === "kette" && e.waffe)) lines.push({ tone: e.art === "verrat" ? "schlecht" : "gut", text: m.text });
+    else if (e?.art === "befehl" || e?.art === "ereignis" || e?.art === "nebenziel") lines.push({ tone: e.art === "nebenziel" && e.ok ? "gut" : e.art === "nebenziel" && e.ok === false ? "schlecht" : "info", text: m.text });
     else if (e?.art === "kettensprung") lines.push({ tone: "schlecht", text: m.text.replace(/^KETTE:\s*/, "Kettensprung: ") });
     else if (e?.art === "mine" && e.quelle === "Minenverdacht") lines.push({ tone: "info", text: m.text });
   }

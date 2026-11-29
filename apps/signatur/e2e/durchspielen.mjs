@@ -3,7 +3,7 @@
 // Ausrüstung wählen, Wetter in der Kopfzeile, Kette und Rückmeldung nach jedem Zug, Aktionsleiste (Ausführen nach den
 // Einstellungen), Züge mit Hubschrauber und Entmagnetisierung, Nachbesprechung aus Gegnersicht Zug für Zug, keine wahre
 // Lage während der Fahrt; dazu Szenen (Nacht mit Anflug und Abwehr), der Dunkelmodus und die Anordnung je
-// Bildschirmgröße (Fahrt ohne Seiten-Scrollen, e2e/layout.mjs).
+// Bildschirmgröße (Fahrt ohne Seiten-Scrollen, e2e/layout.mjs) und je Waffe eine Aktion (e2e/waffen.mjs).
 // Aufruf: npm run build && node e2e/durchspielen.mjs [Bildordner]
 import { spawn } from "node:child_process";
 import { mkdirSync } from "node:fs";
@@ -13,6 +13,7 @@ import { intro, scenes } from "./szenen.mjs";
 import { contentRuns } from "./inhalte.mjs";
 import { layoutRuns } from "./layout.mjs";
 import { bedienungRuns } from "./bedienung.mjs";
+import { waffenRuns } from "./waffen.mjs";
 import { FAHRT_SEED } from "../src/szenen.ts";
 
 const out = process.argv[2] ?? new URL("../../../.screens/ui-inhalt/", import.meta.url).pathname;
@@ -177,6 +178,7 @@ try {
   await contentRuns(browser, base, out);
   await layoutRuns(browser, base, `${out}/anordnung`);
   await bedienungRuns(browser, base, `${out}/bedienung`);
+  await waffenRuns(browser, base, `${out}/waffen`);
 } catch (e) {
   fail(String(e));
 } finally {
