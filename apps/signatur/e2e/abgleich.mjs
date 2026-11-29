@@ -15,9 +15,18 @@ function midGame(turns, emission = "still") {
   return g;
 }
 
+/** Zum Konto: mit laufender Fahrt öffnet das Spiel direkt die Fahrt (0.6.0), dann über das Menü. */
+async function openKonto(page) {
+  await page.locator('[data-testid="konto-oeffnen"], [data-testid="zug-ausfuehren"], [data-testid="lagebrief-text"]').first().waitFor();
+  if (await page.getByTestId("konto-oeffnen").count()) return page.getByTestId("konto-oeffnen").click();
+  await page.getByTestId("menue").click();
+  await page.getByTestId("menue-konto").click();
+  if (await page.getByTestId("rueckfrage").count()) await page.getByTestId("rueckfrage-ja").click();
+}
+
 async function login(page, base, email, pw) {
   await page.goto(base);
-  await page.getByTestId("konto-oeffnen").click();
+  await openKonto(page);
   await page.getByTestId("feld-email").fill(email);
   await page.getByTestId("feld-passwort").fill(pw);
   await page.getByTestId("konto-absenden").click();
@@ -69,6 +78,7 @@ export async function abgleichDurchlauf({ browser, base, out, pw, email, admin, 
   await fresh.reload();
   if (await fresh.getByTestId("spieldaten-hinweis").count()) fail("Hinweis erscheint ein zweites Mal");
   await fresh.getByTestId("menue").click();
+  await fresh.getByTestId("menue-einstellungen").click();
   await fresh.getByTestId("spieldaten-schalter").waitFor();
   await fresh.getByTestId("datenschutz-mehr").click();
   await fresh.screenshot({ path: `${out}/mobil-9-einstellungen-spieldaten.png` });
@@ -127,7 +137,7 @@ export async function abgleichDurchlauf({ browser, base, out, pw, email, admin, 
   await a.evaluate(() => window.dispatchEvent(new Event("online")));
   await until("Gerät A: offline erspieltes Ergebnis kommt nach dem Netz nicht am Server an", async () => JSON.stringify(await serverValue(a, "ergebnisse")).includes("e2e-offline"));
   await b.goto(base);
-  await b.getByTestId("konto-oeffnen").click();
+  await openKonto(b);
   await b.getByTestId("abgleich-jetzt").click();
   try {
     await b.waitForFunction((k) => (localStorage.getItem(k) ?? "").includes("e2e-offline"), ERG, { timeout: 15000 });

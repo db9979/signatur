@@ -30,13 +30,12 @@ export async function startbilder(album, browser, base) {
       });
       if (suf === "handy") {
         await page.getByTestId("menue").click();
+        await page.getByTestId("menue-einstellungen").click(); // 0.6.0: Einstellungen als eigene Ansicht im Menü
         await page.getByTestId("lehrmodus-schalter").waitFor();
         await album.foto(page, "einstellungen-handy", {
           marks: [
             ["lehrmodus", T("lehrmodus-schalter")],
             ["ton", T("ton-schalter")],
-            ["einfuehrung", T("einfuehrung-starten")],
-            ["anleitung", T("anleitung-pdf")],
           ],
         });
       }
