@@ -2,18 +2,24 @@
 // aus Gegnersicht – Orte der Bedrohungen in diesem Zug, Würfe (Treffer rot, Fehlwürfe grau), Meldungen (falsche orange)
 // und wo jede Seite das Schiff vermutete.
 import type { GameState, Hex, Threat, TurnView } from "../core.ts";
+import { type Activity, truthActivity } from "../lage/aktivitaet.ts";
 import { S, center, hexPoints } from "./mapGeom.ts";
-import { Glyph } from "./karte/Symbole.tsx";
+import { Spielmarke } from "./karte/Spielmarke.tsx";
+import { silKey } from "./karte/Silhouetten.tsx";
 
-function ThreatBox({ t, pos, alive }: { t: Threat; pos: Hex; alive: boolean }) {
+function ThreatBox({ t, pos, alive, activity, still, tap }: { t: Threat; pos: Hex; alive: boolean; activity: Activity | null; still: boolean; tap?: boolean }) {
   const c = center(pos);
   return (
-    <g data-testid="wahre-bedrohung" data-variant={t.variant} opacity={alive ? 1 : 0.45}>
-      <rect x={c.x - 3.6} y={c.y - 3.6} width={7.2} height={7.2} rx={1.2} fill="var(--sg-siegel)" stroke="var(--sg-paper)" strokeWidth={0.5} />
-      <g transform={`translate(${c.x} ${c.y}) scale(0.62)`} style={{ color: "#fff" }}>
-        <Glyph kind={t.type} variant={t.variant} />
-      </g>
-      {!alive && <line x1={c.x - 4} y1={c.y - 4} x2={c.x + 4} y2={c.y + 4} stroke="var(--sg-ink)" strokeWidth={0.8} />}
+    <g
+      data-testid="wahre-bedrohung"
+      data-variant={t.variant}
+      data-unit={tap ? (t.variant ?? t.type) : undefined}
+      pointerEvents={tap ? "visiblePainted" : undefined}
+      style={tap ? { cursor: "pointer" } : undefined}
+      transform={`translate(${c.x} ${c.y})`}
+      opacity={alive ? 1 : 0.5}
+    >
+      <Spielmarke k={silKey(t.type, t.variant)} look={alive ? "wahr" : "tot"} activity={activity} still={still} />
     </g>
   );
 }
@@ -31,7 +37,8 @@ function MineHexes({ state: s }: { state: GameState }) {
   );
 }
 
-export function TruthLayer({ state: s }: { state: GameState }) {
+export function TruthLayer({ state: s, still = false, tap }: { state: GameState; still?: boolean; tap?: boolean }) {
+  const act = truthActivity(s);
   const lines = s.log.flatMap((t) =>
     t.contacts
       .filter((c) => c.hit)
@@ -60,13 +67,14 @@ export function TruthLayer({ state: s }: { state: GameState }) {
         );
       })}
       {s.threats.map((t) => (
-        <ThreatBox key={t.id} t={t} pos={t.pos} alive={t.alive} />
+        <ThreatBox key={t.id} t={t} pos={t.pos} alive={t.alive} activity={act.get(t.id) ?? null} still={still} tap={tap} />
       ))}
     </g>
   );
 }
 
-export function ReplayLayer({ state: s, view: v }: { state: GameState; view: TurnView }) {
+export function ReplayLayer({ state: s, view: v, still = false, tap }: { state: GameState; view: TurnView; still?: boolean; tap?: boolean }) {
+  const act = truthActivity(s, v);
   const shipC = center(v.to);
   return (
     <g pointerEvents="none" data-testid="gegnersicht-karte">
@@ -119,7 +127,7 @@ export function ReplayLayer({ state: s, view: v }: { state: GameState; view: Tur
         );
       })}
       {s.threats.map((t) => (
-        <ThreatBox key={t.id} t={t} pos={v.threatPos[t.id] ?? t.pos} alive={v.alive[t.id] ?? t.alive} />
+        <ThreatBox key={t.id} t={t} pos={v.threatPos[t.id] ?? t.pos} alive={v.alive[t.id] ?? t.alive} activity={act.get(t.id) ?? null} still={still} tap={tap} />
       ))}
     </g>
   );

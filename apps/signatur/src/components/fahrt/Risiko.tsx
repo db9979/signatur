@@ -30,7 +30,7 @@ export function RiskPreview({ risks, teaching, threshold }: { risks: Risk[]; tea
           {risks.map((r) => (
             <li key={r.kind} className="flex items-center justify-between gap-2 text-sm">
               <span className="flex min-w-0 items-center gap-1.5">
-                <GlyphIcon kind={r.kind} className="inline-block h-4 w-4 shrink-0 text-siegel" />
+                <GlyphIcon kind={r.kind} className="inline-block h-6 w-6 shrink-0" />
                 <span>
                   {r.name}
                   {r.count > 1 ? ` (${r.count})` : ""}
