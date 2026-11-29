@@ -4,6 +4,7 @@ import { memo, useMemo } from "react";
 import type { GameMap, Hex, Terrain } from "../../core.ts";
 import { allHexes, inBounds, key, neighbors, terrain } from "../../core.ts";
 import { S, edgeToward, hexPoints, mapSize } from "../mapGeom.ts";
+import { labelHalo, useLabelSize } from "./massstab.ts";
 
 const FILL: Partial<Record<Terrain, string>> = { tief: "var(--sg-deep)", flach: "var(--sg-shallow)", land: "var(--sg-land)" };
 
@@ -40,6 +41,7 @@ export interface TerrainProps {
 
 function TerrainImpl({ map, uid, sea, exitLabel }: TerrainProps) {
   const { w, h } = mapSize(map);
+  const fsExit = useLabelSize(5.5);
   const geo = useMemo(() => {
     const hexes = allHexes(map);
     const depth = depthMap(map);
@@ -81,7 +83,7 @@ function TerrainImpl({ map, uid, sea, exitLabel }: TerrainProps) {
       <rect x="0" y="0" width={w} height={h} fill="var(--sg-land)" />
       <rect x="0" y="0" width={w} height={h} fill={`url(#land-${uid})`} opacity={0.5} />
       {exitLabel && (
-        <text x={w / 2} y={7.5} textAnchor="middle" fontSize="5.5" fontWeight="600" fill="var(--sg-ink)">
+        <text x={w / 2} y={Math.max(7.5, fsExit)} textAnchor="middle" fontSize={fsExit} fontWeight="600" fill="var(--sg-ink)" {...labelHalo(fsExit)}>
           {exitLabel}
         </text>
       )}

@@ -13,10 +13,11 @@ import { TerrainLayer } from "./karte/Gelaende.tsx";
 import type { Rect } from "./karte/kamera.ts";
 import { useCamera } from "./karte/kamera.ts";
 import { MarksLayer, visibleMarks } from "./karte/Marken.tsx";
+import { MapScale } from "./karte/massstab.ts";
 import { ShipMarker, useGlide, type Pt } from "./karte/Schiff.tsx";
 import { EnvLayer } from "./karte/Umwelt.tsx";
 import { TargetsLayer } from "./karte/Ziele.tsx";
-import { CoverLayer, EscortMarker, SonarPings, satellitePasses } from "./karte/Deckung.tsx";
+import { CoverLabels, CoverLayer, EscortMarker, SonarPings, satellitePasses } from "./karte/Deckung.tsx";
 import { glyphName } from "./karte/Symbole.tsx";
 import { HEX_W, S, along, center, hexAt, hexPoints, mapSize } from "./mapGeom.ts";
 import { ReplayLayer, TruthLayer } from "./TruthLayer.tsx";
@@ -182,10 +183,13 @@ export function HexMap(p: HexMapProps) {
         data-rows={s.map.rows}
         onClick={onClick}
       >
+        <MapScale.Provider value={cam.k}>
         <TerrainLayer map={s.map} uid={uid} sea={env.weather === "seegang" ? "seegang" : "ruhig"} />
         {s.cover && <CoverLayer state={s} cover={s.cover} uid={uid} w={w} h={h} still={still} />}
-        {!p.truth && !p.replay && <TargetsLayer state={s} w={w} />}
         <EnvLayer env={env} uid={uid} w={w} h={h} ship={p.truth ? null : shipPt} />
+        {/* Ziele und Beschriftungen über Nacht und Dunst: Auftragsmarken und Text bleiben hell und lesbar */}
+        {s.cover && <CoverLabels state={s} cover={s.cover} w={w} />}
+        {!p.truth && !p.replay && <TargetsLayer state={s} w={w} />}
         {(p.reachable ?? []).map((hx) => {
           const hl = p.highlight?.has(key(hx));
           return (
@@ -266,6 +270,7 @@ export function HexMap(p: HexMapProps) {
           depth={p.replay ? s.log[p.replay.turn - 1]?.depth : s.ship.depth}
         />
         {showAttack && p.live && <AttackLayer attacks={p.live.attacks} ship={shipPt} escort={s.escort ? center(s.escort.pos) : null} runKey={attackKey} onCue={p.live.onCue} onDone={() => setAttackDone(attackKey)} />}
+        </MapScale.Provider>
       </svg>
       {p.description && (
         <p id={`${uid}-text`} className="sr-only" data-testid="karte-text">

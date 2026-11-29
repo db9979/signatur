@@ -5,6 +5,7 @@ import { RULES, allHexes, dist } from "../../core.ts";
 import { HEX_W, S, center, hexPoints } from "../mapGeom.ts";
 import { Versorger } from "./EigeneSchiffe.tsx";
 import { Silhouette } from "./Silhouetten.tsx";
+import { keepInside, labelHalo, useLabelSize } from "./massstab.ts";
 
 /** Satellitenüberflüge (stehen im Lagebrief): Zug und mittlere Spalte. */
 export function satellitePasses(s: GameState): { turn: number; col: number }[] {
@@ -34,9 +35,6 @@ export function CoverLayer({ state: s, cover, uid, w, h, still }: { state: GameS
         <rect x={0} y={laneTop} width={w} height={laneBottom - laneTop} fill="var(--sg-brass)" opacity={0.1} />
         <line x1={0} y1={laneTop} x2={w} y2={laneTop} stroke="var(--sg-brass)" strokeWidth={0.4} strokeDasharray="3 2" opacity={0.7} />
         <line x1={0} y1={laneBottom} x2={w} y2={laneBottom} stroke="var(--sg-brass)" strokeWidth={0.4} strokeDasharray="3 2" opacity={0.7} />
-        <text x={2.5} y={laneTop + 3.6} fontSize="3.2" fill="var(--sg-messing)" fontWeight="600">
-          Schifffahrtsweg
-        </text>
       </g>
       {cover.sound.map((z, i) => {
         const c = center(z.center);
@@ -89,10 +87,33 @@ export function CoverLayer({ state: s, cover, uid, w, h, still }: { state: GameS
             <rect x={x1} y={0} width={x2 - x1} height={h} fill="var(--sg-siegel)" opacity={0.12} />
             <line x1={x1} y1={0} x2={x1} y2={h} stroke="var(--sg-siegel)" strokeWidth={0.5} strokeDasharray="2 1.5" />
             <line x1={x2} y1={0} x2={x2} y2={h} stroke="var(--sg-siegel)" strokeWidth={0.5} strokeDasharray="2 1.5" />
-            <text x={(x1 + x2) / 2} y={14} textAnchor="middle" fontSize="3.6" fontWeight="700" fill="var(--sg-siegel)" stroke="var(--sg-card)" strokeWidth={1} paintOrder="stroke">
-              Satellit Zug {p.turn}
-            </text>
           </g>
+        );
+      })}
+    </g>
+  );
+}
+
+/** Beschriftungen der offenen See (Schifffahrtsweg, Satellitenstreifen) – über Nacht und Dunst gezeichnet, damit sie
+ *  lesbar bleiben: mindestens 12 px, mit Kontrastrand. */
+export function CoverLabels({ state: s, cover, w }: { state: GameState; cover: Cover; w: number }) {
+  const fsLane = useLabelSize(3.2);
+  const fsSat = useLabelSize(3.6);
+  const laneTop = center({ c: 0, r: Math.min(...cover.lane) }).y - S;
+  const sat = satellitePasses(s).filter((p) => p.turn === s.turn && s.status === "laufend");
+  const half = RULES.open.satellite.halfWidth;
+  return (
+    <g pointerEvents="none" data-layer="deckung-text">
+      <text x={2.5} y={laneTop - fsLane * 0.3} fontSize={fsLane} fill="var(--sg-messing)" fontWeight="600" {...labelHalo(fsLane)} data-testid="schifffahrtsweg-text">
+        Schifffahrtsweg
+      </text>
+      {sat.map((p) => {
+        const x1 = center({ c: Math.max(0, p.col - half), r: 0 }).x - HEX_W * 0.75;
+        const x2 = center({ c: Math.min(s.map.cols - 1, p.col + half), r: 0 }).x + HEX_W * 0.75;
+        return (
+          <text key={`sat${p.turn}`} x={keepInside((x1 + x2) / 2, `Satellit Zug ${p.turn}`, fsSat, w)} y={Math.max(14, fsSat * 1.2)} textAnchor="middle" fontSize={fsSat} fontWeight="700" fill="var(--sg-siegel)" {...labelHalo(fsSat)}>
+            Satellit Zug {p.turn}
+          </text>
         );
       })}
     </g>

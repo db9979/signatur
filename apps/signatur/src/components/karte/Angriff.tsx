@@ -1,11 +1,13 @@
 // Angriff des letzten Zugs als kurze Animation: Flugkörperanflug aus der Peilung, Abwehr (Flugabwehr-FK,
 // Täuschkörper, Nahbereich), Treffer; Torpedo mit Laufbahn; Mine als Wassersäule. Ohne Bewegung: nichts (die
-// Rückmeldung nennt alles in Worten).
+// Rückmeldung nennt alles in Worten). Bewegte Objekte mit hellem Rand und Mindestgröße auf dem Bildschirm, damit sie
+// bei Nacht und auf dunkler offener See zu sehen sind (karte/massstab.ts).
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Cue } from "../../audio/klang.ts";
 import type { AttackAnim } from "../../lage/angriff.ts";
 import { HEX_W, along } from "../mapGeom.ts";
 import type { Pt } from "./Schiff.tsx";
+import { HALO, atLeastPx, useMapScale } from "./massstab.ts";
 
 const FLY = 2200;
 const GAP = 140;
@@ -36,6 +38,9 @@ function Missiles({ a, ship, t }: { a: AttackAnim; ship: Pt; t: number }) {
   const b = a.bearing ?? 0;
   const list = fates(a);
   const chaff = [along(ship, b + 50, 9), along(ship, b - 55, 10)];
+  const k = useMapScale();
+  const head = atLeastPx(2.5, 6.5, k); // Flugkörper: mindestens 13 px Durchmesser
+  const trail = atLeastPx(1.4, 2.5, k);
   const els: ReactNode[] = [];
   list.forEach((fate, i) => {
     const from = along(ship, b + (i - (list.length - 1) / 2) * 7, HEX_W * 9);
@@ -53,8 +58,10 @@ function Missiles({ a, ship, t }: { a: AttackAnim; ship: Pt; t: number }) {
       const tail = lerp(from, target, Math.max(0, Math.min(p, stop) - 0.05));
       els.push(
         <g key={`m${i}`} opacity={p > stop ? Math.max(0, 1 - (p - stop) / 0.12) : 1}>
-          <line x1={tail.x} y1={tail.y} x2={pos.x} y2={pos.y} stroke="var(--sg-anflug)" strokeWidth={1.1} opacity={0.75} />
-          <circle cx={pos.x} cy={pos.y} r={1.9} fill="var(--sg-anflug)" stroke="#fff" strokeWidth={0.4} />
+          <line x1={tail.x} y1={tail.y} x2={pos.x} y2={pos.y} stroke={HALO} strokeWidth={trail * 2.2} strokeLinecap="round" opacity={0.55} />
+          <line x1={tail.x} y1={tail.y} x2={pos.x} y2={pos.y} stroke="var(--sg-anflug)" strokeWidth={trail} strokeLinecap="round" opacity={0.9} />
+          <circle cx={pos.x} cy={pos.y} r={head * 1.55} fill={HALO} opacity={0.3} />
+          <circle cx={pos.x} cy={pos.y} r={head} fill="var(--sg-anflug)" stroke={HALO} strokeWidth={head * 0.42} data-testid="flugkoerper" />
         </g>,
       );
     }
@@ -91,10 +98,14 @@ function Torpedo({ a, ship, t }: { a: AttackAnim; ship: Pt; t: number }) {
   const target = miss ? along(along(ship, (a.bearing ?? 180) + 90, 5), (a.bearing ?? 180) + 180, HEX_W * 1.5) : ship;
   const p = Math.min(1, t / 2000);
   const pos = lerp(from, target, p);
+  const k = useMapScale();
+  const head = atLeastPx(2, 5.5, k); // Torpedo: mindestens 11 px Durchmesser
+  const track = atLeastPx(0.9, 1.8, k);
   return (
     <g>
-      <line x1={from.x} y1={from.y} x2={pos.x} y2={pos.y} stroke="var(--sg-foam)" strokeWidth={0.8} strokeDasharray="1 0.8" />
-      <circle cx={pos.x} cy={pos.y} r={0.9} fill="var(--sg-siegel)" />
+      <line x1={from.x} y1={from.y} x2={pos.x} y2={pos.y} stroke={HALO} strokeWidth={track} strokeDasharray={`${track * 1.4} ${track}`} opacity={0.9} />
+      <circle cx={pos.x} cy={pos.y} r={head * 1.55} fill={HALO} opacity={0.3} />
+      <circle cx={pos.x} cy={pos.y} r={head} fill="var(--sg-siegel)" stroke={HALO} strokeWidth={head * 0.42} data-testid="torpedo" />
       {!miss && t > 2000 && <circle cx={ship.x} cy={ship.y} r={2 + ((t - 2000) / 600) * 9} fill="#f0662a" opacity={Math.max(0, 1 - (t - 2000) / 600)} />}
     </g>
   );
