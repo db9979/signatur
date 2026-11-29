@@ -117,7 +117,10 @@ export interface TurnInfo {
   lage: string; // kurzer Lagetext aus eigener Sicht (nie Gegnerwissen)
   due: string; // Fristende, lesbar
   opponent: string;
+  mit?: boolean; // 0.8.0 Gemeinsam: „mit Kapitän …“ statt „gegen“
 }
+
+const mitGegen = (mit?: boolean) => (mit ? "mit" : "gegen");
 
 export function mailDran(name: string, t: TurnInfo, l: Links, now = new Date()): RenderedMail {
   const b = base(l, "FUNKSPRUCH", "„Du bist dran“-Mails abbestellen (ein Klick, ohne Anmeldung)", now);
@@ -127,7 +130,7 @@ export function mailDran(name: string, t: TurnInfo, l: Links, now = new Date()):
       ...b,
       preheader: `Zug ${t.turn}: Ihr Befehl wird erwartet. Frist bis ${t.due}.`,
       headline: "Ihr Befehl wird erwartet",
-      paragraphs: [`Kapitän ${name}, die Partie gegen ${t.opponent} wartet auf deinen Zug.`, t.lage, `Frist bis ${t.due}. Läuft sie ab, wird der Zug für dich gegeben.`],
+      paragraphs: [`Kapitän ${name}, die Partie ${mitGegen(t.mit)} ${t.opponent} wartet auf deinen Zug.`, t.lage, `Frist bis ${t.due}. Läuft sie ab, wird der Zug für dich gegeben.`],
       button: { label: "Zum Befehl", url: `${l.publicUrl}/partie/${t.matchId}` },
     },
     `FUNKSPRUCH · Zug ${t.turn} · Ihr Befehl wird erwartet`,
@@ -142,39 +145,39 @@ export function mailErinnerung(name: string, t: TurnInfo, l: Links, now = new Da
       ...b,
       preheader: `Noch zwei Stunden bis Fristende (Zug ${t.turn}).`,
       headline: "Frist läuft ab",
-      paragraphs: [`Kapitän ${name}, für Zug ${t.turn} gegen ${t.opponent} fehlt noch dein Befehl.`, `Fristende ${t.due}. Danach wird der Zug automatisch gegeben.`],
+      paragraphs: [`Kapitän ${name}, für Zug ${t.turn} ${mitGegen(t.mit)} ${t.opponent} fehlt noch dein Befehl.`, `Fristende ${t.due}. Danach wird der Zug automatisch gegeben.`],
       button: { label: "Zum Befehl", url: `${l.publicUrl}/partie/${t.matchId}` },
     },
     `FUNKSPRUCH · Zug ${t.turn} · Frist läuft ab`,
   );
 }
 
-export function mailEnde(name: string, m: { matchId: number; result: string; opponent: string; summary: string }, l: Links, now = new Date()): RenderedMail {
+export function mailEnde(name: string, m: { matchId: number; result: string; opponent: string; summary: string; mit?: boolean }, l: Links, now = new Date()): RenderedMail {
   const b = base(l, "LAGEMELDUNG", "Ergebnis-Mails abbestellen (ein Klick, ohne Anmeldung)", now);
   b.meta.push(["PARTIE", `#${m.matchId}`], ["ERGEBNIS", m.result.toUpperCase()]);
   return render(
     {
       ...b,
-      preheader: `${m.result} – die Partie gegen ${m.opponent} ist beendet.`,
+      preheader: `${m.result} – die Partie ${mitGegen(m.mit)} ${m.opponent} ist beendet.`,
       headline: m.result,
-      paragraphs: [`Kapitän ${name}, die Partie gegen ${m.opponent} ist beendet.`, m.summary],
+      paragraphs: [`Kapitän ${name}, die Partie ${mitGegen(m.mit)} ${m.opponent} ist beendet.`, m.summary],
       button: { label: "Zur Nachbesprechung", url: `${l.publicUrl}/partie/${m.matchId}` },
     },
     `LAGEMELDUNG · Partie beendet · ${m.result}`,
   );
 }
 
-export function mailEinladung(name: string, i: { from: string; mode: string; code: string; days: number }, l: Links, now = new Date()): RenderedMail {
+export function mailEinladung(name: string, i: { from: string; mode: string; code: string; days: number; gemeinsam?: boolean }, l: Links, now = new Date()): RenderedMail {
   const b = base(l, "FUNKSPRUCH", "Einladungs-Mails abbestellen (ein Klick, ohne Anmeldung)", now);
   b.meta.push(["VON", `KPT ${i.from.toUpperCase()}`], ["CODE", i.code]);
   return render(
     {
       ...b,
-      preheader: `${i.from} fordert dich heraus: ${i.mode}.`,
-      headline: "Herausforderung erhalten",
+      preheader: i.gemeinsam ? `${i.from} sucht einen Partner: ${i.mode}.` : `${i.from} fordert dich heraus: ${i.mode}.`,
+      headline: i.gemeinsam ? "Einladung zur gemeinsamen Fahrt" : "Herausforderung erhalten",
       paragraphs: [`Kapitän ${name}, ${i.from} lädt dich zu einer Partie ein: ${i.mode}.`, `Code ${i.code}, gültig ${i.days} Tage.`],
       button: { label: "Einladung ansehen", url: `${l.publicUrl}/einladung/${i.code}` },
     },
-    `FUNKSPRUCH · Herausforderung von ${i.from}`,
+    i.gemeinsam ? `FUNKSPRUCH · Einladung von ${i.from}` : `FUNKSPRUCH · Herausforderung von ${i.from}`,
   );
 }

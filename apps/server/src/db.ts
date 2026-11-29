@@ -214,6 +214,27 @@ const MIGRATIONS: string[] = [
   CREATE INDEX matches_status ON matches(status, turn_due);
   CREATE INDEX match_players_user ON match_players(user_id);
   `,
+  // 6 · 0.8.0: Partie-Arten „ujagd“ (U-Boot gegen U-Jäger) und „gemeinsam“ (Gemeinsam gegen die KI) – Art in der
+  // Konfiguration nachtragen, Bestenlisten je Art; Nachrichten zwischen Partnern (gefilterter Text, melden, entfernen).
+  `
+  UPDATE matches SET config = json_set(config, '$.art', kind) WHERE json_extract(config, '$.art') IS NULL;
+  CREATE INDEX matches_kind ON matches(kind, status);
+  CREATE TABLE match_messages (
+    id INTEGER PRIMARY KEY,
+    match_id INTEGER NOT NULL REFERENCES matches(id) ON DELETE CASCADE,
+    user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    turn INTEGER NOT NULL DEFAULT 0,
+    vorlage TEXT,
+    text TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    report_status TEXT,
+    reported_at INTEGER,
+    reported_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    hidden INTEGER NOT NULL DEFAULT 0
+  );
+  CREATE INDEX match_messages_match ON match_messages(match_id, id);
+  CREATE INDEX match_messages_report ON match_messages(report_status, reported_at);
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;
