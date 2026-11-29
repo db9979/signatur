@@ -92,6 +92,14 @@ export function pixel(h: Hex, size: number): { x: number; y: number } {
   return { x: size * SQRT3 * (h.c + 0.5 * (h.r & 1)), y: size * 1.5 * h.r };
 }
 
+/** Umkehrung von pixel: Feld unter einem Bildpunkt (Ursprung: Mitte von Hex 0,0). */
+export function hexAt(x: number, y: number, size: number): Hex {
+  const q = ((SQRT3 / 3) * x - y / 3) / size;
+  const r = ((2 / 3) * y) / size;
+  const h = fromCube(cubeRound(q, -q - r, r));
+  return { c: h.c + 0, r: h.r + 0 }; // −0 vermeiden
+}
+
 /** Kompasspeilung von a nach b in Grad (0 = Nord, 90 = Ost). */
 export function bearing(a: Hex, b: Hex): number {
   const p = pixel(a, 1);

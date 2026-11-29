@@ -26,10 +26,18 @@ export function decoyChance(sig: number, R: Rules): number {
   return Math.max(d.decoyMin, Math.min(d.decoyMax, p));
 }
 
+export interface MissileResult {
+  fla: boolean | null; // null: Stufe nicht eingesetzt
+  tk: boolean | null;
+  ciws: boolean | null;
+  treffer: boolean;
+}
+
 export interface SalvoResult {
   hits: number;
   lines: string[];
   warning: Warning;
+  missiles: MissileResult[]; // Stufe 3: je Flugkörper
 }
 
 /** Einen Anflug von `count` Flugkörpern abwehren. radarSig/irSig: Signaturen in Richtung des Schützen. */
@@ -44,46 +52,54 @@ export function defendSalvo(
 ): SalvoResult {
   const d = R.defense;
   const lines: string[] = [`Warnzeit ${WARNING_NAMES[warning]}.`];
-  let alive = count;
+  const ms: MissileResult[] = Array.from({ length: count }, () => ({ fla: null, tk: null, ciws: null, treffer: false }));
+  const flying = () => ms.filter((m) => m.fla !== true && m.tk !== true && m.ciws !== true);
   if (warning === "lang" && ship.flaFk > 0) {
     let killed = 0;
     let fired = 0;
-    for (let i = 0; i < alive; i++) {
+    for (const m of flying()) {
       let down = false;
+      let tried = false;
       for (let s = 0; s < d.flaPerMissile && ship.flaFk > 0 && !down; s++) {
         ship.flaFk--;
         fired++;
+        tried = true;
         down = chance(rng, d.fla);
       }
+      if (tried) m.fla = down;
       if (down) killed++;
     }
     ship.defenseUsed += fired;
-    alive -= killed;
     lines.push(`Flugabwehr-FK: ${fired} abgefeuert, ${killed} Flugkörper zerstört.`);
   }
-  if (alive > 0 && warning !== "kurz" && ship.decoys > 0) {
+  if (flying().length > 0 && warning !== "kurz" && ship.decoys > 0) {
     ship.decoys--;
     ship.defenseUsed++;
     let fooled = 0;
-    for (let i = 0; i < alive; i++) {
+    for (const m of flying()) {
       const radarSeeker = chance(rng, d.radarSeekerShare);
       const p = decoyChance(radarSeeker ? radarSig : irSig, R);
-      if (chance(rng, p)) fooled++;
+      m.tk = chance(rng, p);
+      if (m.tk) fooled++;
     }
-    alive -= fooled;
     lines.push(
       `Täuschkörper: ${fooled} abgelenkt (Radar ${radarSig} → ${Math.round(decoyChance(radarSig, R) * 100)} %, IR ${irSig} → ${Math.round(decoyChance(irSig, R) * 100)} %).`,
     );
   }
-  if (alive > 0) {
+  if (flying().length > 0) {
     let killed = 0;
-    for (let i = 0; i < alive; i++) if (chance(rng, d.ciws)) killed++;
-    alive -= killed;
+    for (const m of flying()) {
+      m.ciws = chance(rng, d.ciws);
+      if (m.ciws) killed++;
+    }
     lines.push(`Nahbereichsabwehr: ${killed} zerstört.`);
   }
+  const rest = flying();
+  for (const m of rest) m.treffer = true;
+  const alive = rest.length;
   if (alive > 0) lines.push(`${alive} Treffer!`);
   else lines.push("Alle Flugkörper abgewehrt.");
-  return { hits: alive, lines, warning };
+  return { hits: alive, lines, warning, missiles: ms };
 }
 
 /** Torpedo: Ausweichen bei Äußerster Fahrt, Schlepptäuschkörper (Ausrüstung) zusätzlich. */

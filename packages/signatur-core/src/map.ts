@@ -93,8 +93,16 @@ export function exitDistances(m: GameMap): Map<string, number> {
   return out;
 }
 
-function build(rng: Rng, R: Rules): GameMap {
-  const { cols, rows } = R.map;
+/** Kartengröße (Spalten × Reihen). */
+export interface MapSize {
+  cols: number;
+  rows: number;
+}
+
+function build(rng: Rng, size: MapSize): GameMap {
+  const { cols, rows } = size;
+  const f = rows / 13; // Sund: Lage der Landzungen wächst mit der Reihenzahl
+  const sc = (r: number) => Math.round(r * f);
   const land = new Set<string>();
   const setLand = (c: number, r: number) => {
     if (c >= 0 && c < cols && r >= 0 && r < rows) land.add(`${c},${r}`);
@@ -116,8 +124,8 @@ function build(rng: Rng, R: Rules): GameMap {
   }
   // Zwei Landzungen: die südliche von einer Seite, die nördliche von der anderen.
   const westFirst = chance(rng, 0.5);
-  const southRow = int(rng, 7, 8);
-  const northRow = int(rng, 3, 4);
+  const southRow = int(rng, sc(7), sc(8));
+  const northRow = int(rng, sc(3), sc(4));
   const gapS = int(rng, 2, 3);
   const gapN = int(rng, 2, 3);
   const thickS = int(rng, 1, 2);
@@ -133,7 +141,7 @@ function build(rng: Rng, R: Rules): GameMap {
   // Inseln: 1–2 einzelne Landhexe im offenen Wasser (Deckung gegen Radar).
   const islands = int(rng, 1, 2);
   for (let i = 0; i < islands; i++) {
-    const r = i === 0 ? int(rng, 9, 11) : int(rng, 1, 2);
+    const r = i === 0 ? int(rng, sc(9), sc(11)) : int(rng, 1, 2);
     const c = int(rng, 2, cols - 3);
     setLand(c, r);
   }
@@ -164,15 +172,15 @@ function build(rng: Rng, R: Rules): GameMap {
   return { cols, rows, cells, start };
 }
 
-/** Karte erzeugen; so lange variieren, bis der kürzeste Weg im gewünschten Bereich liegt. */
-export function generateMap(rng: Rng, R: Rules): GameMap {
+/** Karte erzeugen; so lange variieren, bis der kürzeste Weg im gewünschten Bereich liegt (Sund). */
+export function generateMap(rng: Rng, R: Rules, size: MapSize = R.map, range = { min: R.map.minPath, max: R.map.maxPath }): GameMap {
   let best: GameMap | null = null;
   for (let attempt = 0; attempt < 60; attempt++) {
-    const m = build(rng, R);
+    const m = build(rng, size);
     const d = exitDistances(m).get(key(m.start));
     if (d === undefined) continue;
     best = m;
-    if (d >= R.map.minPath && d <= R.map.maxPath) return m;
+    if (d >= range.min && d <= range.max) return m;
   }
   if (!best) throw new Error("Karte ohne Durchfahrt");
   return best;

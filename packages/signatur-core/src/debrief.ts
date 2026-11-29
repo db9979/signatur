@@ -3,6 +3,7 @@
 import type { Rules } from "./rules.ts";
 import { RULES } from "./rules.ts";
 import type { Hex } from "./hex.ts";
+import { missionName, missionOf, turnsOf } from "./mission.ts";
 import type { AttackRecord, BriefError, ContactRecord, Env, EnvPhase, GameState, MineRecord, SideView, SigKey, Status, Threat } from "./types.ts";
 
 export type Rank = "Schatten" | "Lotse" | "Kommandant" | "Entdeckt" | "Versenkt";
@@ -60,6 +61,7 @@ export interface TruthEntry {
 }
 
 export function sideLabel(id: string): string {
+  if (id === "minen") return "Minen";
   return id === "kueste" ? "Küste" : `U-Boot ${id.split("-")[1] ?? ""}`.trim();
 }
 
@@ -68,6 +70,7 @@ const TITLES: Record<Status, string> = {
   versenkt: "Versenkt",
   zeit: "Zeit abgelaufen",
   laufend: "Fahrt läuft",
+  verloren: "Versorger verloren",
 };
 
 export function quietTurns(s: GameState): number {
@@ -81,7 +84,8 @@ export function buildDebrief(s: GameState, R: Rules = RULES): Debrief {
   const score: { label: string; points: number }[] = [];
   if (reached) {
     score.push({ label: "Ziel erreicht", points: R.score.goal });
-    score.push({ label: `${R.turns - turnsUsed} Züge übrig`, points: (R.turns - turnsUsed) * R.score.perTurnLeft });
+    const n = turnsOf(s, R);
+    score.push({ label: `${n - turnsUsed} Züge übrig`, points: (n - turnsUsed) * R.score.perTurnLeft });
   }
   if (s.status !== "versenkt") score.push({ label: `Rumpf ${s.ship.hull}`, points: s.ship.hull * R.score.perHull });
   score.push({ label: `${quiet} Züge mit Kette 0`, points: quiet * R.score.perQuietTurn });
@@ -106,12 +110,12 @@ export function buildDebrief(s: GameState, R: Rules = RULES): Debrief {
   if (s.status === "versenkt") rank = "Versenkt";
   else if (!reached) rank = "Entdeckt";
   else if (maxChain <= 1) rank = "Schatten";
-  else if (s.ship.hits === 0 && s.log.every((t) => t.attacks.length === 0)) rank = "Lotse";
+  else if (s.ship.hits === 0 && s.log.every((t) => t.attacks.every((a) => a.by === "spieler"))) rank = "Lotse";
   else rank = "Kommandant";
 
   return {
     status: s.status,
-    title: TITLES[s.status],
+    title: reached && missionOf(s) !== "durchbruch" ? `${missionName(missionOf(s), R)}: erfüllt` : TITLES[s.status],
     turnsUsed,
     score,
     total,
@@ -149,6 +153,6 @@ export function buildDebrief(s: GameState, R: Rules = RULES): Debrief {
 }
 
 /** Kurzer Text zum Teilen. */
-export function shareText(s: GameState, d: Debrief): string {
-  return `Signatur · Durchbruch · ${d.title} · ${d.turnsUsed} Züge · ${s.ship.hits} Treffer · Kette max. ${d.maxChain} · ${d.total} Punkte (${d.rank})`;
+export function shareText(s: GameState, d: Debrief, R: Rules = RULES): string {
+  return `Signatur · ${missionName(missionOf(s), R)} · ${d.title} · ${d.turnsUsed} Züge · ${s.ship.hits} Treffer · Kette max. ${d.maxChain} · ${d.total} Punkte (${d.rank})`;
 }

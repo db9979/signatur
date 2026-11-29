@@ -2,8 +2,10 @@
 // Änderungen gegenüber der Vorlage sind hier mit „Sim:“ markiert und in Abschnitt 11 der Vorlage nachgetragen.
 // Alle Funktionen bekommen die Regeln als Argument, damit die Simulation Varianten durchprobieren kann.
 
+import { STUFE3 } from "./rules3.ts";
+
 export const RULES = {
-  version: 2, // Stufe 2: Ausrüstung, Wetter, neue Bedrohungen (alte Spielstände werden verworfen)
+  version: 3, // Stufe 3: Missionen, Schauplätze, U-Boot (alte Spielstände werden verworfen)
   turns: 12,
   map: {
     cols: 9, // Spalten West–Ost
@@ -19,6 +21,8 @@ export const RULES = {
   classes: {
     korvette: { name: "Korvette", hull: 6, kp: 3, radar: 3, ir: 3, akustik: 3, magnetik: 3, sicht: 2, flaFk: 4, decoys: 4 },
     fregatte: { name: "Fregatte", hull: 8, kp: 3, radar: 4, ir: 3, akustik: 2, magnetik: 3, sicht: 3, flaFk: 8, decoys: 6 },
+    // Stufe 3: Werte aufgetaucht; getaucht gilt R.sub.depths (Abschnitt 15.7)
+    uboot: { name: "U-Boot", hull: 5, kp: 3, radar: 4, ir: 3, akustik: 4, magnetik: 3, sicht: 3, flaFk: 0, decoys: 0 },
   },
   speedMods: {
     schleich: { akustik: -1, ir: -1, radar: -1, sicht: 0 }, // Sim: kaum Kielwasser → Radar −1
@@ -63,6 +67,13 @@ export const RULES = {
       schleppsonar: { name: "Schleppsonar", cost: 2, text: "ortet U-Boote bis 3 Hex bei Schleichfahrt" },
       schlepptk: { name: "Schlepptäuschkörper", cost: 1, text: "Torpedo-Ausweichen +35 %" },
       heli: { name: "Bordhubschrauber", cost: 3, text: "1× Aufklärung 4 Hex; im Startzug Radar +1, Sicht +1" },
+      minensonar: { name: "Minenmeidesonar", cost: 2, text: "zeigt bei Schleich- oder Marschfahrt Minen in Nachbarfeldern" },
+      ubAnechoic: { name: "Schallschluckende Beschichtung", cost: 3, text: "Akustik −1 dauerhaft" },
+      ubBatterie: { name: "Zusatzbatterie", cost: 3, text: "Batterie +8" },
+      ubGtk: { name: "Geräuschtäuschkörper", cost: 2, text: "+3 Täuschkörper gegen Torpedos (+40 % je Angriff)" },
+      ubTorpedo: { name: "Zusätzliche Torpedos", cost: 1, text: "+3 Torpedos" },
+      ubSchnorchel: { name: "Radararmer Schnorchel", cost: 2, text: "Schnorcheln ohne Radar- und IR-Aufschlag" },
+      ubAntenne: { name: "Schleppantenne", cost: 2, text: "eigenes Sonar +2 Hex" },
     },
     ram: { radar: -1 },
     abgas: { ir: -1 },
@@ -75,6 +86,7 @@ export const RULES = {
     heli: { range: 4, radar: 1, sicht: 1, kp: 0 },
   },
   sig: { min: 1, max: 6 },
+  ...STUFE3,
   ownSight: 2,
   // fixFrom: ab diesem Signaturwert liefert ein Peilsensor auch einen Ort; distFactor: Gewicht der Entfernung im Wurf.
   sensors: {
