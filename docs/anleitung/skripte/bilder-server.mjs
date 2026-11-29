@@ -17,7 +17,7 @@ async function startServer(port) {
   const data = mkdtempSync(join(tmpdir(), "signatur-anleitung-"));
   const repo = new URL("../../../", import.meta.url).pathname;
   const proc = spawn("node", ["--disable-warning=ExperimentalWarning", join(repo, "apps/server/src/main.ts")], {
-    env: { ...process.env, PORT: String(port), DATA_DIR: data, MAIL_MODE: "datei", APP_SECRET: "anleitung-geheimnis-123", ADMIN_EMAIL: ADMIN, PUBLIC_URL: `http://localhost:${port}`, JOBS: "0", STATIC_DIR: join(repo, "apps/signatur/dist") },
+    env: { ...process.env, PORT: String(port), DATA_DIR: data, MAIL_MODE: "datei", APP_SECRET: "anleitung-testserver-schluessel-7f3a9c2e5b1d4068", ADMIN_EMAIL: ADMIN, PUBLIC_URL: `http://localhost:${port}`, JOBS: "0", STATIC_DIR: join(repo, "apps/signatur/dist") },
     stdio: "ignore",
   });
   const base = `http://localhost:${port}`;
