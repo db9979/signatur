@@ -14,6 +14,9 @@ RUN npm ci --ignore-scripts --no-audit --no-fund
 COPY packages/signatur-core ./packages/signatur-core
 COPY apps/signatur ./apps/signatur
 COPY apps/server ./apps/server
+# Glossar-Prüfung der Tests (docs/GLOSSAR.md, scripts/glossar.ts)
+COPY docs/GLOSSAR.md ./docs/GLOSSAR.md
+COPY scripts/glossar.ts ./scripts/glossar.ts
 RUN npm test && npm run build && node -p "require('./package.json').version" > apps/signatur/dist/version
 
 # Nur die Laufzeit-Abhängigkeiten des Servers (nodemailer, web-push)
