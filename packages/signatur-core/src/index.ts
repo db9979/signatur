@@ -30,3 +30,11 @@ export type { Channel } from "./rules3.ts";
 export * from "./daily.ts";
 export * from "./awards.ts";
 export * from "./campaign.ts";
+// 0.6.0: Lehren, Ereignisse, Einsatzbefehl, Laufbahn, Schnellfahrt
+export * from "./lessons.ts";
+export * from "./events.ts";
+export { planEvents, reinforcementSpawns } from "./events-plan.ts";
+export * from "./order.ts";
+export * from "./career.ts";
+export * from "./quick.ts";
+export { chainJump, suspectMines } from "./turn.ts";

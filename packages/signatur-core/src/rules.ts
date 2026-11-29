@@ -3,6 +3,7 @@
 // Alle Funktionen bekommen die Regeln als Argument, damit die Simulation Varianten durchprobieren kann.
 
 import { STUFE3 } from "./rules3.ts";
+import { STUFE6 } from "./rules6.ts";
 
 export const RULES = {
   version: 3, // Stufe 3: Missionen, Schauplätze, U-Boot (alte Spielstände werden verworfen)
@@ -87,6 +88,7 @@ export const RULES = {
   },
   sig: { min: 1, max: 6 },
   ...STUFE3,
+  ...STUFE6,
   ownSight: 2,
   // fixFrom: ab diesem Signaturwert liefert ein Peilsensor auch einen Ort; distFactor: Gewicht der Entfernung im Wurf.
   sensors: {
@@ -143,7 +145,7 @@ export const RULES = {
     radarSeekerShare: 0.85, // Sim: 0.7 → 0.85 (Stufe 2: Radarsuchköpfe überwiegen)
     torpedoEvade: 0.3,
   },
-  damage: { missile: 3, torpedo: 5, mine: 4 },
+  damage: { missile: 3, torpedo: 5, mine: 3 }, // 0.6.0 (Spieltest): Mine 4 → 3 – Korvette 6 → 3 statt 6 → 2 (sonst sofort nur Schleichfahrt)
   fire: { ir: 2, sicht: 1, fightKp: 2 },
   crippled: 1 / 3,
   score: { goal: 500, perTurnLeft: 30, perHull: 40, perQuietTurn: 20, perDefense: 5 },

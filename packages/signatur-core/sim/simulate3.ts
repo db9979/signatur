@@ -2,7 +2,7 @@
 // dazu der Feldzug. Aufruf: node sim/simulate3.ts [--seeds 300] [--diff normal|alle] [--class korvette|fregatte|uboot|alle]
 // [--theater …] [--mission …] [--feldzug 200]
 import type { Difficulty, EquipKey, GameState, MissionKey, Rules, ShipClass, TheaterKey } from "../src/index.ts";
-import { RULES, applyEquipment, applyYard, campaignGame, finishLeg, newCampaign, newGame, resolveTurn, THEATER_KEYS } from "../src/index.ts";
+import { RULES, applyEquipment, applyYard, campaignGame, finishLeg, fitOrders, newCampaign, newGame, resolveTurn, THEATER_KEYS } from "../src/index.ts";
 import { LOADOUTS, MINE_LOADOUT, STRATEGIES, type Strategy } from "./strategies.ts";
 import { UBOOT_LOADOUTS, UBOOT_MINE_LOADOUT, UBOOT_STRATEGIES } from "./strategies-uboot.ts";
 
@@ -16,17 +16,24 @@ export function loadoutFor(cls: ShipClass, name: string, mission?: MissionKey): 
   return (cls === "uboot" ? UBOOT_LOADOUTS : LOADOUTS)[name] ?? [];
 }
 
-export function play(seed: string, diff: Difficulty, cls: ShipClass, mission: MissionKey, theater: TheaterKey, strat: Strategy, equip: EquipKey[], R: Rules = RULES): GameState {
-  let s = applyEquipment(newGame({ seed, difficulty: diff, shipClass: cls, mission, theater }, R), equip, R);
-  while (s.status === "laufend") s = resolveTurn(s, strat(s, R), R);
+/** 0.6.0: Spielart der Simulation – Ereignisse an/aus, Schnellfahrt. */
+export interface PlayOpts {
+  ereignisse?: boolean;
+  mode?: "schnell";
+}
+
+export function play(seed: string, diff: Difficulty, cls: ShipClass, mission: MissionKey, theater: TheaterKey, strat: Strategy, equip: EquipKey[], R: Rules = RULES, po: PlayOpts = {}): GameState {
+  let s = applyEquipment(newGame({ seed, difficulty: diff, shipClass: cls, mission, theater, ...po }, R), equip, R);
+  // Spielweisen kennen keine Ausfälle: Befehle werden angepasst (Äußerste → Marsch, frei → begrenzt)
+  while (s.status === "laufend") s = resolveTurn(s, fitOrders(s, strat(s, R)), R);
   return s;
 }
 
-export function rate(diff: Difficulty, cls: ShipClass, mission: MissionKey, theater: TheaterKey, name: string, seeds: number, R: Rules = RULES): number {
+export function rate(diff: Difficulty, cls: ShipClass, mission: MissionKey, theater: TheaterKey, name: string, seeds: number, R: Rules = RULES, po: PlayOpts = {}): number {
   const strat = strategiesFor(cls)[name] as Strategy;
   const eq = loadoutFor(cls, name, mission);
   let ok = 0;
-  for (let i = 0; i < seeds; i++) if (play(`sim-${i}`, diff, cls, mission, theater, strat, eq, R).status === "durchbruch") ok++;
+  for (let i = 0; i < seeds; i++) if (play(`sim-${i}`, diff, cls, mission, theater, strat, eq, R, po).status === "durchbruch") ok++;
   return ok / seeds;
 }
 
