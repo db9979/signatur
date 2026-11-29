@@ -1,10 +1,11 @@
 // Menü hinter ☰: Navigation (Start, Laufbahn, Partien, Bestenliste, Auszeichnungen, Konto), Einstellungen (eigene Ansicht),
-// Hilfe (Einführung, Kurzanleitung, Tastenkürzel, Bedienhinweise, Anleitung als PDF) und abgesetzt „Fahrt abbrechen“
+// Hilfe (Einführung, kurze Einführungen, Kurzanleitung, Was ist neu, Tastenkürzel, Bedienhinweise, Anleitung als PDF) und abgesetzt „Fahrt abbrechen“
 // (mit Rückfrage). Unten Version und Speicherort.
 import { useState, type ReactNode } from "react";
 import type { Settings } from "../store.ts";
 import { EinstellungenInhalt } from "./Einstellungen.tsx";
 import { Guide } from "./Kurzanleitung.tsx";
+import { KURZ, KURZ_KEYS, type KurzKey } from "../einfuehrungen.ts";
 import { BackLink, Confirm, Sheet } from "./ui.tsx";
 
 declare const __APP_VERSION__: string;
@@ -41,6 +42,8 @@ export function Menu(p: {
   laufbahn: { alles: boolean; onAlles: (b: boolean) => void };
   onNavigate: (t: MenuTarget) => void;
   onIntro: () => void;
+  onKurz: (k: KurzKey) => void; // kurze Einführung erneut zeigen
+  onNeu: () => void; // „Was ist neu“
   onKeys: (() => void) | null; // Tastenkürzel (nur mit Tastatur sinnvoll)
   onHints: (() => void) | null; // Bedienhinweise der Fahrt umschalten
   hintsOn: boolean;
@@ -112,7 +115,33 @@ export function Menu(p: {
               >
                 Einführung
               </Eintrag>
+              <details className="rounded-lg border border-rule bg-card p-2 text-sm" data-testid="menue-einfuehrungen">
+                <summary className="flex min-h-11 cursor-pointer items-center font-semibold">Kurze Einführungen</summary>
+                <div className="mt-1 grid gap-1.5">
+                  {KURZ_KEYS.map((k) => (
+                    <Eintrag
+                      key={k}
+                      onClick={() => {
+                        close();
+                        p.onKurz(k);
+                      }}
+                      testId={`menue-kurz-${k}`}
+                    >
+                      {KURZ[k].name}
+                    </Eintrag>
+                  ))}
+                </div>
+              </details>
               <Guide />
+              <Eintrag
+                onClick={() => {
+                  close();
+                  p.onNeu();
+                }}
+                testId="menue-neu"
+              >
+                Was ist neu
+              </Eintrag>
               {p.onHints && (
                 <Eintrag
                   onClick={() => {

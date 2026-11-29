@@ -32,6 +32,10 @@ import { submittable } from "./konto/einreichen.ts";
 import { tagesTokenVergessen, useTagesToken } from "./konto/tagesToken.ts";
 import { SubmitCard } from "./components/konto/Einreichen.tsx";
 import { KontoScreen, type MailLinkInfo } from "./screens/KontoScreen.tsx";
+import { entryFromUrl, titleOf, type Screen } from "./einstieg.ts";
+import { KurzEinfuehrungHost, useErsterKontakt, zeigeEinfuehrung } from "./components/KurzEinfuehrung.tsx";
+import { WasIstNeu } from "./components/WasIstNeu.tsx";
+import { soloAusloeser } from "./einfuehrungen.ts";
 import { BestenlisteScreen } from "./screens/BestenlisteScreen.tsx";
 import { FahrtAnsicht } from "./screens/FahrtAnsicht.tsx";
 import { AdminScreen } from "./screens/AdminScreen.tsx";
@@ -41,50 +45,7 @@ import { SpieldatenHinweis } from "./components/Spieldaten.tsx";
 import { erfasseAbbruch, erfasseFahrt } from "./spieldaten.ts";
 import { PartienScreen, type PartienZiel } from "./screens/PartienScreen.tsx";
 
-type Screen = "partien" | "laufbahn" | "start" | "brief" | "equip" | "play" | "debrief" | "werft" | "feldzug-ausruestung" | "auszeichnungen" | "konto" | "bestenliste" | "fahrt-ansicht" | "admin";
-
-/** Einstieg über einen Link aus einer Mail (/bestaetigen?t=…, /passwort-neu?t=…, /bestenliste, /anmelden). */
-function entryFromUrl(): { screen: Screen; link: MailLinkInfo; partie?: PartienZiel } {
-  if (typeof location === "undefined") return { screen: "start", link: null };
-  const path = location.pathname.replace(/\/+$/, "");
-  const t = new URLSearchParams(location.search).get("t");
-  let r: { screen: Screen; link: MailLinkInfo; partie?: PartienZiel } = { screen: "start", link: null };
-  // 0.7.0: Partien aus Mail und Push (/partie/12, /einladung/K7Q2PX, /partien)
-  const pm = /^\/partie\/(\d{1,9})$/.exec(path);
-  const em = /^\/einladung\/([A-Za-z0-9]{6})$/.exec(path);
-  if (pm) r = { screen: "partien", link: null, partie: { art: "partie", id: Number(pm[1]) } };
-  else if (em) r = { screen: "partien", link: null, partie: { art: "einladung", code: (em[1] as string).toUpperCase() } };
-  else if (path === "/partien") r = { screen: "partien", link: null, partie: { art: "liste" } };
-  if ((path === "/bestaetigen" || path === "/passwort-neu") && t) r = { screen: "konto", link: { kind: path.slice(1) as "bestaetigen" | "passwort-neu", token: t } };
-  else if (path === "/bestenliste") r = { screen: "bestenliste", link: null };
-  else if (path === "/anmelden" || path === "/konto") r = { screen: "konto", link: null };
-  if (path && path !== "/" && path !== "/index.html") history.replaceState(null, "", "/");
-  // Neuladen führt in die laufende Fahrt
-  if (r.screen === "start" && !r.link && !r.partie) {
-    const g = loadGame();
-    if (g && g.status === "laufend" && !g.intro) r = { screen: g.equipped || g.log.length ? "play" : "brief", link: null };
-  }
-  return r;
-}
 const ENTRY = entryFromUrl();
-
-const TITLES: Record<Screen, string> = {
-  start: "Start",
-  partien: "Partien",
-  laufbahn: "Laufbahn",
-  brief: "Lagebrief",
-  equip: "Ausrüstung",
-  play: "Fahrt",
-  debrief: "Nachbesprechung",
-  werft: "Werft",
-  "feldzug-ausruestung": "Ausrüstung für den Feldzug",
-  auszeichnungen: "Auszeichnungen",
-  konto: "Konto",
-  bestenliste: "Bestenliste",
-  "fahrt-ansicht": "Fahrt ansehen",
-  admin: "Admin-Bereich",
-};
-const titleOf = (s: Screen) => TITLES[s];
 
 export function App() {
   const [settings, setSettings] = useState<Settings>(loadSettings);
@@ -99,6 +60,7 @@ export function App() {
   const [partieZiel, setPartieZiel] = useState<PartienZiel>(ENTRY.partie ?? { art: "liste" });
   const [orders, setOrders] = useState<Orders>(defaultOrders);
   const [menu, setMenu] = useState(false);
+  const [neuOffen, setNeuOffen] = useState(false);
   const [intro, setIntro] = useState<number | null>(null);
   const [introSheet, setIntroSheet] = useState(false);
   const [pendingCampaign, setPendingCampaign] = useState<{ seed: string; cls: ShipClass } | null>(null);
@@ -237,6 +199,9 @@ export function App() {
     const id = requestAnimationFrame(() => setHasWarnings(!!document.querySelector('[data-testid="warnung"]')));
     return () => cancelAnimationFrame(id);
   }, [intro, game]);
+
+  // Kurze Einführungen beim ersten Kontakt (Schnellfahrt, U-Boot, Waffen, Ereignisse; Feldzug und Werft)
+  useErsterKontakt(screen === "play" && intro === null ? soloAusloeser(game) : screen === "werft" || screen === "feldzug-ausruestung" ? ["feldzug"] : []);
 
   // Gehört die angezeigte Fahrt zum Feldzug (eingetragen oder laufend)?
   const legOf = (g: GameState | null) => !!campaign && !!g && campaign.legs.some((l) => l.seed === g.seed && l.mission === (g.mission ?? "durchbruch"));
@@ -418,6 +383,8 @@ export function App() {
           leave(t);
         }}
         onIntro={startIntro}
+        onKurz={(k) => zeigeEinfuehrung(k, true)}
+        onNeu={() => setNeuOffen(true)}
         onKeys={screen === "play" && !finger ? openShortcutHelp : null}
         onHints={screen === "play" ? toggleHints : null}
         hintsOn={menu && hintsOn()}
@@ -432,6 +399,8 @@ export function App() {
             : null
         }
       />
+      <KurzEinfuehrungHost gesperrt={intro !== null || menu} desktop={desktop} />
+      <WasIstNeu manuell={neuOffen} onManuellZu={() => setNeuOffen(false)} />
       <Confirm
         open={!!replaceAsk}
         title="Laufende Fahrt ersetzen?"
