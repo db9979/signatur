@@ -58,6 +58,8 @@ export interface EnemyView {
   contacts: { turn: number; threatId: string; hit: boolean; pos: Hex | null }[];
   /** 0.6.0: eigene Verstärkung, die noch nicht da ist (erscheint ab `turn` am Nordrand als neue Einheit in `units`). */
   reinforcements?: { turn: number; unit: UnitKey }[];
+  /** 0.7: durch Waffen des Spielers verlorene eigene Einheiten (Zug, Ort des Verlusts). */
+  losses?: { id: string; unit: UnitKey; turn: number; pos: Hex }[];
 }
 
 export interface EnemyOrders {
@@ -75,6 +77,7 @@ export function enemyView(s: GameState, R: Rules): EnemyView {
   const coming = (s.ereignisse ?? []).filter((e) => e.art === "verstaerkung" && !e.threatId && e.stand !== "entfallen").map((e) => ({ turn: e.wirksam, unit: e.einheit ?? ("schnellboot" as UnitKey) }));
   return {
     ...(coming.length ? { reinforcements: coming } : {}),
+    ...(s.verluste?.length ? { losses: s.verluste.map((l) => ({ id: l.id, unit: l.unit, turn: l.zug, pos: l.pos })) } : {}),
     turn: s.turn,
     turns: turnsOf(s, R),
     map: s.map,

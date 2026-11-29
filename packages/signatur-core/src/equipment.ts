@@ -1,6 +1,7 @@
 // Ausrüstung vor dem Auslaufen (Vorlage Abschnitt 8): 10 Punkte, jede Ausrüstung höchstens einmal.
 import type { Rules } from "./rules.ts";
 import type { EquipKey, GameState, ShipClass, ShipState } from "./types.ts";
+import { minenNebenziel } from "./waffen-nebenziel.ts";
 
 export const EQUIP_KEYS: EquipKey[] = [
   "ram",
@@ -14,10 +15,12 @@ export const EQUIP_KEYS: EquipKey[] = [
   "schlepptk",
   "heli",
   "minensonar",
+  "seeziel", // 0.7
+  "ujagd", // 0.7
 ];
 
 /** Ausrüstung des U-Boots (eigene Liste, Abschnitt 15.7). */
-export const UBOOT_EQUIP_KEYS: EquipKey[] = ["ubAnechoic", "ubBatterie", "ubGtk", "ubTorpedo", "ubSchnorchel", "entmag", "ubAntenne"];
+export const UBOOT_EQUIP_KEYS: EquipKey[] = ["ubAnechoic", "ubBatterie", "ubGtk", "ubTorpedo", "ubSchnorchel", "entmag", "ubAntenne", "ubMinen"];
 
 /** Erlaubte Ausrüstung je Schiffsklasse. */
 export function equipKeysFor(cls: ShipClass): EquipKey[] {
@@ -54,13 +57,17 @@ export function applyEquipment(input: GameState, list: EquipKey[], R: Rules): Ga
     s.ship.battery = s.ship.batteryMax;
     s.ship.torpedoes = R.sub.torpedoes + (has("ubTorpedo") ? R.sub.torpedoPlus : 0);
     s.ship.noiseDecoys = R.sub.noiseDecoys + (has("ubGtk") ? R.sub.gtkPlus : 0);
+    s.ship.minen = has("ubMinen") ? R.waffen.minen.vorrat : 0;
     s.equipped = true;
+    minenNebenziel(s, R);
     return s;
   }
   s.ship.equipment = sorted;
   s.ship.flaFk = c.flaFk + (sorted.includes("flaPlus") ? R.equipment.flaPlus : 0);
   s.ship.decoys = c.decoys + (sorted.includes("tkPlus") ? R.equipment.tkPlus : 0);
   s.ship.heliUsed = false;
+  s.ship.seeziel = sorted.includes("seeziel") ? R.waffen.seeziel.vorrat : 0;
+  s.ship.ujagd = (s.ship.cls === "fregatte" ? R.waffen.ujagd.fregatte : 0) + (sorted.includes("ujagd") ? R.waffen.ujagd.plus : 0);
   s.equipped = true;
   return s;
 }

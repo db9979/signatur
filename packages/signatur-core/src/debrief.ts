@@ -6,6 +6,7 @@ import type { Hex } from "./hex.ts";
 import { missionName, missionOf, turnsOf } from "./mission.ts";
 import { threatName } from "./units.ts";
 import { sideGoalResults, type SideGoalResult } from "./events.ts";
+import { waffenEinsaetze, type WaffenEinsatz } from "./lessons-waffen.ts";
 import type { AttackRecord, BriefError, Ereignis, ContactRecord, Env, EnvPhase, GameState, MineRecord, SideView, SigKey, Status, Threat } from "./types.ts";
 
 export type Rank = "Schatten" | "Lotse" | "Kommandant" | "Entdeckt" | "Zu spät" | "Versenkt"; // „Zu spät“: 0.6.0, Zeit abgelaufen
@@ -63,6 +64,7 @@ export interface Debrief {
   versenktDurch?: SunkBy; // 0.6.0: nur bei Status „versenkt“
   sideGoals?: SideGoalResult[]; // 0.6.0: Nebenziele und Notrufe (ok = Bonus erhalten)
   events?: Ereignis[]; // 0.6.0: alle Ereignisse der Fahrt (Nachbesprechung darf alles zeigen)
+  waffen?: WaffenEinsatz[]; // 0.7: eigene Waffeneinsätze mit Folgen (fehlt ohne Einsatz)
 }
 
 /** Ein Zug aus Gegnersicht: was die Sensoren gewürfelt haben, was gemeldet wurde und was jede Seite zu wissen glaubte. */
@@ -188,6 +190,7 @@ export function buildDebrief(s: GameState, R: Rules = RULES): Debrief {
     mines: s.log.flatMap((t) => t.mines),
     ...(s.status === "versenkt" && sunkBy(s) ? { versenktDurch: sunkBy(s) as SunkBy } : {}),
     ...(s.ereignisse ? { sideGoals: side, events: s.ereignisse } : {}),
+    ...(s.log.some((t) => t.waffen?.length) ? { waffen: waffenEinsaetze(s) } : {}),
   };
 }
 

@@ -26,6 +26,9 @@ export interface Carry {
   equipment?: EquipKey[];
   torpedoes?: number;
   noiseDecoys?: number;
+  seeziel?: number; // 0.7 Waffen
+  ujagd?: number;
+  minen?: number;
 }
 
 export interface ScenarioOptions {
@@ -200,6 +203,9 @@ export function applyCarry(s: GameState, c: Carry | undefined, R: Rules): void {
   if (c.decoys !== undefined) ship.decoys = c.decoys;
   if (c.torpedoes !== undefined) ship.torpedoes = c.torpedoes;
   if (c.noiseDecoys !== undefined) ship.noiseDecoys = c.noiseDecoys;
+  if (c.seeziel !== undefined) ship.seeziel = c.seeziel;
+  if (c.ujagd !== undefined) ship.ujagd = c.ujagd;
+  if (c.minen !== undefined) ship.minen = c.minen;
 }
 
 /** Gültigkeitsprüfung (15.3): liefert Mängel; leer = gültig. */

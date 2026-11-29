@@ -24,6 +24,9 @@ export interface CampaignShip {
   torpedoes: number;
   noiseDecoys: number;
   equipment: EquipKey[];
+  seeziel?: number; // 0.7 Waffen (fehlt: voller Vorrat aus der Ausrüstung)
+  ujagd?: number;
+  minen?: number;
 }
 
 export interface CampaignState {
@@ -106,7 +109,7 @@ export function campaignGame(c: CampaignState, R: Rules = RULES): GameState {
       shipClass: c.shipClass,
       mission: leg.mission,
       theater: leg.theater,
-      carry: { hull: sh.hull, flaFk: sh.flaFk, decoys: sh.decoys, equipment: sh.equipment, torpedoes: sh.torpedoes, noiseDecoys: sh.noiseDecoys },
+      carry: { hull: sh.hull, flaFk: sh.flaFk, decoys: sh.decoys, equipment: sh.equipment, torpedoes: sh.torpedoes, noiseDecoys: sh.noiseDecoys, seeziel: sh.seeziel, ujagd: sh.ujagd, minen: sh.minen },
       ...(c.ereignisse ? { ereignisse: true } : {}),
     },
     R,
@@ -128,7 +131,7 @@ export function finishLeg(c0: CampaignState, g: GameState, R: Rules = RULES): Ca
   const r = summarizeResult(g, R);
   c.results.push(r);
   const sh = g.ship;
-  c.ship = { ...c.ship, hull: sh.hull, flaFk: sh.flaFk, decoys: sh.decoys, torpedoes: sh.torpedoes ?? 0, noiseDecoys: sh.noiseDecoys ?? 0 };
+  c.ship = { ...c.ship, hull: sh.hull, flaFk: sh.flaFk, decoys: sh.decoys, torpedoes: sh.torpedoes ?? 0, noiseDecoys: sh.noiseDecoys ?? 0, ...(sh.seeziel !== undefined ? { seeziel: sh.seeziel } : {}), ...(sh.ujagd !== undefined ? { ujagd: sh.ujagd } : {}), ...(sh.minen !== undefined ? { minen: sh.minen } : {}) };
   if (g.status === "versenkt") {
     c.status = "versenkt";
     return c;

@@ -38,3 +38,9 @@ export * from "./order.ts";
 export * from "./career.ts";
 export * from "./quick.ts";
 export { chainJump, suspectMines } from "./turn.ts";
+// 0.7: Waffen (REGELN 21)
+export * from "./waffen.ts";
+export { applyWaffenSig, waffenRegel } from "./waffen-sig.ts";
+export * from "./waffen-gegner.ts";
+export * from "./waffen-nebenziel.ts";
+export * from "./lessons-waffen.ts";

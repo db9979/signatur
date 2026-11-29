@@ -12,6 +12,7 @@ import { SPEED_NAMES } from "./ship.ts";
 import { threatName } from "./units.ts";
 import { sideGoalResults } from "./events.ts";
 import type { ContactRecord, GameState, TurnRecord } from "./types.ts";
+import { waffenLehre, waffenLob } from "./lessons-waffen.ts";
 
 export type LehreArt =
   | "abstrahlung"
@@ -26,6 +27,7 @@ export type LehreArt =
   | "nacht"
   | "warnzeit"
   | "fischer"
+  | "waffe" // 0.7: teurer Waffeneinsatz
   // Lob
   | "schatten"
   | "haken_gut"
@@ -35,6 +37,7 @@ export type LehreArt =
   | "eilig"
   | "unversehrt"
   | "nebenziel"
+  | "waffe_gut" // 0.7: Waffe brach ein Kettenglied
   | "durchgehalten";
 
 export interface Lehre {
@@ -308,12 +311,14 @@ function praise(s: GameState, R: Rules): Lehre[] {
   if (ok && s.ship.hits === 0) out.push({ art: "unversehrt", zug: 0, text: "Kein einziger Treffer auf dein Schiff.", hilfe: "Rumpf heil – volle Rumpfpunkte.", wirkung: 4 });
   const side = sideGoalResults(s).find((x) => x.ok);
   if (side) out.push({ art: "nebenziel", zug: side.zug, text: `Nebenziel erfüllt: ${side.titel}.`, hilfe: `Bonus +${side.bonus} Punkte.`, wirkung: 5 });
+  const wl = waffenLob(s);
+  if (wl) out.push(wl);
   return out;
 }
 
 /** Lehren und Lob einer (beendeten oder laufenden) Fahrt. */
 export function lessonsFor(s: GameState, R: Rules = RULES): Lessons {
-  const all = [abstrahlung(s), fahrt(s), breitseite(s, R), haken(s), abwehr(s, R), uboot(s), lagebrief(s), zeit(s, R), mine(s), nacht(s), warnzeit(s), fischer(s)].filter(
+  const all = [abstrahlung(s), fahrt(s), breitseite(s, R), haken(s), abwehr(s, R), uboot(s), lagebrief(s), zeit(s, R), mine(s), nacht(s), warnzeit(s), fischer(s), waffenLehre(s)].filter(
     (x): x is Lehre => !!x && x.wirkung > 0,
   );
   const order = (a: Lehre, b: Lehre) => b.wirkung - a.wirkung || a.zug - b.zug;
