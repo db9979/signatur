@@ -38,3 +38,9 @@ export * from "./order.ts";
 export * from "./career.ts";
 export * from "./quick.ts";
 export { chainJump, suspectMines } from "./turn.ts";
+// 0.7.0: Mehrspieler „Jäger gegen Gejagten“ (VORLAGE-MEHRSPIELER 3)
+export * from "./partie-regeln.ts";
+export * from "./partie-aufstellung.ts";
+export * from "./partie.ts";
+export * from "./partie-sicht.ts";
+export * from "./partie-wertung.ts";

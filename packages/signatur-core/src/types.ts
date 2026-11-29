@@ -115,6 +115,7 @@ export interface Side {
   track: Hex | null;
   assigned: string | null;
   fixes?: { pos: Hex; turn: number }[]; // Stufe 3: letzte Ortungen dieser Seite (gegnerisches Wissen, höchstens 4)
+  noLaunch?: boolean; // 0.7.0, nur während eines Mehrspieler-Zugs: kein Feuerbefehl des Jägers (Kette hält auf 4)
 }
 
 export interface Orders {
