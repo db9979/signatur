@@ -9,12 +9,14 @@ import { mkdirSync } from "node:fs";
 import { chromium } from "playwright";
 import { checkOrder, fail, noOverflow, openMeasures, pickTowardExit, shot, watch } from "./hilfen.mjs";
 import { intro, scenes } from "./szenen.mjs";
+import { contentRuns } from "./inhalte.mjs";
+import { FAHRT_SEED } from "../src/szenen.ts";
 
-const out = process.argv[2] ?? new URL("../../../.screens/fahrt-ux/", import.meta.url).pathname;
+const out = process.argv[2] ?? new URL("../../../.screens/ui-inhalt/", import.meta.url).pathname;
 mkdirSync(out, { recursive: true });
 const PORT = 5191;
 const base = `http://localhost:${PORT}`;
-const SEED = "Kimm-146"; // Normal: Dunst, ab Zug 3 Überreichweite, ab Zug 8 Seegang; Schnellboot und Fischer
+const SEED = FAHRT_SEED; // Normal: Dunst, später Überreichweite (test/szenen.test.ts)
 const server = spawn("node", [new URL("../../../node_modules/vite/bin/vite.js", import.meta.url).pathname, "preview", "--port", String(PORT), "--strictPort"], {
   cwd: new URL("..", import.meta.url).pathname,
   stdio: "pipe",
@@ -157,6 +159,7 @@ try {
   await play(browser, "handy", { width: 375, height: 812 });
   await play(browser, "desktop", { width: 1440, height: 900 });
   await scenes(browser, base, out);
+  await contentRuns(browser, base, out);
 } catch (e) {
   fail(String(e));
 } finally {

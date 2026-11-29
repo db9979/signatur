@@ -56,7 +56,7 @@ export function BriefScreen(props: { state: GameState; onGo: () => void; onBack:
             Zurück
           </Button>
           <Button onClick={props.onGo} testId="zur-ausruestung">
-            Zur Ausrüstung
+            {s.equipped ? "Auslaufen" : "Zur Ausrüstung"}
           </Button>
         </div>
       </div>

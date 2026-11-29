@@ -1,10 +1,7 @@
 // Einführung: geführte erste Fahrt (fester Startwert, Leicht) in sieben Schritten – Ziel, Signatur, Haltung, erster
 // Zug, Kette, Warnungen, Nachbesprechung. Überspringbar, im Menü erneut startbar.
 import { useEffect } from "react";
-import type { EquipKey } from "../core.ts";
-
-export const INTRO_SEED = "Einfahrt-393";
-export const INTRO_EQUIP: EquipKey[] = ["ram", "entkopplung", "abgas", "tkPlus"];
+export { INTRO_EQUIP, INTRO_SEED } from "../szenen.ts";
 
 export interface IntroStep {
   title: string;

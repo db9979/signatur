@@ -1,7 +1,6 @@
 // Einführung einmal durchklicken und Szenen für Bilder: Nacht mit Flugkörperanflug und Abwehr, Dunkelmodus.
 import { fail, noOverflow, pickTowardExit, shot, watch } from "./hilfen.mjs";
-
-const ANFLUG_SEED = "Brandung-165"; // Normal, Fregatte, Nacht; volle Fahrt mit freiem Radar: Anflug in Zug 7 mit Abwehr
+import { ANFLUG_SEED } from "../src/szenen.ts"; // Normal, Fregatte, Nacht; volle Fahrt mit freiem Radar: Anflug mit Abwehr (test/szenen.test.ts)
 
 export async function intro(page, out, name) {
   await page.getByTestId("einfuehrung-start").click();
@@ -34,7 +33,7 @@ async function sceneAnflug(browser, base, out, name, viewport, theme) {
   const errors = watch(page);
   await page.goto(base);
   await page.getByTestId("einfuehrung-nein").click();
-  await page.getByRole("radio", { name: /Fregatte/ }).click();
+  await page.getByTestId("schiff-fregatte").click();
   await page.fill("#seed", ANFLUG_SEED);
   await page.getByTestId("lagebrief").click();
   await page.getByTestId("zur-ausruestung").click();
