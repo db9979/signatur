@@ -37,28 +37,31 @@ export function GejagterZug(p: { lage: GameState; teaching: boolean; abgegeben: 
         onOrders={setOrders}
         onResolved={() => undefined}
         onSubmit={(o) => void send(o)}
-        waiting={busy ? "Befehl wird übermittelt …" : waiting ? `Befehl für Zug ${p.lage.turn} abgegeben – warte auf ${p.gegner ?? "den Gegner"}.` : null}
+        waiting={busy ? "Befehl wird übermittelt …" : waiting ? `Zug ${p.lage.turn} abgegeben – warte auf ${p.gegner ?? "den Gegner"} (oben „Ändern“).` : null}
       />
-      <div className="pointer-events-none fixed inset-x-0 z-40 flex justify-center px-2" style={{ top: "calc(var(--sg-head-h, 56px) + 6px)" }}>
-        <div className="pointer-events-auto flex max-w-md items-center gap-1.5 rounded-full border border-rule bg-card/95 px-2 py-0.5 text-sm shadow" role="status" data-testid={err ? "partie-fehler" : waiting ? "warte-auf-gegner" : "partie-leiste"}>
-          <button type="button" className="min-h-9 rounded-full px-1.5 font-semibold text-see" onClick={p.onBack} data-testid="zurueck">
+      {/* Partie-Leiste in der Kopfzeile (zwischen Logo und Menü), damit Lageband und Karte frei bleiben */}
+      <div className="pointer-events-none fixed right-14 top-0 z-40 flex items-center justify-end gap-1 text-head-ink" style={{ left: "7.5rem", height: "var(--sg-head-h, 56px)" }}>
+        <div className="pointer-events-auto flex min-w-0 items-center gap-1 text-sm" role="status" data-testid={err ? "partie-fehler" : waiting ? "warte-auf-gegner" : "partie-leiste"}>
+          <button type="button" className="min-h-11 shrink-0 rounded-lg px-1.5 font-semibold" onClick={p.onBack} data-testid="zurueck">
             <span aria-hidden="true">◀</span> Partien
           </button>
           {err ? (
-            <span className="text-siegel">{err}</span>
+            <span className="truncate text-xs text-[#f2b8a8]">{err}</span>
           ) : waiting ? (
             <>
-              <span>Warte auf Gegner</span>
-              <button type="button" className="min-h-9 rounded-full border border-rule2 px-2 font-semibold text-see" onClick={() => setAendern(true)} data-testid="befehl-aendern">
+              <span className="hidden truncate text-xs opacity-80 sm:inline">Warte auf Gegner · {p.frist}</span>
+              <button type="button" className="min-h-11 shrink-0 rounded-lg border border-current/40 px-2 font-semibold" onClick={() => setAendern(true)} data-testid="befehl-aendern" title="Befehl ändern, solange der Gegner nicht abgegeben hat">
                 Ändern
               </button>
             </>
           ) : (
-            <span className="text-ink2">{p.frist}</span>
+            <>
+              <span className="hidden truncate text-xs opacity-80 sm:inline">{p.frist}</span>
+              <button type="button" className="min-h-11 shrink-0 rounded-lg px-1.5 text-xs underline opacity-80" onClick={p.onAufgeben} data-testid="aufgeben">
+                Aufgeben
+              </button>
+            </>
           )}
-          <button type="button" className="min-h-9 rounded-full px-1.5 text-xs text-ink2 underline" onClick={p.onAufgeben} data-testid="aufgeben">
-            Aufgeben
-          </button>
         </div>
       </div>
     </>

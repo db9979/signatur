@@ -2,12 +2,13 @@
 // Mail, legt einen Einladungscode an, verschickt eine Testmail, löst eine Sicherung aus; ein Spieler registriert sich
 // mit dem Code, bestätigt, meldet sich an, reicht eine Tagesfahrt ein, sieht die Bestenliste und die Fahrt als
 // Wiederholung (eigene Sicht und Gegnersicht). Ab 0.6.0 zusätzlich (e2e/abgleich.mjs): Spielstand-Abgleich zwischen
-// zwei Browser-Kontexten, Spieldaten-Hinweis und -Schalter, Admin-Seite „Statistik“. Bilder auf Handy (375×812) und
-// Desktop (1440×900).
+// zwei Browser-Kontexten, Spieldaten-Hinweis und -Schalter, Admin-Seite „Statistik“. Ab 0.7.0 (e2e/partie.mjs): komplette
+// Partie „Jäger gegen Gejagten“ zwischen zwei Browser-Kontexten mit Fristablauf über die Test-Hilfe (TEST_HILFEN=1),
+// Mails „Du bist dran“, Nachbesprechung und Revanche. Bilder auf Handy (375×812) und Desktop (1440×900).
 //
 // Aufruf:
 //   lokal (startet den Server selbst, nach npm run build):  node apps/signatur/e2e/server.mjs [Bildordner]
-//   gegen den Container:  E2E_BASE=http://localhost:18081 E2E_DATA=/pfad/zu/data E2E_ADMIN=admin@example.org node apps/signatur/e2e/server.mjs [Bildordner]
+//   gegen den Container (mit TEST_HILFEN=1):  E2E_BASE=http://localhost:18081 E2E_DATA=/pfad/zu/data E2E_ADMIN=admin@example.org node apps/signatur/e2e/server.mjs [Bildordner]
 // Mails liest der Test im Testbetrieb (MAIL_MODE=datei) aus <data>/mails.
 import { spawn } from "node:child_process";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync } from "node:fs";
@@ -16,6 +17,7 @@ import { join } from "node:path";
 import { chromium } from "playwright";
 import { fail, shot, watch } from "./hilfen.mjs";
 import { abgleichDurchlauf } from "./abgleich.mjs";
+import { partieDurchlauf } from "./partie.mjs";
 import { RULES, applyEquipment, berlinDate, dailyConfig, defaultOrders, newGame, planPath, reachable, resolveTurn, validateOrders } from "../../../packages/signatur-core/src/index.ts";
 
 const out = process.argv[2] ?? new URL("../../../.screens/server-060/", import.meta.url).pathname;
@@ -31,7 +33,7 @@ if (!base) {
   const port = 18082;
   base = `http://localhost:${port}`;
   server = spawn("node", ["--disable-warning=ExperimentalWarning", new URL("../../server/src/main.ts", import.meta.url).pathname], {
-    env: { ...process.env, PORT: String(port), DATA_DIR: data, MAIL_MODE: "datei", APP_SECRET: "e2e-geheimnis-123", ADMIN_EMAIL: ADMIN, PUBLIC_URL: base, JOBS: "0", STATIC_DIR: new URL("../dist", import.meta.url).pathname },
+    env: { ...process.env, PORT: String(port), DATA_DIR: data, MAIL_MODE: "datei", APP_SECRET: "e2e-geheimnis-123", ADMIN_EMAIL: ADMIN, PUBLIC_URL: base, JOBS: "0", TEST_HILFEN: "1", STATIC_DIR: new URL("../dist", import.meta.url).pathname },
     stdio: "inherit",
   });
 }
@@ -251,6 +253,9 @@ await shot(page, out, "pc-anmelden", "Anmelden (PC)");
 
 // 0.6.0: Abgleich zwischen zwei Geräten, Spieldaten, Statistik
 await abgleichDurchlauf({ browser, base, out, pw: PW, email: `maat${suffix}@example.org`, admin, ctxOpts, MOBILE, DESKTOP });
+
+// 0.7.0: komplette Partie „Jäger gegen Gejagten“ zwischen zwei Browser-Kontexten (Server mit TEST_HILFEN=1)
+await partieDurchlauf({ browser, base, data, out, pw: PW, admin, register, ctxOpts, MOBILE, DESKTOP, suffix });
 
 for (const [who, list] of [["Spieler", errors], ["Admin", adminErr]]) {
   const real = list.filter((e) => !/401|403|Failed to load resource/.test(e));

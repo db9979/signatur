@@ -116,7 +116,7 @@ export function JaegerZug(p: {
             {e.name} <span className="font-mono text-xs text-ink2">{e.pos.c},{e.pos.r}</span>
           </span>
           <span className="text-xs font-normal text-ink2">
-            {e.art === "minenfeld" ? `${e.felder?.length ?? 1} Felder` : e.ammo ? `${e.ammo} Salven` : ""}
+            {e.art === "minenfeld" ? `${e.felder?.length ?? 1} ${(e.felder?.length ?? 1) === 1 ? "Feld" : "Felder"}` : e.ammo ? `${e.ammo} Salven` : ""}
             {air && !e.active ? ` ab Zug ${e.abZug}` : ""}
           </span>
         </button>
