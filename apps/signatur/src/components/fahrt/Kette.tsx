@@ -15,9 +15,9 @@ export const LEVEL_LOOK: Record<WarnLevel, { chip: string; fill: string; border:
 function Row({ k }: { k: SideKnowledge }) {
   const look = k.level ? LEVEL_LOOK[k.level] : null;
   return (
-    <div className="grid grid-cols-[3.6rem_minmax(0,1fr)_auto] items-center gap-2" data-testid={`kette-${k.side}`} data-stand={k.stage} data-sicher={k.sure ? "1" : "0"}>
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 @[22rem]:grid-cols-[3.6rem_minmax(0,1fr)_auto]" data-testid={`kette-${k.side}`} data-stand={k.stage} data-sicher={k.sure ? "1" : "0"}>
       <div className="text-sm font-semibold leading-tight">{k.name}</div>
-      <ol className="grid grid-cols-5 gap-0.5" aria-label={`Kette ${k.name}: ${k.stage ? LINKS[k.stage - 1] : "nichts bekannt"}${k.sure ? "" : k.stage ? ", vermutet" : ""}`}>
+      <ol className="order-3 col-span-2 grid grid-cols-5 gap-0.5 @[22rem]:order-2 @[22rem]:col-span-1" aria-label={`Kette ${k.name}: ${k.stage ? LINKS[k.stage - 1] : "nichts bekannt"}${k.sure ? "" : k.stage ? ", vermutet" : ""}`}>
         {LINKS.map((name, i) => {
           const on = i < k.stage;
           const cur = i === k.stage - 1;
@@ -35,7 +35,7 @@ function Row({ k }: { k: SideKnowledge }) {
           );
         })}
       </ol>
-      <div className="flex min-w-[4.5rem] flex-col items-end">
+      <div className="order-2 flex min-w-[4.5rem] flex-col items-end @[22rem]:order-3">
         {k.level ? (
           <span className={`rounded px-1.5 text-xs font-semibold leading-5 ${look?.chip ?? ""}`} data-testid="warnstufe" data-level={k.level}>
             {LEVEL_NAMES[k.level]}

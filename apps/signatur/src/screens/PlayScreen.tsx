@@ -57,6 +57,7 @@ export function PlayScreen(props: {
   const finger = useFinger();
   const desktop = size !== "handy";
   const portrait = useMedia("(orientation: portrait)");
+  const dreispaltig = useMedia("(min-width: 1180px)"); // darunter wäre die Lage-Spalte zu schmal für die Kette
   useKopfHoehe();
   // Seegang oder Schaden können die gewählte Fahrstufe verbieten: dann die schnellste erlaubte nehmen.
   const speeds = allowedSpeeds(s.ship, RULES, envOf(s));
@@ -230,7 +231,7 @@ export function PlayScreen(props: {
   if (desktop)
     return (
       <FahrtPC
-        cols={size === "pc" ? 3 : 2}
+        cols={size === "pc" && dreispaltig ? 3 : 2}
         portrait={portrait}
         state={s}
         known={known}
