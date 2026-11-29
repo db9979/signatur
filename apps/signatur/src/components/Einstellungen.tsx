@@ -1,68 +1,143 @@
-// Einstellungen (Blatt aus dem Menü): Lehrmodus, Ton, Vibration, Erscheinungsbild, Einführung, Fahrt abbrechen.
-import type { Settings, Theme } from "../store.ts";
-import { canVibrate, configureFeedback, cue, unlockAudio } from "../audio/klang.ts";
-import { Guide } from "./Kurzanleitung.tsx";
+// Einstellungen (im Menü unter „Einstellungen“): Spiel (Lehrmodus, Laufbahn), Klang (Signale und Kulisse mit eigener
+// Lautstärke, Vibration), Darstellung (Erscheinungsbild) und Barrierefreiheit (Schriftgröße, hoher Kontrast, Bewegung
+// reduzieren, Farbsehschwäche-Modus), Spieldaten.
+import type { ReactNode } from "react";
+import type { FontSize, Settings, Theme } from "../store.ts";
+import { canVibrate, configureFeedback, previewAmbience, previewSignal, unlockAudio } from "../audio/klang.ts";
 import { SpieldatenSchalter } from "./Spieldaten.tsx";
-import { Button, Chip, Segmented, Sheet } from "./ui.tsx";
+import { Chip, Segmented } from "./ui.tsx";
 
-declare const __APP_VERSION__: string;
-
-export function SettingsSheet(p: { open: boolean; settings: Settings; onSettings: (s: Settings) => void; onClose: () => void; onIntro: () => void; onAbort: (() => void) | null }) {
-  const settings = p.settings;
+function Gruppe(p: { title: string; children: ReactNode; testId?: string }) {
   return (
-    <Sheet open={p.open} title="Einstellungen" onClose={p.onClose}>
-      <div className="grid gap-3">
-        <Chip on={settings.teaching} label="Lehrmodus" hint="zeigt die Risiko-Vorschau zusätzlich in Prozent" onClick={() => p.onSettings({ ...settings, teaching: !settings.teaching })} testId="lehrmodus-schalter" />
+    <section className="grid gap-2" data-testid={p.testId} aria-label={p.title}>
+      <h3 className="text-xs font-semibold uppercase tracking-wide text-ink2">{p.title}</h3>
+      {p.children}
+    </section>
+  );
+}
+
+function Lautstaerke(p: { label: string; value: number; disabled?: boolean; onChange: (v: number) => void; onPreview: () => void; testId: string }) {
+  return (
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+      <label className="grid gap-0.5 text-sm">
+        <span className="flex justify-between">
+          <span className="font-semibold">{p.label}</span>
+          <span className="font-mono text-ink2">{Math.round(p.value * 100)} %</span>
+        </span>
+        <input
+          type="range"
+          min={0}
+          max={100}
+          step={5}
+          value={Math.round(p.value * 100)}
+          disabled={p.disabled}
+          onChange={(e) => p.onChange(Number(e.target.value) / 100)}
+          className="h-11 w-full accent-[var(--sg-accent)] disabled:opacity-40"
+          data-testid={p.testId}
+        />
+      </label>
+      <button type="button" disabled={p.disabled} onClick={p.onPreview} className="min-h-11 rounded-lg border border-rule2 bg-card px-3 text-sm font-semibold disabled:opacity-40">
+        Hören
+      </button>
+    </div>
+  );
+}
+
+export function EinstellungenInhalt(p: { settings: Settings; onSettings: (s: Settings) => void; laufbahn: { alles: boolean; onAlles: (b: boolean) => void } }) {
+  const s = p.settings;
+  const set = (patch: Partial<Settings>) => {
+    const n = { ...s, ...patch };
+    p.onSettings(n);
+    configureFeedback(n);
+    return n;
+  };
+  return (
+    <div className="grid gap-4" data-testid="einstellungen">
+      <Gruppe title="Spiel">
+        <Chip on={s.teaching} label="Lehrmodus" hint="zeigt die Risiko-Vorschau zusätzlich in Prozent" onClick={() => set({ teaching: !s.teaching })} testId="lehrmodus-schalter" />
+        <Chip
+          on={p.laufbahn.alles}
+          label="Alles freischalten"
+          hint="für Erfahrene: alle Schiffe, Schauplätze und Missionen – noch gesperrte Inhalte bringen dann keine Erfahrung"
+          onClick={() => p.laufbahn.onAlles(!p.laufbahn.alles)}
+          testId="alles-freischalten"
+        />
+      </Gruppe>
+      <Gruppe title="Klang" testId="einstellungen-klang">
         <div className="grid grid-cols-2 gap-2">
           <Chip
-            on={settings.sound}
+            on={s.sound}
             label="Ton"
-            hint="Sonar, Warnung, Anflug, Treffer"
+            hint="Signale und Kulisse"
             onClick={() => {
-              const sound = !settings.sound;
-              p.onSettings({ ...settings, sound });
-              configureFeedback({ ...settings, sound });
-              if (sound) {
+              const n = set({ sound: !s.sound });
+              if (n.sound) {
                 unlockAudio();
-                cue("ping");
+                previewSignal();
               }
             }}
             testId="ton-schalter"
           />
           <Chip
-            on={settings.vibration && canVibrate()}
+            on={s.vibration && canVibrate()}
             label="Vibration"
             hint={canVibrate() ? "Warnung, Anflug, Treffer" : "kann dieses Gerät nicht"}
             disabled={!canVibrate()}
-            onClick={() => p.onSettings({ ...settings, vibration: !settings.vibration })}
+            onClick={() => set({ vibration: !s.vibration })}
             testId="vibration-schalter"
           />
         </div>
+        <Lautstaerke label="Signale" value={s.signalVolume} disabled={!s.sound} onChange={(v) => set({ signalVolume: v })} onPreview={() => (unlockAudio(), previewSignal())} testId="signal-lautstaerke" />
+        <Chip on={s.ambience && s.sound} label="Klangkulisse" hint="Wellen, Maschine, Funk – leise im Hintergrund" disabled={!s.sound} onClick={() => set({ ambience: !s.ambience })} testId="kulisse-schalter" />
+        <Lautstaerke
+          label="Kulisse"
+          value={s.ambienceVolume}
+          disabled={!s.sound || !s.ambience}
+          onChange={(v) => set({ ambienceVolume: v })}
+          onPreview={() => (unlockAudio(), previewAmbience())}
+          testId="kulisse-lautstaerke"
+        />
+      </Gruppe>
+      <Gruppe title="Darstellung">
         <Segmented<Theme>
           label="Erscheinungsbild"
-          value={settings.theme}
-          onChange={(theme) => p.onSettings({ ...settings, theme })}
+          value={s.theme}
+          onChange={(theme) => set({ theme })}
           options={[
             { value: "system", label: "System" },
             { value: "light", label: "Hell" },
             { value: "dark", label: "Dunkel" },
           ]}
         />
+      </Gruppe>
+      <Gruppe title="Barrierefreiheit" testId="barrierefreiheit">
+        <Segmented<FontSize>
+          label="Schriftgröße"
+          value={s.fontSize}
+          testId="schriftgroesse"
+          onChange={(fontSize) => set({ fontSize })}
+          options={[
+            { value: "normal", label: "Normal" },
+            { value: "gross", label: "Groß" },
+            { value: "sehr-gross", label: "Sehr groß" },
+          ]}
+        />
+        <div className="grid gap-2 sm:grid-cols-2">
+          <Chip on={s.contrast} label="Hoher Kontrast" hint="kräftigere Schrift und Linien" onClick={() => set({ contrast: !s.contrast })} testId="kontrast-schalter" />
+          <Chip on={s.reduceMotion} label="Bewegung reduzieren" hint="keine Wellen, kein Gleiten, Angriffe ohne Animation" onClick={() => set({ reduceMotion: !s.reduceMotion })} testId="bewegung-schalter" />
+          <Chip
+            on={s.colorSafe}
+            label="Farbsehschwäche-Modus"
+            hint="Blau/Orange statt Grün/Rot, dazu Muster und Zeichen"
+            onClick={() => set({ colorSafe: !s.colorSafe })}
+            testId="farbsehen-schalter"
+          />
+        </div>
+        <p className="text-xs text-ink2">Karte und Lage haben Texte für Bildschirmleser; Warnungen werden angesagt.</p>
+      </Gruppe>
+      <Gruppe title="Daten">
         <SpieldatenSchalter />
-        <Button kind="ghost" onClick={p.onIntro} testId="einfuehrung-starten">
-          Einführung starten (geführte erste Fahrt)
-        </Button>
-        <Guide />
-        <a href="/anleitung/signatur-anleitung.pdf" target="_blank" rel="noopener" className="flex min-h-11 items-center justify-center rounded-lg border border-rule2 bg-card px-4 py-2 font-semibold text-ink" data-testid="anleitung-pdf">
-          Anleitung (PDF)
-        </a>
-        {p.onAbort && (
-          <Button kind="danger" onClick={p.onAbort}>
-            Fahrt abbrechen
-          </Button>
-        )}
-        <p className="text-xs text-ink2">Signatur {__APP_VERSION__} · läuft offline · Spielstand in diesem Browser, mit Konto auf allen Geräten</p>
-      </div>
-    </Sheet>
+      </Gruppe>
+    </div>
   );
 }

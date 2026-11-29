@@ -237,6 +237,102 @@ button:disabled {
   outline-offset: 3px;
   border-radius: 8px;
 }
+/* Barrierefreiheit (Einstellungen): Schriftgröße, hoher Kontrast, Bewegung reduzieren, Farbsehschwäche */
+:root[data-schrift="gross"] {
+  font-size: 112.5%;
+}
+:root[data-schrift="sehr-gross"] {
+  font-size: 125%;
+}
+:root[data-kontrast="hoch"] {
+  --sg-paper: #ffffff;
+  --sg-card: #ffffff;
+  --sg-inset: #f1ece0;
+  --sg-ink: #000000;
+  --sg-ink2: #1f2a3a;
+  --sg-rule: #6b6150;
+  --sg-rule2: #3d3528;
+  --sg-accent: #0d2340;
+  --sg-see: #0d3a63;
+  --sg-siegel: #8a1d0d;
+  --sg-moos: #1c4f37;
+  --sg-messing: #5c3f0c;
+  --sg-grid: rgba(0, 0, 0, 0.35);
+}
+:root[data-kontrast="hoch"][data-theme="dark"] {
+  --sg-paper: #000000;
+  --sg-card: #0a1220;
+  --sg-inset: #131f33;
+  --sg-ink: #ffffff;
+  --sg-ink2: #dbe3ee;
+  --sg-rule: #7d8ca3;
+  --sg-rule2: #b5c2d6;
+  --sg-accent: #b9d8ff;
+  --sg-see: #cfe5ff;
+  --sg-siegel: #ffb3a3;
+  --sg-moos: #a9e6bb;
+  --sg-messing: #f0cd7a;
+  --sg-grid: rgba(255, 255, 255, 0.35);
+}
+:root[data-kontrast="hoch"] :focus-visible {
+  outline-width: 3px;
+}
+/* Farbsehschwäche: Blau statt Grün (gut), Orange statt Rot (schlecht); Muster auf Gefahrflächen */
+:root[data-farbsehen="an"] {
+  --sg-moos: #1f5fa8;
+  --sg-moos-bg: #e3edf9;
+  --sg-siegel: #b34d00;
+  --sg-siegel-bg: #fdecdc;
+  --sg-gefahr: #b34d00;
+  --sg-anflug: #d06000;
+  --sg-anflug-chip: #8f3d00;
+  --sg-hl: rgba(31, 95, 168, 0.3);
+}
+:root[data-farbsehen="an"][data-theme="dark"] {
+  --sg-moos: #8cc3ff;
+  --sg-moos-bg: #10284a;
+  --sg-siegel: #ffaa5c;
+  --sg-siegel-bg: #3a2210;
+  --sg-gefahr: #ffaa5c;
+  --sg-anflug: #ff9a3c;
+  --sg-anflug-chip: #a24800;
+}
+:root[data-farbsehen="an"] .bg-siegel,
+:root[data-farbsehen="an"] .sg-muster-gefahr {
+  background-image: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.5) 0 2px, transparent 2px 6px);
+}
+:root[data-farbsehen="an"] .bg-brass {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.55) 1px, transparent 1.3px);
+  background-size: 5px 5px;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+.sg-sprung {
+  position: absolute;
+  left: 0.5rem;
+  top: -4rem;
+  z-index: 100;
+}
+.sg-sprung:focus {
+  top: 0.5rem;
+}
+/* Fokusring auf der dunklen Kopfzeile hell */
+header :focus-visible {
+  outline-color: var(--sg-head-ink);
+}
+:root[data-bewegung="aus"] * {
+  transition: none !important;
+  animation: none !important;
+}
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;

@@ -1,5 +1,6 @@
 // Kamera der Seekarte: Zoom und Verschieben (zwei Finger, Mausrad, Ziehen), Doppeltippen = Gesamtansicht, sanftes
 // Heranzoomen auf einen Ausschnitt. Während einer Geste wird nur das viewBox-Attribut gesetzt (kein Neuzeichnen).
+import { prefersReducedMotion } from "../../util/bewegung.ts";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 export interface Rect {
@@ -15,7 +16,7 @@ interface Cam {
   k: number; // Bildpunkte je SVG-Einheit
 }
 
-const reduced = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+const reduced = prefersReducedMotion;
 
 export function useCamera(o: { mapW: number; mapH: number; enabled: boolean; maxZoom?: number }) {
   const wrapRef = useRef<HTMLDivElement | null>(null);

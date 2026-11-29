@@ -1,11 +1,18 @@
 // Ablauf: Start → Lagebrief → Ausrüstung → Fahrt → Nachbesprechung; Feldzug: Fahrt → Nachbesprechung → Werft →
 // nächste Fahrt. Tagesfahrt, Auszeichnungen und Einführung vom Start aus. Alle Stände bleiben im Browser.
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CampaignState, EquipKey, GameState, Orders, ShipClass } from "./core.ts";
 import { RULES, applyEquipment, berlinDate, campaignGame, dailyConfig, defaultOrders, finishLeg, newCampaign, newDailyGame, newGame } from "./core.ts";
-import { configureFeedback, unlockAudio } from "./audio/klang.ts";
+import { configureFeedback, setScene, unlockAudio } from "./audio/klang.ts";
 import { INTRO_EQUIP, INTRO_SEED, INTRO_STEPS, IntroCoach } from "./components/Einfuehrung.tsx";
-import { SettingsSheet } from "./components/Einstellungen.tsx";
+import { Menu, type MenuTarget } from "./components/Menue.tsx";
+import { Confirm } from "./components/ui.tsx";
+import { hintsOn, toggleHints } from "./components/fahrt/Hinweise.ts";
+import { openShortcutHelp } from "./components/fahrt/Kuerzel.tsx";
+import { LaufbahnSeite } from "./components/laufbahn/LaufbahnSeite.tsx";
+import { loadLaufbahn, saveLaufbahn } from "./laufbahn.ts";
+import { useScreenHistory } from "./navigation.ts";
+import type { RideSuggestion } from "./core.ts";
 import { PlayHeader } from "./components/fahrt/Kopfzeile.tsx";
 import type { StartChoice } from "./components/start/FreieFahrt.tsx";
 import { AwardsScreen } from "./screens/AwardsScreen.tsx";
@@ -16,7 +23,7 @@ import { PlayScreen } from "./screens/PlayScreen.tsx";
 import { StartScreen } from "./screens/StartScreen.tsx";
 import { WerftScreen } from "./screens/WerftScreen.tsx";
 import type { Settings } from "./store.ts";
-import { applyTheme, discardNotice, loadGame, loadSettings, randomSeed, saveGame, saveSettings } from "./store.ts";
+import { applyLook, discardNotice, loadGame, loadSettings, randomSeed, saveGame, saveSettings } from "./store.ts";
 import { isCampaignLeg, loadCampaign, loadDaily, loadResults, recordResult, saveCampaign } from "./ablage.ts";
 import { probeRules } from "./probe.ts";
 import { useMedia } from "./util/bewegung.ts";
@@ -32,7 +39,7 @@ import { requestSync } from "./konto/abgleichDienst.ts";
 import { SpieldatenHinweis } from "./components/Spieldaten.tsx";
 import { erfasseAbbruch, erfasseFahrt } from "./spieldaten.ts";
 
-type Screen = "start" | "brief" | "equip" | "play" | "debrief" | "werft" | "feldzug-ausruestung" | "auszeichnungen" | "konto" | "bestenliste" | "fahrt-ansicht" | "admin";
+type Screen = "laufbahn" | "start" | "brief" | "equip" | "play" | "debrief" | "werft" | "feldzug-ausruestung" | "auszeichnungen" | "konto" | "bestenliste" | "fahrt-ansicht" | "admin";
 
 /** Einstieg über einen Link aus einer Mail (/bestaetigen?t=…, /passwort-neu?t=…, /bestenliste, /anmelden). */
 function entryFromUrl(): { screen: Screen; link: MailLinkInfo } {
@@ -44,9 +51,31 @@ function entryFromUrl(): { screen: Screen; link: MailLinkInfo } {
   else if (path === "/bestenliste") r = { screen: "bestenliste", link: null };
   else if (path === "/anmelden" || path === "/konto") r = { screen: "konto", link: null };
   if (path && path !== "/" && path !== "/index.html") history.replaceState(null, "", "/");
+  // Neuladen führt in die laufende Fahrt
+  if (r.screen === "start" && !r.link) {
+    const g = loadGame();
+    if (g && g.status === "laufend" && !g.intro) r = { screen: g.equipped || g.log.length ? "play" : "brief", link: null };
+  }
   return r;
 }
 const ENTRY = entryFromUrl();
+
+const TITLES: Record<Screen, string> = {
+  start: "Start",
+  laufbahn: "Laufbahn",
+  brief: "Lagebrief",
+  equip: "Ausrüstung",
+  play: "Fahrt",
+  debrief: "Nachbesprechung",
+  werft: "Werft",
+  "feldzug-ausruestung": "Ausrüstung für den Feldzug",
+  auszeichnungen: "Auszeichnungen",
+  konto: "Konto",
+  bestenliste: "Bestenliste",
+  "fahrt-ansicht": "Fahrt ansehen",
+  admin: "Admin-Bereich",
+};
+const titleOf = (s: Screen) => TITLES[s];
 
 export function App() {
   const [settings, setSettings] = useState<Settings>(loadSettings);
@@ -63,21 +92,65 @@ export function App() {
   const [introSheet, setIntroSheet] = useState(false);
   const [pendingCampaign, setPendingCampaign] = useState<{ seed: string; cls: ShipClass } | null>(null);
   const [resultsVer, setResultsVer] = useState(0);
+  const [lb, setLb] = useState(loadLaufbahn);
+  const [replaceAsk, setReplaceAsk] = useState<GameState | null>(null); // neue Fahrt über laufender Fahrt
+  const [leaveAsk, setLeaveAsk] = useState<Screen | null>(null); // Fahrt verlassen (Zurück, Logo)
   const desktop = useMedia("(min-width: 1024px)");
+  const finger = useMedia("(pointer: coarse)");
+  const setAlles = (b: boolean) => {
+    const n = { ...lb, allesFreischalten: b };
+    saveLaufbahn(n);
+    setLb(n);
+  };
   const today = berlinDate();
   const daily = useMemo(() => dailyConfig(today, RULES), [today]);
   const dailyRecord = useMemo(() => loadDaily()[today] ?? null, [today, resultsVer]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    applyTheme(settings.theme);
+    applyLook(settings);
     saveSettings(settings);
     configureFeedback(settings);
   }, [settings]);
+  // Klangkulisse nur in der Fahrt (PlayScreen setzt die Szene)
+  useEffect(() => {
+    if (screen !== "play") setScene(null);
+  }, [screen]);
   useEffect(() => saveGame(game), [game]);
   useEffect(() => saveCampaign(campaign), [campaign]);
+  // Bildschirmwechsel: nach oben, Fokus auf die Überschrift (Bildschirmleser, Tastatur)
+  const firstScreen = useRef(true);
   useEffect(() => {
     window.scrollTo({ top: 0 });
+    if (firstScreen.current) {
+      firstScreen.current = false;
+      return;
+    }
+    const id = requestAnimationFrame(() => {
+      const h = document.querySelector<HTMLElement>("main h1") ?? document.querySelector<HTMLElement>("main");
+      if (!h) return;
+      if (!h.hasAttribute("tabindex")) h.setAttribute("tabindex", "-1");
+      h.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(id);
   }, [screen]);
+  // Zurück-Taste: in der laufenden Fahrt erst nachfragen
+  const running = !!game && game.status === "laufend" && intro === null;
+  useScreenHistory<Screen>(
+    screen,
+    setScreen,
+    useCallback(
+      (from: Screen, to: Screen) => {
+        if (from === "play" && running) {
+          setLeaveAsk(to);
+          return false;
+        }
+        return true;
+      },
+      [running],
+    ),
+    titleOf,
+  );
+  const leave = (to: Screen) => (screen === "play" && running ? setLeaveAsk(to) : setScreen(to));
   // Töne erst nach der ersten Berührung
   useEffect(() => {
     const on = () => unlockAudio();
@@ -93,16 +166,25 @@ export function App() {
     if (intro !== null) setIntroSheet(INTRO_STEPS[intro]?.sheet ?? false);
   }, [intro]);
 
+  // Neue Fahrt über einer laufenden: erst nachfragen
   const begin = (g: GameState) => {
+    if (game && game.status === "laufend" && intro === null && !game.intro && !(game.seed === g.seed && isCampaignLeg(campaign, game) && isCampaignLeg(campaign, g))) setReplaceAsk(g);
+    else doBegin(g);
+  };
+  const doBegin = (g: GameState) => {
     if (intro === null) erfasseAbbruch(game, isCampaignLeg(campaign, game)); // laufende Fahrt wird ersetzt
     setGame(g);
     setOrders(defaultOrders());
     setIntro(null);
     setScreen("brief");
   };
-  const start = (o: StartChoice) => begin(newGame(o, probeRules() ?? RULES));
+  const start = (o: StartChoice) => begin(newGame({ ...o, ereignisse: true }, probeRules() ?? RULES));
+  const startSuggestion = (r: RideSuggestion) => {
+    if (r.art === "tagesfahrt") return begin(newDailyGame(today, RULES));
+    start({ seed: randomSeed(), difficulty: r.difficulty, shipClass: r.shipClass, theater: r.theater, mission: r.mission, mode: r.mode === "schnell" ? "schnell" : undefined });
+  };
   const startIntro = () => {
-    const g = newGame({ seed: INTRO_SEED, difficulty: "leicht", shipClass: "korvette" }, RULES);
+    const g = newGame({ seed: INTRO_SEED, difficulty: "leicht", shipClass: "korvette", intro: true }, RULES);
     setGame(applyEquipment(g, INTRO_EQUIP, RULES));
     setOrders(defaultOrders());
     setMenu(false);
@@ -150,12 +232,15 @@ export function App() {
 
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 z-30 flex items-center gap-3 bg-head px-3 py-2 text-head-ink">
-        <button type="button" className="font-serif text-xl font-bold tracking-tight" onClick={() => setScreen("start")}>
+      <a href={screen === "play" ? "#befehle" : "#inhalt"} className="sg-sprung rounded-lg bg-accent px-3 py-2 font-semibold text-on-accent" data-testid="sprunglink">
+        {screen === "play" ? "Zu den Befehlen springen" : "Zum Inhalt springen"}
+      </a>
+      <header className="sticky top-0 z-30 flex items-center gap-2 bg-head px-2 py-1.5 text-head-ink">
+        <button type="button" className="min-h-11 min-w-11 rounded-lg px-1 font-serif text-xl font-bold tracking-tight" onClick={() => leave("start")} aria-label="Signatur – zum Start" data-testid="logo">
           Signatur
         </button>
         {screen === "play" && game && <PlayHeader game={game} />}
-        <button type="button" aria-label="Einstellungen" onClick={() => setMenu(true)} className="ml-auto min-h-11 min-w-11 rounded-lg text-xl" data-testid="menue">
+        <button type="button" aria-label="Menü" aria-haspopup="dialog" aria-expanded={menu} onClick={() => setMenu(true)} className="ml-auto min-h-11 min-w-11 shrink-0 rounded-lg text-xl" data-testid="menue">
           ☰
         </button>
       </header>
@@ -171,11 +256,14 @@ export function App() {
           if (!c && screen === "werft") setScreen("start");
           setCampaign(c);
           setSettings(loadSettings());
+          setLb(loadLaufbahn());
           setResultsVer((v) => v + 1);
         }}
       />
+      <main id="inhalt" tabIndex={-1} className="outline-none">
       {screen === "start" && (
         <StartScreen
+          laufbahn={{ alles: lb.allesFreischalten, resultsVer, onStart: startSuggestion, onOpen: () => setScreen("laufbahn") }}
           saved={game}
           notice={notice}
           introSeen={settings.introSeen}
@@ -220,7 +308,7 @@ export function App() {
           goLabel="Feldzug beginnen"
           onBack={() => setScreen("start")}
           onGo={(list) => {
-            startLeg(newCampaign({ seed: pendingCampaign.seed, shipClass: pendingCampaign.cls, equipment: list }, RULES));
+            startLeg(newCampaign({ seed: pendingCampaign.seed, shipClass: pendingCampaign.cls, equipment: list, ereignisse: true }, RULES));
             setPendingCampaign(null);
           }}
         />
@@ -287,12 +375,24 @@ export function App() {
       {screen === "fahrt-ansicht" && viewRun && <FahrtAnsicht runId={viewRun.id} backLabel={viewRun.back === "admin" ? "Admin-Bereich" : "Bestenliste"} onBack={() => setScreen(viewRun.back)} />}
       {screen === "admin" && konto.user?.role === "admin" && <AdminScreen onBack={() => setScreen("konto")} onView={(id) => (setViewRun({ id, back: "admin" }), setScreen("fahrt-ansicht"))} />}
 
-      <SettingsSheet
+      {screen === "laufbahn" && (
+        <LaufbahnSeite onBack={() => setScreen("start")} allesFreischalten={lb.allesFreischalten} onAllesFreischalten={setAlles} resultsVer={resultsVer} />
+      )}
+      </main>
+
+      <Menu
         open={menu}
+        onClose={() => setMenu(false)}
+        screen={screen}
+        account={konto.user ? konto.user.name : null}
         settings={settings}
         onSettings={setSettings}
-        onClose={() => setMenu(false)}
+        laufbahn={{ alles: lb.allesFreischalten, onAlles: setAlles }}
+        onNavigate={(t: MenuTarget) => leave(t)}
         onIntro={startIntro}
+        onKeys={screen === "play" && !finger ? openShortcutHelp : null}
+        onHints={screen === "play" ? toggleHints : null}
+        hintsOn={menu && hintsOn()}
         onAbort={
           game && game.status === "laufend"
             ? () => {
@@ -300,10 +400,36 @@ export function App() {
                 setGame(null);
                 setIntro(null);
                 setScreen("start");
-                setMenu(false);
               }
             : null
         }
+      />
+      <Confirm
+        open={!!replaceAsk}
+        title="Laufende Fahrt ersetzen?"
+        text="Du hast noch eine Fahrt offen. Startest du eine neue, wird sie verworfen und zählt als abgebrochen."
+        yes="Neue Fahrt starten"
+        no="Behalten"
+        danger
+        onNo={() => setReplaceAsk(null)}
+        onYes={() => {
+          const g = replaceAsk;
+          setReplaceAsk(null);
+          if (g) doBegin(g);
+        }}
+      />
+      <Confirm
+        open={!!leaveAsk}
+        title="Fahrt verlassen?"
+        text="Die Fahrt bleibt gespeichert – du kannst sie auf dem Start jederzeit fortsetzen."
+        yes={leaveAsk === "start" ? "Zum Start" : "Verlassen"}
+        no="Weiterfahren"
+        onNo={() => setLeaveAsk(null)}
+        onYes={() => {
+          const to = leaveAsk;
+          setLeaveAsk(null);
+          if (to) setScreen(to);
+        }}
       />
     </div>
   );

@@ -3,7 +3,7 @@ import { useState } from "react";
 import type { CampaignState, DailyConfig, GameState } from "../../core.ts";
 import { RULES, campaignScore, missionName } from "../../core.ts";
 import type { DailyRecord } from "../../ablage.ts";
-import { Button, Card } from "../ui.tsx";
+import { Button, Card, Dot, choiceLook } from "../ui.tsx";
 
 /** Text teilen: Teilen-Dialog des Geräts, sonst Zwischenablage. */
 export async function shareOrCopy(text: string): Promise<"geteilt" | "kopiert" | "fehler"> {
@@ -93,9 +93,10 @@ export function CampaignCard(props: { campaign: CampaignState | null; onNew: (cl
                 role="radio"
                 aria-checked={cls === k}
                 onClick={() => setCls(k)}
-                className={`min-h-11 rounded-lg border px-1 text-sm font-semibold ${cls === k ? "border-accent bg-accent text-on-accent" : "border-rule bg-card"}`}
+                className={`flex min-h-11 items-center justify-center gap-1 rounded-lg border px-1 text-sm font-semibold ${choiceLook(cls === k)}`}
                 data-testid={`feldzug-schiff-${k}`}
               >
+                <Dot on={cls === k} />
                 {RULES.classes[k].name}
               </button>
             ))}

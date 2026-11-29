@@ -31,5 +31,27 @@ export function firstTrips(id: string): boolean {
 export function useHints(tripId: string): [boolean, () => void] {
   const [on, setOn] = useState(() => firstTrips(tripId));
   useEffect(() => setOn(firstTrips(tripId)), [tripId]);
+  // Umschalten auch aus dem Menü (Hilfe → Bedienhinweise)
+  useEffect(() => {
+    const t = () => setOn((v) => !v);
+    window.addEventListener(TOGGLE, t);
+    return () => window.removeEventListener(TOGGLE, t);
+  }, []);
+  useEffect(() => {
+    current = on;
+  }, [on]);
   return [on, () => setOn((v) => !v)];
+}
+
+const TOGGLE = "sg-hinweise";
+let current = false;
+
+/** Bedienhinweise der laufenden Fahrt umschalten (Menü). */
+export function toggleHints(): void {
+  window.dispatchEvent(new Event(TOGGLE));
+}
+
+/** Sind die Bedienhinweise gerade an? */
+export function hintsOn(): boolean {
+  return current;
 }

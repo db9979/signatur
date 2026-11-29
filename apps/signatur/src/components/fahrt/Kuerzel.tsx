@@ -46,6 +46,24 @@ export function useShortcuts(h: Shortcuts, enabled: boolean): void {
   }, [enabled]);
 }
 
+const OPEN = "sg-kuerzel";
+
+/** Kürzelhilfe der Fahrt öffnen (aus dem Menü). */
+export function openShortcutHelp(): void {
+  window.dispatchEvent(new Event(OPEN));
+}
+
+/** Auf „Kürzelhilfe öffnen“ hören. */
+export function useShortcutHelpOpen(open: () => void): void {
+  const ref = useRef(open);
+  ref.current = open;
+  useEffect(() => {
+    const on = () => ref.current();
+    window.addEventListener(OPEN, on);
+    return () => window.removeEventListener(OPEN, on);
+  }, []);
+}
+
 const ROWS: [string, string][] = [
   ["1 · 2 · 3", "Fahrt: Schleich · Marsch · Äußerste"],
   ["Q · W · E", "Abstrahlung: Frei · Begrenzt · Still (U-Boot: Tiefe Auf · Sehrohr · Tief)"],

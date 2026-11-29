@@ -2,6 +2,7 @@
 // Karten, Blatt mit Fokusfalle, Rückfrage und der einheitliche Rückweg „◀ Elternseite“ oben links.
 // Navy gefüllt sind nur Handlungen (Button primary), nie gewählte Optionen.
 import { useEffect, useRef, type ReactNode, type RefObject } from "react";
+import { useBackClose } from "../navigation.ts";
 
 export function Button(props: {
   children: ReactNode;
@@ -181,6 +182,7 @@ export function Sheet(props: { open: boolean; title: string; onClose: () => void
   const { open, onClose } = props;
   const box = useRef<HTMLDivElement | null>(null);
   useFocusTrap(box, open);
+  useBackClose(open, onClose);
   useEffect(() => {
     if (!open) return;
     const prev = document.body.style.overflow;
@@ -224,6 +226,7 @@ export function Confirm(props: { open: boolean; title: string; text: ReactNode; 
   const box = useRef<HTMLDivElement | null>(null);
   useFocusTrap(box, props.open);
   const { open, onNo } = props;
+  useBackClose(open, onNo);
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
