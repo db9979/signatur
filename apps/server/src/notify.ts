@@ -7,7 +7,7 @@ import type { Links } from "./mail/vorlagen.ts";
 import type { RenderedMail } from "./mail/layout.ts";
 import { links } from "./konto.ts";
 import { parsePrefs, type NotifyKind } from "./prefs.ts";
-import type { PushPayload } from "./push.ts";
+import { endpointErlaubt, type PushPayload } from "./push.ts";
 
 export interface Notice {
   mail?: (name: string, l: Links) => RenderedMail;
@@ -39,7 +39,7 @@ export function pushRoutes(r: Router, ctx: Ctx): void {
     const u = requireUser(ctx, req);
     const b = obj(req.body);
     const endpoint = typeof b.endpoint === "string" ? b.endpoint : "";
-    if (!/^https:\/\/[^\s]{8,}$/.test(endpoint) || endpoint.length > 1000) throw new HttpError(400, "Ungültiges Push-Abo.");
+    if (!endpointErlaubt(endpoint)) throw new HttpError(400, "Ungültiges Push-Abo (unbekannter Push-Dienst).");
     const keys = obj(b.keys);
     if (Number((ctx.db.prepare("SELECT COUNT(*) n FROM push_subs WHERE user_id = ?").get(u.id) as { n: number }).n) >= 10) throw new HttpError(409, "Höchstens 10 Geräte mit Push.");
     ctx.push.subscribe(u.id, endpoint, b64(keys.p256dh, 200), b64(keys.auth, 100));

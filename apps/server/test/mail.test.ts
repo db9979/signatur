@@ -1,8 +1,9 @@
 // Mailvorlagen (HTML + Text, keine externen Bilder, Namen escaped), Zeitgruppe, Abmelde-Link ohne Anmeldung,
 // Einstellungen, Wochenrückblick, Testpush, Übernahme lokaler Ergebnisse.
 import { test } from "node:test";
+import { mitFrist } from "../src/push.ts";
 import assert from "node:assert/strict";
-import { ADMIN, account, dailyRun, invite, start } from "./hilfe.ts";
+import { ADMIN, account, dailyRun, dailyToken, invite, start } from "./hilfe.ts";
 import { zeitgruppe } from "../src/mail/layout.ts";
 import { mailBestaetigung, mailDran, mailEinladung, mailEnde, mailErinnerung, mailReset, mailTest, mailWochenrueckblick } from "../src/mail/vorlagen.ts";
 import { weeklyReview } from "../src/jobs.ts";
@@ -55,7 +56,14 @@ test("Abmelde-Link: signiert, ohne Anmeldung, falsche Signatur abgewiesen; Einst
     const url = new URL(s.ctx.mailer.unsubscribeUrl(me.user.id, "weekly"));
     let r = await fetch(`${s.base}${url.pathname}${url.search.replace(/s=[^&]+/, "s=falsch")}`);
     assert.equal(r.status, 400);
+    // N8: GET (Mail-Prüfdienste öffnen Links) fragt nur nach; erst der Knopf (POST) meldet ab
     r = await fetch(`${s.base}${url.pathname}${url.search}`);
+    assert.equal(r.status, 200);
+    const page = await r.text();
+    assert.match(page, /Abmelden\?/);
+    assert.match(page, /<form method="post" action="\/api\/abmelden\?/);
+    assert.equal((await admin.get("/api/konto")).data.prefs.mail.weekly, true, "GET ändert nichts");
+    r = await fetch(`${s.base}${url.pathname}${url.search}`, { method: "POST", headers: { Accept: "text/html", "Content-Type": "application/x-www-form-urlencoded" }, body: "" });
     assert.equal(r.status, 200);
     assert.match(await r.text(), /Abgemeldet/);
     let prefs = (await admin.get("/api/konto")).data.prefs;
@@ -84,7 +92,7 @@ test("Wochenrückblick an Spieler mit Fahrten; nur einmal je Woche", async () =>
     const code = await invite(admin);
     const a = await account(s, "a@example.org", "Anna", code);
     await account(s, "b@example.org", "Bert", code);
-    await a.post("/api/fahrten", dailyRun().submission);
+    await a.post("/api/fahrten", { ...dailyRun().submission, startToken: await dailyToken(a) });
     const n = await weeklyReview(s.ctx, new Date());
     assert.equal(n, 1, "nur wer etwas eingereicht hat");
     const m = s.ctx.mailer.sent.find((x) => x.kind === "weekly");
@@ -98,6 +106,12 @@ test("Wochenrückblick an Spieler mit Fahrten; nur einmal je Woche", async () =>
   }
 });
 
+test("Push-Versand mit Frist: hängender Dienst bricht ab (M2)", async () => {
+  const t0 = Date.now();
+  await assert.rejects(mitFrist(new Promise(() => undefined), 50), /Zeitüberschreitung/);
+  assert.ok(Date.now() - t0 < 1000);
+});
+
 test("Push-Abo und Testpush (Versand ersetzt), lokale Ergebnisse übernehmen", async () => {
   const pushed: string[] = [];
   const s = await start({}, { pushSender: async (sub, payload) => (pushed.push(`${sub.endpoint} ${payload}`), { statusCode: 201 }) });
@@ -106,13 +120,29 @@ test("Push-Abo und Testpush (Versand ersetzt), lokale Ergebnisse übernehmen", a
     let r = await admin.post("/api/push/test");
     assert.equal(r.status, 409);
     assert.ok((await admin.get("/api/push/schluessel")).data.publicKey.length > 40);
-    r = await admin.post("/api/push/abo", { endpoint: "https://push.example/abc", keys: { p256dh: "BKey_x-1", auth: "auth_1" } });
+    // M2: nur bekannte Push-Dienste, keine IP-Adressen, kein eigener Port, keine Zugangsdaten
+    for (const bad of ["https://push.example/abc", "https://10.0.0.1/x", "https://[::1]/x", "https://fcm.googleapis.com:8443/x", "https://a@fcm.googleapis.com/x", "https://fcm.googleapis.com.evil.example/x", "https://localhost/x"]) {
+      r = await admin.post("/api/push/abo", { endpoint: bad, keys: { p256dh: "BKey_x-1", auth: "auth_1" } });
+      assert.equal(r.status, 400, bad);
+    }
+    r = await admin.post("/api/push/abo", { endpoint: "https://fcm.googleapis.com/fcm/send/abc", keys: { p256dh: "BKey_x-1", auth: "auth_1" } });
     assert.equal(r.data.devices, 1);
+    assert.equal((await admin.post("/api/push/abo", { endpoint: "https://updates.push.services.mozilla.com/wpush/v2/x", keys: { p256dh: "BKey_x-2", auth: "auth_2" } })).data.devices, 2);
+    assert.equal((await admin.post("/api/push/abo", { endpoint: "https://web.push.apple.com/Qx", keys: { p256dh: "BKey_x-3", auth: "auth_3" } })).data.devices, 3);
+    assert.equal((await admin.post("/api/push/abo", { endpoint: "https://wns2-db5p.notify.windows.com/w/?token=1", keys: { p256dh: "BKey_x-4", auth: "auth_4" } })).data.devices, 4);
+    for (const e of ["https://updates.push.services.mozilla.com/wpush/v2/x", "https://web.push.apple.com/Qx", "https://wns2-db5p.notify.windows.com/w/?token=1"]) await admin.post("/api/push/abo-loeschen", { endpoint: e });
     r = await admin.post("/api/push/test");
     assert.equal(r.data.delivered, 1);
     assert.match(pushed[0] as string, /Funkprobe/);
     r = await admin.post("/api/push/abo", { endpoint: "http://unsicher.example/x", keys: { p256dh: "a", auth: "b" } });
     assert.equal(r.status, 400);
+    // Altes Abo an einen unbekannten Dienst (direkt in der Datenbank) wird nicht beliefert, sondern entfernt
+    s.ctx.db.prepare("INSERT INTO push_subs(user_id, endpoint, p256dh, auth, created_at) VALUES(1, 'https://10.1.2.3/alt', 'k', 'a', 0)").run();
+    pushed.length = 0;
+    r = await admin.post("/api/push/test");
+    assert.equal(r.data.delivered, 1);
+    assert.ok(pushed.every((p) => !p.includes("10.1.2.3")));
+    assert.equal(s.ctx.push.count(1), 1);
 
     const local = [
       { seed: "a", mission: "durchbruch", theater: "sund", shipClass: "korvette", difficulty: "normal", status: "durchbruch", turns: 8, turnsMax: 12, hits: 0, maxChain: 1, score: 700, shotsFired: 0, defenseUsed: 0 },
@@ -126,6 +156,9 @@ test("Push-Abo und Testpush (Versand ersetzt), lokale Ergebnisse übernehmen", a
     assert.equal(r.status, 409, "nur einmal");
     const list = await admin.get("/api/bestenliste?art=ewig");
     assert.equal(list.data.entries.length, 0, "übernommene Ergebnisse erscheinen nicht in der Bestenliste");
+    // N6: Abmelden entfernt das Push-Abo dieses Geräts
+    await admin.post("/api/konto/abmelden", { endpoint: "https://fcm.googleapis.com/fcm/send/abc" });
+    assert.equal(s.ctx.push.count(1), 0);
   } finally {
     s.close();
   }

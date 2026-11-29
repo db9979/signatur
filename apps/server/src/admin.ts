@@ -5,7 +5,7 @@ import type { Ctx } from "./ctx.ts";
 import { normEmail, normName, requireAdmin } from "./auth.ts";
 import { HttpError, int, obj, str, type Router } from "./http.ts";
 import { inviteCode } from "./security.ts";
-import { sendReset } from "./konto.ts";
+import { kontoLoeschen, sendReset } from "./konto.ts";
 import { mailTest } from "./mail/vorlagen.ts";
 import type { Security } from "./mail/versand.ts";
 import { kvGet, SCHEMA_VERSION } from "./db.ts";
@@ -42,9 +42,12 @@ export function adminRoutes(r: Router, ctx: Ctx): void {
     const u = userOr404(ctx, req.params.id as string);
     const on = obj(req.body).gesperrt === true;
     if (u.id === me.id) throw new HttpError(400, "Das eigene Konto lässt sich nicht sperren.");
-    ctx.db.prepare("UPDATE users SET status = ? WHERE id = ?").run(on ? "gesperrt" : "aktiv", u.id);
+    // Entsperren stellt den vorigen Stand her: wer nie bestätigt hat, bleibt unbestätigt (Freischalten ist eigens).
+    if (on) ctx.db.prepare("UPDATE users SET status = 'gesperrt' WHERE id = ?").run(u.id);
+    else ctx.db.prepare("UPDATE users SET status = CASE WHEN confirmed_at IS NULL THEN 'unbestaetigt' ELSE 'aktiv' END WHERE id = ? AND status = 'gesperrt'").run(u.id);
     if (on) ctx.db.prepare("DELETE FROM sessions WHERE user_id = ?").run(u.id);
-    return { ok: true, status: on ? "gesperrt" : "aktiv" };
+    const st = (ctx.db.prepare("SELECT status FROM users WHERE id = ?").get(u.id) as { status: string }).status;
+    return { ok: true, status: st };
   });
 
   r.post("/api/admin/spieler/:id/freischalten", (req) => {
@@ -75,7 +78,7 @@ export function adminRoutes(r: Router, ctx: Ctx): void {
     const me = requireAdmin(ctx, req);
     const u = userOr404(ctx, req.params.id as string);
     if (u.id === me.id) throw new HttpError(400, "Das eigene Konto bitte über die Konto-Einstellungen löschen.");
-    ctx.db.prepare("DELETE FROM users WHERE id = ?").run(u.id);
+    kontoLoeschen(ctx, u.id);
     return { ok: true };
   });
 

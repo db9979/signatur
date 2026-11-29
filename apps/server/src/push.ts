@@ -2,6 +2,7 @@
 // für 0.6.0 („Du bist dran“, Erinnerung). In 0.5.0 nur der Testpush aus den Einstellungen.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { isIP } from "node:net";
 import webpush from "web-push";
 import type { Config } from "./config.ts";
 import type { DB } from "./db.ts";
@@ -19,6 +20,26 @@ export interface PushPayload {
 }
 
 export type PushSender = (sub: { endpoint: string; keys: { p256dh: string; auth: string } }, payload: string) => Promise<{ statusCode: number }>;
+
+/** Bekannte Push-Dienste der Browser (Chrome/Edge über FCM, Firefox, Safari, Windows). Nur dorthin wird verschickt. */
+const DIENSTE = [/^fcm\.googleapis\.com$/, /^([a-z0-9-]+\.)*push\.services\.mozilla\.com$/, /^web\.push\.apple\.com$/, /^([a-z0-9-]+\.)*notify\.windows\.com$/];
+export const PUSH_TIMEOUT_MS = 10000;
+
+/** Push-Endpunkt prüfen: https, Standardport, Hostname eines bekannten Dienstes (keine IP-Adressen, keine eigenen
+ *  Server, keine Zugangsdaten in der Adresse). */
+export function endpointErlaubt(endpoint: string): boolean {
+  if (endpoint.length > 1000) return false;
+  let u: URL;
+  try {
+    u = new URL(endpoint);
+  } catch {
+    return false;
+  }
+  if (u.protocol !== "https:" || u.port || u.username || u.password) return false;
+  const host = u.hostname.toLowerCase();
+  if (isIP(host.replace(/^\[|\]$/g, ""))) return false;
+  return DIENSTE.some((re) => re.test(host));
+}
 
 export function loadVapid(dataDir: string): VapidKeys {
   const file = join(dataDir, "vapid.json");
@@ -41,7 +62,7 @@ export class Push {
     const subject = cfg.adminEmail ? `mailto:${cfg.adminEmail}` : cfg.publicUrl.startsWith("https://") ? cfg.publicUrl : "mailto:admin@localhost";
     this.sender =
       sender ??
-      ((sub, payload) => webpush.sendNotification(sub, payload, { vapidDetails: { subject, publicKey: keys.publicKey, privateKey: keys.privateKey }, TTL: 3600 * 12 }) as Promise<{ statusCode: number }>);
+      ((sub, payload) => webpush.sendNotification(sub, payload, { vapidDetails: { subject, publicKey: keys.publicKey, privateKey: keys.privateKey }, TTL: 3600 * 12, timeout: PUSH_TIMEOUT_MS }) as Promise<{ statusCode: number }>);
   }
 
   subscribe(userId: number, endpoint: string, p256dh: string, auth: string): void {
@@ -66,8 +87,13 @@ export class Push {
     const subs = this.db.prepare("SELECT id, endpoint, p256dh, auth FROM push_subs WHERE user_id = ?").all(userId) as { id: number; endpoint: string; p256dh: string; auth: string }[];
     let ok = 0;
     for (const s of subs) {
+      if (!endpointErlaubt(s.endpoint)) {
+        // Alt-Abo an einen unbekannten Dienst (vor 0.8.1 angenommen): nicht beliefern, entfernen
+        this.db.prepare("DELETE FROM push_subs WHERE id = ?").run(s.id);
+        continue;
+      }
       try {
-        await this.sender({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(p));
+        await mitFrist(this.sender({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(p)), PUSH_TIMEOUT_MS + 2000);
         this.db.prepare("UPDATE push_subs SET last_ok = ?, failures = 0 WHERE id = ?").run(Date.now(), s.id);
         ok++;
       } catch (e) {
@@ -79,4 +105,10 @@ export class Push {
     this.db.prepare("DELETE FROM push_subs WHERE failures >= 10").run();
     return ok;
   }
+}
+
+/** Zusätzliche Frist um jeden Versand (falls der Versender selbst keine kennt). */
+export function mitFrist<T>(p: Promise<T>, ms: number): Promise<T> {
+  let t: ReturnType<typeof setTimeout> | undefined;
+  return Promise.race([p, new Promise<T>((_, rej) => (t = setTimeout(() => rej(Object.assign(new Error("Zeitüberschreitung"), { statusCode: 0 })), ms)))]).finally(() => clearTimeout(t));
 }

@@ -134,8 +134,8 @@ function notifyStep(ctx: Ctx, id: number): void {
   for (const me of pending(ctx, m, p, players)) sendDran(ctx, m, p, me, players.find((x) => x.user_id !== me.user_id));
 }
 
-/** Ende: Wertung beider Seiten speichern, Status beendet, Benachrichtigung „Partie beendet“. */
-function finish(ctx: Ctx, m: MatchRow, p: Stand): void {
+/** Ende: Wertung beider Seiten speichern, Status beendet, Benachrichtigung „Partie beendet“ (nicht an `ohne`). */
+function finish(ctx: Ctx, m: MatchRow, p: Stand, ohne?: number): void {
   const e = ergebnis(p);
   tx(ctx.db, () => {
     saveState(ctx, m.id, p, null);
@@ -147,7 +147,7 @@ function finish(ctx: Ctx, m: MatchRow, p: Stand): void {
   });
   const fresh = matchOr404(ctx, m.id);
   const players = playersOf(ctx, m.id);
-  for (const me of players) sendEnde(ctx, fresh, p, me, players.find((x) => x.user_id !== me.user_id));
+  for (const me of players) if (me.user_id !== ohne) sendEnde(ctx, fresh, p, me, players.find((x) => x.user_id !== me.user_id));
 }
 
 /** Neuer Stand nach einem Schritt: speichern, Frist neu setzen, benachrichtigen oder beenden. */
@@ -242,35 +242,89 @@ export function rematch(ctx: Ctx, u: User, id: number): { id: number; code: stri
 }
 
 /** Fristen (VORLAGE 6): abgelaufene Schritte automatisch geben, Aufgabe nach 3 verpassten, Erinnerung 2 h vorher,
- *  abgelaufene Einladungen schließen. Läuft regelmäßig (jobs.ts) und auf Wunsch der Test-Hilfe. */
-export function tickPartien(ctx: Ctx): { ausgewertet: number; erinnert: number } {
+ *  abgelaufene Einladungen schließen. Läuft regelmäßig (jobs.ts) und auf Wunsch der Test-Hilfe. Jede Partie für sich:
+ *  ein Fehler in einer Partie hält die anderen nicht auf (Protokoll, nächster Lauf versucht es erneut). */
+export function tickPartien(ctx: Ctx): { ausgewertet: number; erinnert: number; fehler: number } {
   const now = ctx.now();
   let ausgewertet = 0;
   let erinnert = 0;
+  let fehler = 0;
   ctx.db.prepare("UPDATE matches SET status = 'abgelaufen', invite_code = NULL, updated_at = ? WHERE status = 'offen' AND invite_expires < ?").run(now, now);
   const due = ctx.db.prepare("SELECT * FROM matches WHERE status = 'laufend' AND turn_due IS NOT NULL ORDER BY turn_due").all() as unknown as MatchRow[];
   for (const m of due) {
-    const p = stateOf(m);
-    const players = playersOf(ctx, m.id);
-    const late = pending(ctx, m, p, players);
-    if ((m.turn_due as number) <= now) {
-      if (!late.length) continue;
-      for (const pl of late) ctx.db.prepare("UPDATE match_players SET missed = missed + 1 WHERE match_id = ? AND user_id = ?").run(m.id, pl.user_id);
-      const out = late.find((pl) => pl.missed + 1 >= 3);
-      if (out) finish(ctx, m, aufgebenStand(p, out.role));
-      else if (p.phase === "aufstellung" || p.phase === "ausruestung") advance(ctx, m, fristVorbereitung(p, late.map((x) => x.role)));
-      else resolveNow(ctx, m, p, players, new Set(late.map((x) => x.user_id)));
-      ausgewertet++;
-    } else if ((m.turn_due as number) - now <= 2 * HOUR) {
-      for (const pl of late) {
-        if (pl.reminded_turn === m.step) continue;
-        ctx.db.prepare("UPDATE match_players SET reminded_turn = ? WHERE match_id = ? AND user_id = ?").run(m.step, m.id, pl.user_id);
-        sendErinnerung(ctx, m, p, pl, players.find((x) => x.user_id !== pl.user_id));
-        erinnert++;
-      }
+    try {
+      const r = tickPartie(ctx, m, now);
+      if (r === "ausgewertet") ausgewertet++;
+      else if (typeof r === "number") erinnert += r;
+    } catch (e) {
+      fehler++;
+      ctx.log(`Partie ${m.id}: Frist nicht ausgewertet: ${String((e as Error).message ?? e).slice(0, 300)}`);
     }
   }
-  return { ausgewertet, erinnert };
+  return { ausgewertet, erinnert, fehler };
+}
+
+function tickPartie(ctx: Ctx, m: MatchRow, now: number): "ausgewertet" | number {
+  const players = playersOf(ctx, m.id);
+  if (players.length < 2) {
+    // Teilnehmer fehlt (etwa nach einer Löschung ohne Abschluss): ohne Wertung beenden
+    finish(ctx, m, abbrechenStand(stateOf(m)));
+    return "ausgewertet";
+  }
+  const p = stateOf(m);
+  const late = pending(ctx, m, p, players);
+  if ((m.turn_due as number) <= now) {
+    if (!late.length) return 0;
+    // Je Schritt höchstens einmal als verpasst zählen, auch wenn die Auswertung erst im nächsten Lauf gelingt
+    for (const pl of late) {
+      const c = ctx.db.prepare("UPDATE match_players SET missed = missed + 1, missed_step = ? WHERE match_id = ? AND user_id = ? AND (missed_step IS NULL OR missed_step != ?)").run(m.step, m.id, pl.user_id, m.step);
+      if (Number(c.changes)) pl.missed++;
+    }
+    const out = late.find((pl) => pl.missed >= 3);
+    if (out) finish(ctx, m, aufgebenStand(p, out.role));
+    else if (p.phase === "aufstellung" || p.phase === "ausruestung") advance(ctx, m, fristVorbereitung(p, late.map((x) => x.role)));
+    else resolveNow(ctx, m, p, players, new Set(late.map((x) => x.user_id)));
+    return "ausgewertet";
+  }
+  let n = 0;
+  if ((m.turn_due as number) - now <= 2 * HOUR) {
+    for (const pl of late) {
+      if (pl.reminded_turn === m.step) continue;
+      ctx.db.prepare("UPDATE match_players SET reminded_turn = ? WHERE match_id = ? AND user_id = ?").run(m.step, m.id, pl.user_id);
+      sendErinnerung(ctx, m, p, pl, players.find((x) => x.user_id !== pl.user_id));
+      n++;
+    }
+  }
+  return n;
+}
+
+/** Vor dem Löschen eines Kontos: offene Einladungen zurückziehen, laufende Partien beenden. Gegner (Jagd, U-Jagd)
+ *  gewinnt durch Aufgabe; „Gemeinsam“ endet ohne Wertung. Der Verbleibende wird benachrichtigt. */
+export function kontoPartienBeenden(ctx: Ctx, userId: number): number {
+  const rows = ctx.db.prepare("SELECT m.* FROM matches m JOIN match_players p ON p.match_id = m.id WHERE p.user_id = ? AND m.status IN ('offen','laufend')").all(userId) as unknown as MatchRow[];
+  let n = 0;
+  for (const m of rows) {
+    try {
+      if (m.status === "offen") {
+        ctx.db.prepare("UPDATE matches SET status = 'zurueckgezogen', invite_code = NULL, updated_at = ? WHERE id = ?").run(ctx.now(), m.id);
+        continue;
+      }
+      const me = playersOf(ctx, m.id).find((x) => x.user_id === userId);
+      if (!m.state || !me) {
+        ctx.db.prepare("UPDATE matches SET status = 'beendet', end_reason = 'abbruch', finished_at = ?, turn_due = NULL WHERE id = ?").run(ctx.now(), m.id);
+        continue;
+      }
+      const p = stateOf(m);
+      finish(ctx, m, artOf(m.kind) === "gemeinsam" ? abbrechenStand(p) : aufgebenStand(p, me.role), userId);
+      n++;
+    } catch (e) {
+      ctx.log(`Partie ${m.id}: beim Löschen eines Kontos nicht sauber beendet: ${String((e as Error).message ?? e).slice(0, 300)}`);
+      ctx.db.prepare("UPDATE matches SET status = 'beendet', end_reason = 'abbruch', finished_at = ?, turn_due = NULL WHERE id = ?").run(ctx.now(), m.id);
+    }
+  }
+  // Einladungen anderer an diesen Kapitän schließen
+  ctx.db.prepare("UPDATE matches SET status = 'zurueckgezogen', invite_code = NULL, updated_at = ? WHERE status = 'offen' AND invited_user = ?").run(ctx.now(), userId);
+  return n;
 }
 
 /** Regelversion (VORLAGE 7): laufende Partien unter neuen Regeln nachrechnen; gleicher Verlauf → weiter, sonst ohne

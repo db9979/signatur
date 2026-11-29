@@ -7,6 +7,9 @@ import { loadConfig, type Config } from "../src/config.ts";
 import { createApp } from "../src/app.ts";
 import type { Ctx } from "../src/ctx.ts";
 import type { PushSender } from "../src/push.ts";
+import { setScryptCost } from "../src/security.ts";
+
+setScryptCost(16384); // Tests: geringere Hash-Kosten (der Server nutzt 2^17)
 import type { EquipKey, GameState, Orders } from "../src/core.ts";
 import { RULES, applyEquipment, berlinDate, dailyConfig, defaultOrders, newGame, planPath, reachable, resolveTurn, validateOrders } from "../src/core.ts";
 
@@ -134,6 +137,13 @@ export function dailyRun(date = berlinDate(), variant = 0) {
   const c = dailyConfig(date, RULES);
   const p = play({ seed: c.seed, shipClass: c.shipClass, difficulty: c.difficulty, mission: c.mission, theater: c.theater, daily: c.date }, variant);
   return { submission: { seed: c.seed, shipClass: c.shipClass, difficulty: c.difficulty, mission: c.mission, theater: c.theater, daily: c.date, equipment: p.equipment, orders: p.orders, rulesVersion: RULES.version, appVersion: "test" }, game: p.game };
+}
+
+/** Start-Token der heutigen Tagesfahrt für ein Konto holen (zählt nur das erste je Tag). */
+export async function dailyToken(c: Client): Promise<string> {
+  const r = await c.post("/api/fahrten/start", { art: "tages" });
+  if (r.status !== 200) throw new Error(`Start-Token: ${r.status} ${JSON.stringify(r.data)}`);
+  return r.data.token as string;
 }
 
 export function freeRun(seed: string, variant = 0) {

@@ -5,6 +5,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { readFileSync, statSync } from "node:fs";
 import { extname, join, normalize, sep } from "node:path";
 import { gzipSync } from "node:zlib";
+import { createHash } from "node:crypto";
 
 const TYPES: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
@@ -89,6 +90,19 @@ export class StaticFiles {
     res.statusCode = 200;
     res.end(req.method === "HEAD" ? undefined : body);
     return true;
+  }
+
+  /** SHA-256 (Base64) aller eingebetteten Skripte in index.html – für die Inhaltsrichtlinie statt 'unsafe-inline'. */
+  inlineScriptHashes(): string[] {
+    const e = this.load("/index.html");
+    if (!e) return [];
+    const html = e.body.toString("utf8");
+    const out: string[] = [];
+    for (const m of html.matchAll(/<script(\s[^>]*)?>([\s\S]*?)<\/script>/gi)) {
+      if (/\ssrc\s*=/i.test(m[1] ?? "")) continue;
+      out.push(createHash("sha256").update(m[2] ?? "", "utf8").digest("base64"));
+    }
+    return out;
   }
 
   version(): string | null {

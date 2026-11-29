@@ -2,13 +2,15 @@
 // Abmelden, Konto löschen, Einstellungen, Übernahme lokaler Ergebnisse, Abmelden aus Mails per signiertem Link.
 import type { Ctx } from "./ctx.ts";
 import type { User } from "./auth.ts";
-import { checkPassword, clearSession, createSession, currentUser, limit, normEmail, normName, publicUser, requireUser } from "./auth.ts";
+import { checkPassword, clearSession, createSession, currentUser, limit, nameReserviert, normEmail, normName, publicUser, requireUser } from "./auth.ts";
 import { HttpError, obj, type Router } from "./http.ts";
-import { DUMMY_HASH, hashPassword, randomToken, sha256, verifyPassword } from "./security.ts";
+import { dummyHash, hashPassword, needsRehash, randomToken, sha256, verifyPassword } from "./security.ts";
 import { mailBestaetigung, mailHinweis, mailReset } from "./mail/vorlagen.ts";
 import { KIND_NAMES, mergePrefs, NOTIFY_KINDS, parsePrefs, type NotifyKind } from "./prefs.ts";
 import { importLocalResults } from "./statistik.ts";
 import { tx } from "./db.ts";
+import { kontoPartienBeenden } from "./partien/ablauf.ts";
+import { unsubPage } from "./mail/abmelden.ts";
 
 const HOUR = 3600000;
 
@@ -32,8 +34,12 @@ export function sendConfirm(ctx: Ctx, u: { id: number; email: string; name: stri
   const t = newToken(ctx, u.id, "bestaetigen", 48);
   const url = `${ctx.cfg.publicUrl}/bestaetigen?t=${t}`;
   const block = ctx.mailer.blocked();
-  // Ohne eingerichteten Versand bekommt nur der Betreiber den Link für das Admin-Konto im Server-Protokoll.
-  if (block && u.role === "admin") ctx.log(`Bestätigungslink für das Admin-Konto (${block}): ${url}`);
+  // Ohne eingerichteten Versand bekommt der Betreiber für das Admin-Konto im Server-Protokoll nur einen Link zum
+  // Passwort-Setzen (nie den Bestätigungslink): er setzt damit sein eigenes Passwort und bestätigt die Anschrift.
+  if (block && u.role === "admin") {
+    const r = newToken(ctx, u.id, "reset", 48);
+    ctx.log(`Admin-Konto angelegt (${block}). Passwort setzen und Konto freischalten: ${ctx.cfg.publicUrl}/passwort-neu?t=${r}`);
+  }
   ctx.mailer.queue({ to: u.email, userId: u.id, kind: "bestaetigung", mail: mailBestaetigung(u.name, url, links(ctx, u.id)), unsubscribeUrl: ctx.mailer.unsubscribeUrl(u.id, "alle") });
 }
 
@@ -41,6 +47,12 @@ export function sendReset(ctx: Ctx, u: { id: number; email: string; name: string
   const t = newToken(ctx, u.id, "reset", 1);
   const url = `${ctx.cfg.publicUrl}/passwort-neu?t=${t}`;
   ctx.mailer.queue({ to: u.email, userId: u.id, kind: "reset", mail: mailReset(u.name, url, links(ctx, u.id)), unsubscribeUrl: ctx.mailer.unsubscribeUrl(u.id, "alle") });
+}
+
+/** Konto löschen (selbst oder Admin): laufende Partien vorher sauber beenden, dann alles Zugehörige löschen. */
+export function kontoLoeschen(ctx: Ctx, userId: number): void {
+  kontoPartienBeenden(ctx, userId);
+  ctx.db.prepare("DELETE FROM users WHERE id = ?").run(userId);
 }
 
 export function links(ctx: Ctx, userId: number, kind: NotifyKind | "alle" = "alle") {
@@ -64,6 +76,7 @@ export function kontoRoutes(r: Router, ctx: Ctx): void {
     const email = normEmail(b.email);
     const name = normName(b.name);
     const password = checkPassword(b.password, email);
+    if (nameReserviert(name)) throw new HttpError(400, "Dieser Kapitänsname ist vorbehalten. Bitte einen anderen wählen.");
     const code = typeof b.code === "string" ? b.code.trim().toUpperCase() : "";
     const hasAdmin = !!ctx.db.prepare("SELECT 1 FROM users WHERE role = 'admin'").get();
     const asAdmin = !!ctx.cfg.adminEmail && email === ctx.cfg.adminEmail && !hasAdmin;
@@ -76,6 +89,8 @@ export function kontoRoutes(r: Router, ctx: Ctx): void {
       inviteId = inv.id;
     }
     const done = { ok: true, message: "Meldung eingegangen. Die Bestätigungsmail ist unterwegs – bitte den Link darin öffnen." };
+    // Immer zuerst hashen: bekannte und neue Anschriften brauchen gleich lange (keine Auskunft über die Laufzeit).
+    const hash = await hashPassword(password);
     const existing = userByEmail(ctx, email);
     if (existing) {
       // Keine Auskunft, ob eine Anschrift registriert ist; der Inhaber bekommt einen Hinweis.
@@ -84,7 +99,6 @@ export function kontoRoutes(r: Router, ctx: Ctx): void {
       return done;
     }
     if (ctx.db.prepare("SELECT 1 FROM users WHERE name = ?").get(name)) throw new HttpError(409, "Dieser Kapitänsname ist schon vergeben.");
-    const hash = await hashPassword(password);
     const id = tx(ctx.db, () => {
       if (inviteId !== null) {
         const upd = ctx.db.prepare("UPDATE invites SET uses = uses + 1 WHERE id = ? AND uses < max_uses").run(inviteId);
@@ -118,11 +132,25 @@ export function kontoRoutes(r: Router, ctx: Ctx): void {
     limit(ctx, `login:${req.ip}`, 20, HOUR / 4);
     const b = obj(req.body);
     const email = normEmail(b.email);
-    limit(ctx, `login:${email}`, 8, HOUR / 4);
+    // Fehlversuche je Anschrift und Absender: ein Fremder kann so das Konto nicht für alle anderen Geräte sperren.
+    const key = `${email}|${req.ip}`;
+    limit(ctx, `login:${key}`, 8, HOUR / 4);
+    limit(ctx, `loginmail:${email}`, 60, HOUR); // weite Obergrenze je Anschrift über alle Absender
     const pw = typeof b.password === "string" ? b.password.slice(0, 200) : "";
     const u = userByEmail(ctx, email);
-    const ok = await verifyPassword(pw, u?.pw_hash ?? DUMMY_HASH);
-    if (!u || !ok) throw new HttpError(401, "E-Mail oder Passwort stimmt nicht.");
+    const ok = await verifyPassword(pw, u?.pw_hash ?? dummyHash());
+    if (!u || !ok) {
+      const wait = ctx.fails.delay(key) + ctx.fails.delay(email) / 4;
+      ctx.fails.fail(key, HOUR);
+      ctx.fails.fail(email, HOUR);
+      if (wait) await new Promise((r) => setTimeout(r, wait));
+      throw new HttpError(401, "E-Mail oder Passwort stimmt nicht.");
+    }
+    ctx.fails.clear(key);
+    if (needsRehash(u.pw_hash)) {
+      const fresh = await hashPassword(pw);
+      ctx.db.prepare("UPDATE users SET pw_hash = ? WHERE id = ? AND pw_hash = ?").run(fresh, u.id, u.pw_hash);
+    }
     if (u.status === "unbestaetigt") throw new HttpError(403, "Bitte zuerst die Anschrift mit dem Link aus der Bestätigungsmail bestätigen.", { unconfirmed: true });
     if (u.status === "gesperrt") throw new HttpError(403, "Dieses Konto ist gesperrt.");
     createSession(ctx, res, u.id);
@@ -131,6 +159,10 @@ export function kontoRoutes(r: Router, ctx: Ctx): void {
   });
 
   r.post("/api/konto/abmelden", (req, res) => {
+    // Push-Abo dieses Geräts gleich mit entfernen (der Browser meldet es zusätzlich selbst ab)
+    const u = currentUser(ctx, req);
+    const endpoint = req.body && typeof req.body === "object" ? (req.body as { endpoint?: unknown }).endpoint : undefined;
+    if (u && typeof endpoint === "string" && endpoint.length <= 1000) ctx.push.unsubscribe(u.id, endpoint);
     clearSession(ctx, req, res);
     return { ok: true };
   });
@@ -151,8 +183,9 @@ export function kontoRoutes(r: Router, ctx: Ctx): void {
     const id = takeToken(ctx, b.token, "reset");
     const hash = await hashPassword(pw);
     // Wer den Link aus der Mail hat, besitzt die Anschrift: unbestätigte Konten werden dabei bestätigt.
-    ctx.db.prepare("UPDATE users SET pw_hash = ?, status = CASE status WHEN 'unbestaetigt' THEN 'aktiv' ELSE status END WHERE id = ?").run(hash, id);
+    ctx.db.prepare("UPDATE users SET pw_hash = ?, status = CASE status WHEN 'unbestaetigt' THEN 'aktiv' ELSE status END, confirmed_at = COALESCE(confirmed_at, ?) WHERE id = ?").run(hash, ctx.now(), id);
     ctx.db.prepare("DELETE FROM sessions WHERE user_id = ?").run(id);
+    ctx.db.prepare("DELETE FROM tokens WHERE user_id = ? AND kind = 'reset'").run(id);
     return { ok: true, message: "Neues Passwort gesetzt. Bitte neu anmelden." };
   });
 
@@ -164,6 +197,7 @@ export function kontoRoutes(r: Router, ctx: Ctx): void {
     const hash = await hashPassword(checkPassword(b.password, u.email));
     ctx.db.prepare("UPDATE users SET pw_hash = ? WHERE id = ?").run(hash, u.id);
     ctx.db.prepare("DELETE FROM sessions WHERE user_id = ?").run(u.id);
+    ctx.db.prepare("DELETE FROM tokens WHERE user_id = ? AND kind = 'reset'").run(u.id);
     createSession(ctx, res, u.id);
     return { ok: true, message: "Passwort geändert. Andere Geräte sind abgemeldet." };
   });
@@ -175,7 +209,7 @@ export function kontoRoutes(r: Router, ctx: Ctx): void {
     if (!(await verifyPassword(typeof b.password === "string" ? b.password : "", u.pw_hash))) throw new HttpError(403, "Das Passwort stimmt nicht.");
     if (u.role === "admin" && Number((ctx.db.prepare("SELECT COUNT(*) n FROM users WHERE role = 'admin'").get() as { n: number }).n) <= 1)
       throw new HttpError(409, "Der einzige Admin kann sein Konto nicht löschen.");
-    ctx.db.prepare("DELETE FROM users WHERE id = ?").run(u.id);
+    kontoLoeschen(ctx, u.id);
     clearSession(ctx, req, res);
     return { ok: true, message: "Konto und alle Fahrten gelöscht." };
   });
@@ -212,20 +246,25 @@ export function kontoRoutes(r: Router, ctx: Ctx): void {
     ctx.db.prepare("UPDATE users SET prefs = ? WHERE id = ?").run(JSON.stringify(p), id);
     return kind === "alle" ? "alle E-Mail-Benachrichtigungen" : `E-Mails „${KIND_NAMES[kind as NotifyKind]}“`;
   };
+  // GET aus der Mail zeigt nur eine Bestätigungsseite (Mail-Prüfdienste öffnen Links von selbst); abgemeldet wird
+  // erst per POST – über den Knopf der Seite oder als One-Click-POST des Mailprogramms (RFC 8058).
   r.get("/api/abmelden", (req, res) => {
-    const what = unsub(req.query);
-    res.status = what ? 200 : 400;
+    const id = Number(req.query.get("u"));
+    const kind = req.query.get("a") ?? "";
+    const ok = Number.isInteger(id) && (kind === "alle" || (NOTIFY_KINDS as readonly string[]).includes(kind)) && ctx.mailer.checkUnsub(id, kind, req.query.get("s") ?? "");
+    res.status = ok ? 200 : 400;
     res.headers["Content-Type"] = "text/html; charset=utf-8";
-    return unsubPage(what, ctx.cfg.publicUrl);
+    return unsubPage(ok ? "frage" : "ungueltig", ok ? (kind === "alle" ? "alle E-Mail-Benachrichtigungen" : `E-Mails „${KIND_NAMES[kind as NotifyKind]}“`) : null, ctx.cfg.publicUrl, req.query.toString());
   });
-  r.post("/api/abmelden", (req) => ({ ok: !!unsub(req.query) }), { csrfFree: true });
-}
-
-function unsubPage(what: string | null, url: string): string {
-  const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-  const msg = what ? `Abgemeldet: ${esc(what)}. Du kannst das jederzeit in den Konto-Einstellungen wieder einschalten.` : "Dieser Abmelde-Link ist ungültig.";
-  return `<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Signatur · Abmelden</title></head>
-<body style="margin:0;background:#f4efe4;color:#14243a;font-family:Georgia,serif"><div style="max-width:480px;margin:48px auto;padding:24px;background:#fffaf0;border:1px solid #d9cfb8;border-top:6px solid #a8321f">
-<div style="font-family:'Courier New',monospace;letter-spacing:4px;color:#a8321f;font-weight:bold">FUNKSPRUCH</div><h1 style="font-size:24px">${what ? "Abgemeldet" : "Ungültiger Link"}</h1>
-<p style="font-family:Helvetica,Arial,sans-serif;line-height:1.5">${msg}</p><p><a href="${esc(url)}" style="color:#1e3a5f">Zu Signatur</a></p></div></body></html>`;
+  r.post(
+    "/api/abmelden",
+    (req, res) => {
+      const what = unsub(req.query);
+      if (!String(req.raw.headers.accept ?? "").includes("text/html")) return { ok: !!what };
+      res.status = what ? 200 : 400;
+      res.headers["Content-Type"] = "text/html; charset=utf-8";
+      return unsubPage(what ? "erledigt" : "ungueltig", what, ctx.cfg.publicUrl, "");
+    },
+    { csrfFree: true },
+  );
 }

@@ -6,10 +6,12 @@ import { join } from "node:path";
 import type { Config } from "./config.ts";
 import type { Ctx } from "./ctx.ts";
 import { openDb } from "./db.ts";
-import { checkCsrf, clientIp, HttpError, makeRes, parseCookies, readBody, Router, securityHeaders, sendJson, type Req } from "./http.ts";
+import { buildCsp, checkCsrf, HttpError, makeRes, parseCookies, parseJsonBody, readBody, Router, securityHeaders, sendJson, type Req } from "./http.ts";
+import { clientIp, isTrusted, plainIp, rateKey } from "./netz.ts";
+import { COOKIE, LEGACY_COOKIE, SESSION_DAYS } from "./auth.ts";
 import { Mailer } from "./mail/versand.ts";
 import { loadVapid, Push, type PushSender } from "./push.ts";
-import { RateLimiter, randomToken } from "./security.ts";
+import { FailCounter, RateLimiter, randomToken } from "./security.ts";
 import { StaticFiles } from "./static.ts";
 import { kontoRoutes } from "./konto.ts";
 import { fahrtenRoutes } from "./fahrten.ts";
@@ -44,11 +46,16 @@ export function createApp(cfg: Config, opts: AppOptions = {}): { server: Server;
   let offset = 0; // Test-Hilfe: vorgestellte Uhr (nur mit TEST_HILFEN=1)
   const clock = opts.now ?? Date.now;
   const log = opts.log ?? ((m: string) => console.log(`[signatur] ${new Date().toISOString()} ${m}`));
+  const signKey = signingKey(cfg);
   const ctx: Ctx = {
     cfg,
     db,
+    signKey,
     limiter: new RateLimiter(opts.now),
-    mailer: new Mailer(db, cfg, signingKey(cfg)),
+    fails: new FailCounter(opts.now),
+    lauf: { fristenOk: null, fristenFehler: null, fristenStart: null },
+    startedAt: clock(),
+    mailer: new Mailer(db, cfg, signKey),
     push: new Push(db, cfg, loadVapid(cfg.dataDir), opts.pushSender),
     now: () => clock() + offset,
     log,
@@ -66,6 +73,22 @@ export function createApp(cfg: Config, opts: AppOptions = {}): { server: Server;
   checkRules(ctx);
   const files = new StaticFiles(cfg.staticDir);
   const https = cfg.publicUrl.startsWith("https://");
+  const csp = buildCsp(files.inlineScriptHashes());
+  // Hinweis, wenn eine nicht eingetragene Gegenstelle X-Forwarded-For schickt (je Adresse einmal, höchstens 5)
+  const hinted = new Set<string>();
+  const proxyHint = (remote: string) => {
+    ctx.proxySeen = { remote, at: ctx.now(), trusted: false };
+    if (hinted.has(remote) || hinted.size >= 5 || cfg.trustProxy.mode === "aus") return;
+    hinted.add(remote);
+    log(`Hinweis: X-Forwarded-For von ${remote} ignoriert (nicht in TRUST_PROXY). Ist das der Reverse-Proxy (oder die Docker-Brücke davor), bitte in TRUST_PROXY eintragen.`);
+  };
+  /** Sitzungs-Cookie auf den Namen mit „__Host-“ umstellen (nur bei HTTPS): alte Sitzungen bleiben gültig. */
+  const migrateCookie = (req: Req, res: ReturnType<typeof makeRes>) => {
+    if (!cfg.cookieSecure || req.cookies[COOKIE] || !req.cookies[LEGACY_COOKIE]) return;
+    req.cookies[COOKIE] = req.cookies[LEGACY_COOKIE] as string;
+    res.cookie(COOKIE, req.cookies[LEGACY_COOKIE] as string, { maxAge: SESSION_DAYS * 86400, secure: true });
+    res.cookie(LEGACY_COOKIE, "", { maxAge: 0, secure: true });
+  };
 
   async function api(raw: IncomingMessage, out: ServerResponse, path: string, url: URL): Promise<void> {
     const method = raw.method ?? "GET";
@@ -82,15 +105,13 @@ export function createApp(cfg: Config, opts: AppOptions = {}): { server: Server;
       const buf = await readBody(raw, m.route.opts.limit ?? 16 * 1024);
       if (buf.length) {
         if (!String(raw.headers["content-type"] ?? "").startsWith("application/json")) throw new HttpError(415, "Bitte JSON schicken.");
-        try {
-          body = JSON.parse(buf.toString("utf8"));
-        } catch {
-          throw new HttpError(400, "Ungültiges JSON.");
-        }
+        body = parseJsonBody(buf.toString("utf8"));
       } else body = {};
     }
-    const req: Req = { raw, method, path, query: url.searchParams, params: m.params, ip: clientIp(raw, cfg.trustProxy), cookies: parseCookies(raw.headers.cookie), body };
+    const req: Req = { raw, method, path, query: url.searchParams, params: m.params, ip: rateKey(clientIp(raw, cfg.trustProxy, proxyHint)), cookies: parseCookies(raw.headers.cookie), body };
     const res = makeRes(out);
+    migrateCookie(req, res);
+    if (raw.headers["x-forwarded-for"] && isTrusted(cfg.trustProxy, plainIp(raw.socket.remoteAddress ?? ""))) ctx.proxySeen = { remote: plainIp(raw.socket.remoteAddress ?? ""), at: ctx.now(), trusted: true };
     const result = await m.route.handler(req, res);
     if (typeof result === "string") {
       out.statusCode = res.status;
@@ -101,7 +122,7 @@ export function createApp(cfg: Config, opts: AppOptions = {}): { server: Server;
   }
 
   const server = createServer(async (raw, out) => {
-    securityHeaders(out, https);
+    securityHeaders(out, https, csp);
     let url: URL;
     try {
       url = new URL(raw.url ?? "/", "http://x");
@@ -113,9 +134,16 @@ export function createApp(cfg: Config, opts: AppOptions = {}): { server: Server;
     const path = url.pathname;
     try {
       if (path === "/healthz") {
+        let ok = true;
+        try {
+          db.prepare("SELECT 1").get();
+        } catch {
+          ok = false;
+        }
+        out.statusCode = ok ? 200 : 503;
         out.setHeader("Content-Type", "text/plain");
         out.setHeader("Cache-Control", "no-cache");
-        out.end("ok\n");
+        out.end(ok ? "ok\n" : "datenbank\n");
         return;
       }
       if (path === "/version") {
@@ -143,7 +171,8 @@ export function createApp(cfg: Config, opts: AppOptions = {}): { server: Server;
         if (e.extra?.retryAfter) out.setHeader("Retry-After", String(e.extra.retryAfter));
         sendJson(out, e.status, { error: e.message, ...(e.extra ?? {}) });
       } else {
-        log(`Fehler bei ${raw.method} ${path}: ${(e as Error).stack ?? String(e)}`);
+        // Gekürzt: ein Fehler soll das Protokoll nicht fluten
+        log(`Fehler bei ${raw.method} ${path}: ${String((e as Error).stack ?? e).split("\n").slice(0, 8).join("\n").slice(0, 2000)}`);
         sendJson(out, 500, { error: "Interner Fehler." });
       }
     }

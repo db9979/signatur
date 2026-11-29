@@ -232,19 +232,54 @@ export function gejagtSicht(p: PartieStand, oeffentlicherSeed: string): GameStat
   return bereinigt(p.spiel, oeffentlicherSeed);
 }
 
-/** Spielstand ohne wahre Lage (für jeden Spieler, der ein Schiff fährt: Gejagter, Partner in „Gemeinsam“). */
+/** Spielstand ohne wahre Lage (für jeden Spieler, der ein Schiff fährt: Gejagter, Partner in „Gemeinsam“).
+ *  Positivliste: nur ausdrücklich genannte Felder gehen hinaus. Ein neues Feld im Spielstand bleibt so verborgen, bis
+ *  es hier bewusst aufgenommen wird (z. B. „ersatz“: wann abgeschossene Aufklärer ersetzt werden). */
 export function bereinigt(s: GameState, oeffentlicherSeed: string): GameState {
-  return {
-    ...s,
+  const out: GameState = {
+    version: s.version,
     seed: oeffentlicherSeed,
+    difficulty: s.difficulty,
     rng: 0,
+    turn: s.turn,
+    map: s.map,
+    night: s.night,
+    weather: s.weather,
+    envPlan: s.envPlan.filter((e) => e.from <= s.turn),
+    forecast: s.forecast,
+    ship: s.ship,
     threats: s.threats.filter((t) => t.variant === "satellit"), // Überflugplan steht im Lagebrief
     sides: [],
-    envPlan: s.envPlan.filter((e) => e.from <= s.turn),
+    status: s.status,
+    messages: s.messages,
+    marks: s.marks,
+    bearings: s.bearings,
+    brief: s.brief,
     briefErrors: [],
-    ...(s.objective ? { objective: { ...s.objective, gap: null } } : {}),
-    ereignisse: undefined,
-    log: s.log.map((t) => ({
+    equipped: s.equipped,
+    log: [],
+  };
+  const opt = <K extends keyof GameState>(k: K, v: GameState[K] | undefined) => {
+    if (v !== undefined) out[k] = v;
+  };
+  opt("mission", s.mission);
+  opt("theater", s.theater);
+  opt("turns", s.turns);
+  opt("objective", s.objective ? { ...s.objective, gap: null } : undefined);
+  opt("escort", s.escort);
+  opt("layer", s.layer);
+  opt("daily", s.daily);
+  opt("cover", s.cover);
+  opt("mode", s.mode);
+  opt("feldzug", s.feldzug);
+  opt("intro", s.intro);
+  opt("eigeneMinen", s.eigeneMinen); // eigene Minen: Spielerwissen
+  out.log = bereinigtesLog(s);
+  return out;
+}
+
+function bereinigtesLog(s: GameState): GameState["log"] {
+  return s.log.map((t) => ({
       turn: t.turn,
       from: t.from,
       to: t.to,
@@ -263,8 +298,7 @@ export function bereinigt(s: GameState, oeffentlicherSeed: string): GameState {
       ...(t.depth ? { depth: t.depth } : {}),
       ...(t.battery !== undefined ? { battery: t.battery } : {}),
       ...(t.escort !== undefined ? { escort: t.escort } : {}),
-    })),
-  };
+    }));
 }
 
 /** Befehle des Jägers für die Anzeige der Nachbesprechung (was er je Zug befohlen hat). */

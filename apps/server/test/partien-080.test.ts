@@ -27,9 +27,11 @@ function leise(g: GameState, extra: Partial<Orders> = {}): Orders {
   return { ...defaultOrders(), speed: "schleich", emission: "still", ...(sub ? { depth: "sehrohr" as const } : {}), path: t ? (planPath(g, t, "schleich", RULES, sub ? "sehrohr" : undefined) ?? []) : [], ...extra };
 }
 
-async function anlegen(a: Client, b: Client, body: Record<string, unknown>): Promise<number> {
+async function anlegen(a: Client, b: Client, body: Record<string, unknown>, fest?: { s: TestServer; seed: string }): Promise<number> {
   const n = await a.post("/api/partien", { gegner: "Hering", stufe: "normal", frist: 24, ...body });
   assert.equal(n.status, 200, JSON.stringify(n.data));
+  // Fester Startwert, wo der Ablauf von der Karte abhängt (sonst wäre der Test vom Zufall abhängig)
+  if (fest) fest.s.ctx.db.prepare("UPDATE matches SET seed = ? WHERE id = ?").run(fest.seed, n.data.id);
   const info = await b.get(`/api/einladung/${n.data.code}`);
   assert.equal(info.data.art, body.art);
   const acc = await b.post(`/api/einladung/${n.data.code}/annehmen`);
@@ -42,7 +44,7 @@ test("U-Jagd: Katalog, U-Boot, Jäger-Befehle aktives Sonar und Bojen – jeder 
   try {
     const { a, b } = await setup(s);
     assert.equal((await a.post("/api/partien", { art: "ujagd", schauplatz: "kueste", mission: "geleit", rolle: "jaeger" })).status, 400);
-    const id = await anlegen(a, b, { art: "ujagd", schauplatz: "kueste", mission: "lauschposten", rolle: "jaeger" });
+    const id = await anlegen(a, b, { art: "ujagd", schauplatz: "kueste", mission: "lauschposten", rolle: "jaeger" }, { s, seed: "a3" });
     let va = await a.get(`/api/partien/${id}`);
     assert.equal(va.data.art, "ujagd");
     assert.equal(va.data.mission, "lauschposten");
@@ -249,7 +251,7 @@ test("Gemeinsam: Frist – die KI fährt den säumigen Partner, nach 3 verpasste
 test("Migration 6: Art in alten Partien nachgetragen, Nachrichtentabelle", () => {
   const db = new DatabaseSync(":memory:");
   db.exec("PRAGMA foreign_keys = ON");
-  const n = migrate(db);
+  const n = migrate(db, 6);
   assert.ok(n >= 6);
   db.exec("PRAGMA user_version = 5; DROP TABLE match_messages; DROP INDEX matches_kind;");
   db.prepare("INSERT INTO matches(kind, status, rules_version, seed, config, created_at, updated_at) VALUES('jagd','beendet',1,'s','{\"stufe\":\"normal\",\"schauplatz\":\"sund\",\"mission\":\"durchbruch\"}',1,1)").run();

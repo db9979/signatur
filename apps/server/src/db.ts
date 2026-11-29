@@ -235,6 +235,42 @@ const MIGRATIONS: string[] = [
   CREATE INDEX match_messages_match ON match_messages(match_id, id);
   CREATE INDEX match_messages_report ON match_messages(report_status, reported_at);
   `,
+  // 7 · 0.8.1: Härtung und Betrieb. Verpasste Schritte nur einmal je Schritt zählen; Fingerabdruck global prüfen;
+  // Start-Token der Tagesfahrt und Kennzeichen „Startwert frei gewählt“ (freie Fahrten); Fehlerberichte der App
+  // (ohne Personenbezug); Bestätigungszeitpunkt für früher über „Passwort neu“ freigeschaltete Konten nachtragen.
+  `
+  ALTER TABLE match_players ADD COLUMN missed_step INTEGER;
+  CREATE INDEX runs_digest_all ON runs(digest);
+  ALTER TABLE runs ADD COLUMN seed_frei INTEGER NOT NULL DEFAULT 0;
+  UPDATE runs SET seed_frei = 1 WHERE daily IS NULL;
+  CREATE TABLE start_tokens (
+    id INTEGER PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL CHECK (kind IN ('tages')),
+    day TEXT NOT NULL,
+    seed TEXT NOT NULL,
+    issued_at INTEGER NOT NULL,
+    first INTEGER NOT NULL DEFAULT 0,
+    run_id INTEGER REFERENCES runs(id) ON DELETE SET NULL
+  );
+  CREATE INDEX start_tokens_user ON start_tokens(user_id, kind, day);
+  CREATE TABLE fehler (
+    id INTEGER PRIMARY KEY,
+    sig TEXT NOT NULL UNIQUE,
+    message TEXT NOT NULL,
+    stack TEXT NOT NULL DEFAULT '',
+    quelle TEXT NOT NULL,
+    version TEXT NOT NULL,
+    screen TEXT NOT NULL DEFAULT '',
+    geraet TEXT NOT NULL DEFAULT '',
+    count INTEGER NOT NULL DEFAULT 1,
+    first_at INTEGER NOT NULL,
+    last_at INTEGER NOT NULL,
+    erledigt_at INTEGER
+  );
+  CREATE INDEX fehler_last ON fehler(last_at);
+  UPDATE users SET confirmed_at = COALESCE(last_login, created_at) WHERE confirmed_at IS NULL AND status != 'unbestaetigt' AND (status = 'aktiv' OR last_login IS NOT NULL);
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;
@@ -247,9 +283,9 @@ export function openDb(file: string): DB {
   return db;
 }
 
-export function migrate(db: DB): number {
+export function migrate(db: DB, bis = MIGRATIONS.length): number {
   const cur = Number((db.prepare("PRAGMA user_version").get() as { user_version: number }).user_version);
-  for (let v = cur; v < MIGRATIONS.length; v++) {
+  for (let v = cur; v < bis; v++) {
     db.exec("BEGIN");
     try {
       db.exec(MIGRATIONS[v] as string);

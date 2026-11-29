@@ -117,11 +117,17 @@ export async function tick(ctx: Ctx): Promise<void> {
 
 /** Fristen der Partien (jede Minute): automatischer Zug, Aufgabe, Erinnerung 2 h vorher. */
 export function tickFristen(ctx: Ctx): void {
+  ctx.lauf.fristenStart = ctx.now();
   try {
     const r = tickPartien(ctx);
-    if (r.ausgewertet || r.erinnert) ctx.log(`Partien: ${r.ausgewertet} Fristen abgelaufen, ${r.erinnert} Erinnerungen.`);
+    if (r.ausgewertet || r.erinnert || r.fehler) ctx.log(`Partien: ${r.ausgewertet} Fristen abgelaufen, ${r.erinnert} Erinnerungen${r.fehler ? `, ${r.fehler} mit Fehler` : ""}.`);
+    if (r.fehler) ctx.lauf.fristenFehler = { at: ctx.now(), text: `${r.fehler} Partie(n) ließen sich nicht auswerten (siehe Protokoll).` };
+    else ctx.lauf.fristenOk = ctx.now();
   } catch (e) {
+    ctx.lauf.fristenFehler = { at: ctx.now(), text: String((e as Error).message ?? e).slice(0, 300) };
     ctx.log(`Fristen der Partien fehlgeschlagen: ${(e as Error).message}`);
+  } finally {
+    ctx.lauf.fristenStart = null;
   }
 }
 

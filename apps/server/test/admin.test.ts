@@ -123,7 +123,7 @@ test("SMTP-Einstellungen: Passwort nur verschlüsselt, Testmail, Protokoll, Sich
   }
 });
 
-test("Ohne APP_SECRET wird keine Mail verschickt; Admin-Link landet im Server-Protokoll", async () => {
+test("Ohne APP_SECRET wird keine Mail verschickt; im Protokoll nur der Link zum Passwort-Setzen (N5)", async () => {
   const logs: string[] = [];
   const s = await start({ appSecret: null });
   try {
@@ -134,7 +134,16 @@ test("Ohne APP_SECRET wird keine Mail verschickt; Admin-Link landet im Server-Pr
     assert.match(r.data.message, /nicht eingerichtet/);
     await s.ctx.mailer.idle();
     assert.equal(s.ctx.mailer.sent.length, 0);
-    assert.ok(logs.some((l) => l.includes("/bestaetigen?t=")));
+    assert.ok(!logs.some((l) => l.includes("/bestaetigen?t=")), "nie der Bestätigungslink");
+    const line = logs.find((l) => l.includes("/passwort-neu?t="));
+    assert.ok(line, "Link zum Passwort-Setzen fehlt");
+    const t = /passwort-neu\?t=([A-Za-z0-9_-]+)/.exec(line)?.[1] as string;
+    // Wer den Link hat, setzt sein eigenes Passwort; das Konto ist danach freigeschaltet
+    assert.equal((await c.post("/api/konto/passwort-neu", { token: t, password: "Eigenes-Passwort-42" })).status, 200);
+    assert.equal((await c.post("/api/konto/anmelden", { email: ADMIN, password: PW })).status, 401);
+    const l = await c.post("/api/konto/anmelden", { email: ADMIN, password: "Eigenes-Passwort-42" });
+    assert.equal(l.status, 200);
+    assert.equal(l.data.user.role, "admin");
   } finally {
     s.close();
   }

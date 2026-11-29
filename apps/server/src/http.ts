@@ -112,14 +112,33 @@ export function parseCookies(h: string | undefined): Record<string, string> {
   return out;
 }
 
-export function clientIp(raw: IncomingMessage, trustProxy: boolean): string {
-  if (trustProxy) {
-    const xff = raw.headers["x-forwarded-for"];
-    const list = (Array.isArray(xff) ? xff.join(",") : (xff ?? "")).split(",").map((s) => s.trim()).filter(Boolean);
-    const last = list[list.length - 1]; // vom eigenen Proxy angehängt
-    if (last) return last;
+/** Verschachtelungstiefe eines JSON-Texts (außerhalb von Zeichenketten), ohne ihn zu parsen. */
+export function jsonDepth(text: string, limit = 64): number {
+  let d = 0;
+  let max = 0;
+  let inStr = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    if (inStr) {
+      if (c === 92) i++; // Backslash: nächstes Zeichen überspringen
+      else if (c === 34) inStr = false;
+    } else if (c === 34) inStr = true;
+    else if (c === 123 || c === 91) {
+      if (++d > max) max = d;
+      if (max > limit) return max;
+    } else if (c === 125 || c === 93) d--;
   }
-  return raw.socket.remoteAddress ?? "?";
+  return max;
+}
+
+/** JSON-Körper lesen: zu tief verschachtelt oder kaputt → 400 (nie ein Stacktrace). */
+export function parseJsonBody(text: string): unknown {
+  if (jsonDepth(text) > 32) throw new HttpError(400, "Anfrage zu tief verschachtelt.");
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new HttpError(400, "Ungültiges JSON.");
+  }
 }
 
 export function readBody(raw: IncomingMessage, limit: number): Promise<Buffer> {
@@ -162,13 +181,19 @@ export function checkCsrf(raw: IncomingMessage, publicUrl: string): void {
   if (!ok) throw new HttpError(403, "Anfrage abgewiesen (Herkunft).");
 }
 
-export const CSP =
-  "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'";
+/** Inhaltsrichtlinie: Skripte nur von der eigenen Herkunft und eingebettete Skripte nur mit bekanntem Hash
+ *  (aus index.html beim Start berechnet), kein 'unsafe-inline' für Skripte. */
+export function buildCsp(scriptHashes: string[] = []): string {
+  const scripts = ["'self'", ...scriptHashes.map((h) => `'sha256-${h}'`)].join(" ");
+  return `default-src 'self'; script-src ${scripts}; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'`;
+}
 
-export function securityHeaders(res: ServerResponse, https: boolean): void {
+export const CSP = buildCsp();
+
+export function securityHeaders(res: ServerResponse, https: boolean, csp: string = CSP): void {
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("Referrer-Policy", "same-origin");
-  res.setHeader("Content-Security-Policy", CSP);
+  res.setHeader("Content-Security-Policy", csp);
   res.setHeader("X-Frame-Options", "DENY");
   res.setHeader("Cross-Origin-Opener-Policy", "same-origin");
   res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()");

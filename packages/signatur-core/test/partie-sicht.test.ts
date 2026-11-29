@@ -132,3 +132,16 @@ test("Gejagten-Sicht: die Scheinmeldung gleicht einer echten abgefangenen Meldun
   assert.deepEqual(Object.keys(m ?? {}).sort(), ["event", "level", "text", "turn"]);
   assert.deepEqual(m?.event, { art: "funkspruch", zug: 2 });
 });
+
+test("Gejagten-Sicht: Positivliste – unbekannte und wahre Felder (ersatz, verluste, ereignisse) bleiben draußen (N1)", () => {
+  const all = verlauf("schein-gl", 3);
+  const p = all[all.length - 1] as PartieStand;
+  const spiel = { ...p.spiel, ersatz: [{ id: "ersatz-x", unit: "aufklaerer", zug: 5, side: "nord", row: 3 }], verluste: [], geheim: 42 } as unknown as PartieStand["spiel"];
+  const g = gejagtSicht({ ...p, spiel }, "p") as unknown as Record<string, unknown>;
+  assert.equal(g.ersatz, undefined);
+  assert.equal(g.verluste, undefined);
+  assert.equal(g.geheim, undefined, "neues Feld wird nicht durchgereicht");
+  assert.equal(g.ereignisse, undefined);
+  assert.equal(g.seed, "p");
+  assert.deepEqual(g.sides, []);
+});

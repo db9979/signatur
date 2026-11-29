@@ -6,6 +6,7 @@ import { HttpError, type Router } from "./http.ts";
 import { AWARDS, RULES, awardsFor, berlinDate } from "./core.ts";
 import { checkDaily, digest, isoWeek, parseSubmission, replay, summarize } from "./nachspielen.ts";
 import { tx } from "./db.ts";
+import { checkDailyToken, startRoutes } from "./starttoken.ts";
 
 interface RunRow {
   id: number;
@@ -32,6 +33,7 @@ interface RunRow {
   hidden: number;
   mode?: string;
   ereignisse?: number;
+  seed_frei?: number;
 }
 
 export function friendIds(ctx: Ctx, userId: number): number[] {
@@ -58,24 +60,28 @@ function entry(r: RunRow, place: number, me: number) {
     theater: r.theater,
     daily: r.daily,
     mode: r.mode ?? "normal",
+    seedFrei: !!r.seed_frei, // Startwert frei gewählt (freie Fahrt), nicht vom Spiel vorgegeben
     at: r.created_at,
   };
 }
 
 const ORDER = "r.score DESC, r.turns ASC, r.created_at ASC";
 
-/** Darf `viewer` die Befehle dieser Fahrt sehen? Tagesfahrten von heute/gestern erst nach eigener Einreichung (kein Spicken). */
-function mayView(ctx: Ctx, viewer: User, r: RunRow): boolean {
+/** Darf `viewer` die Befehle dieser Fahrt sehen? Fremde Tagesfahrten erst nach Tagesende (Berliner Zeit); solange sie
+ *  noch eingereicht werden kann (der Folgetag), zusätzlich nur, wer seine eigene schon eingereicht hat. */
+export function mayView(ctx: Ctx, viewer: Pick<User, "id" | "role">, r: Pick<RunRow, "user_id" | "hidden" | "daily">): boolean {
   if (viewer.role === "admin" || viewer.id === r.user_id) return true;
   if (r.hidden) return false;
   if (!r.daily) return true;
   const now = new Date(ctx.now());
-  const recent = r.daily >= berlinDate(new Date(now.getTime() - 86400000));
-  if (!recent) return true;
+  const today = berlinDate(now);
+  if (r.daily >= today) return false;
+  if (r.daily < berlinDate(new Date(now.getTime() - 86400000))) return true;
   return !!ctx.db.prepare("SELECT 1 FROM runs WHERE user_id = ? AND daily = ?").get(viewer.id, r.daily);
 }
 
 export function fahrtenRoutes(r: Router, ctx: Ctx): void {
+  startRoutes(r, ctx);
   r.post(
     "/api/fahrten",
     (req) => {
@@ -87,19 +93,24 @@ export function fahrtenRoutes(r: Router, ctx: Ctx): void {
       const dig = digest(sub);
       const old = ctx.db.prepare("SELECT id, first_daily FROM runs WHERE user_id = ? AND digest = ?").get(u.id, dig) as { id: number; first_daily: number } | undefined;
       if (old) return { ok: true, runId: old.id, duplicate: true, counts: !!old.first_daily };
+      // Fingerabdruck global: dieselbe Befehlsfolge eines anderen Kontos wird nicht noch einmal gewertet
+      if (ctx.db.prepare("SELECT 1 FROM runs WHERE digest = ? AND user_id != ?").get(dig, u.id)) throw new HttpError(409, "Genau diese Fahrt (gleicher Startwert, gleiche Befehle) hat schon ein anderer Kapitän eingereicht.");
+      const tok = sub.daily ? checkDailyToken(ctx, u.id, sub.startToken, sub.daily, sub.seed) : null;
       const g = replay(sub);
       const res = summarize(g);
       const date = sub.daily ?? berlinDate(new Date(now));
       const out = tx(ctx.db, () => {
-        const first = sub.daily ? !ctx.db.prepare("SELECT 1 FROM runs WHERE user_id = ? AND daily = ?").get(u.id, sub.daily) : false;
+        // Für die Tagesliste zählt nur eine Fahrt mit dem ersten Start-Token des Tages (und nur eine je Konto und Tag)
+        const first = sub.daily && tok?.ok ? !ctx.db.prepare("SELECT 1 FROM runs WHERE user_id = ? AND daily = ? AND first_daily = 1").get(u.id, sub.daily) : false;
         const ins = ctx.db
           .prepare(
             `INSERT INTO runs(user_id, created_at, rules_version, app_version, seed, daily, week, ship, difficulty, mission, theater, equipment, orders, digest,
-              status, success, score, turns, hits, max_chain, rank, first_daily, mode, ereignisse) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+              status, success, score, turns, hits, max_chain, rank, first_daily, mode, ereignisse, seed_frei) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
           )
           .run(u.id, now, sub.rulesVersion, sub.appVersion, sub.seed, sub.daily, isoWeek(date), sub.shipClass, sub.difficulty, sub.mission, sub.theater,
-            JSON.stringify(sub.equipment), JSON.stringify(sub.orders), dig, res.status, res.success ? 1 : 0, res.score, res.turns, res.hits, res.maxChain, res.rank, first ? 1 : 0, sub.mode, sub.ereignisse ? 1 : 0);
+            JSON.stringify(sub.equipment), JSON.stringify(sub.orders), dig, res.status, res.success ? 1 : 0, res.score, res.turns, res.hits, res.maxChain, res.rank, first ? 1 : 0, sub.mode, sub.ereignisse ? 1 : 0, sub.daily ? 0 : 1);
         const runId = Number(ins.lastInsertRowid);
+        if (first && tok?.id) ctx.db.prepare("UPDATE start_tokens SET run_id = ? WHERE id = ?").run(runId, tok.id);
         const fresh: string[] = [];
         for (const a of awardsFor(res)) {
           const c = ctx.db.prepare("INSERT OR IGNORE INTO user_awards(user_id, award, run_id, at) VALUES(?,?,?,?)").run(u.id, a.key, runId, now);
@@ -112,7 +123,8 @@ export function fahrtenRoutes(r: Router, ctx: Ctx): void {
         const better = ctx.db.prepare("SELECT COUNT(*) n FROM runs r WHERE daily = ? AND first_daily = 1 AND hidden = 0 AND (score > ? OR (score = ? AND turns < ?))").get(sub.daily, res.score, res.score, res.turns) as { n: number };
         place = Number(better.n) + 1;
       }
-      return { ok: true, runId: out.runId, counts: out.first || !sub.daily, daily: sub.daily, place, result: { score: res.score, rank: res.rank, status: res.status, turns: res.turns }, newAwards: out.fresh };
+      const ohneToken = sub.daily && !out.first ? (tok?.grund ?? "ohne") : null; // warum sie nicht für die Tagesliste zählt
+      return { ok: true, runId: out.runId, counts: out.first || !sub.daily, daily: sub.daily, place, ...(ohneToken ? { tagesliste: ohneToken } : {}), result: { score: res.score, rank: res.rank, status: res.status, turns: res.turns }, newAwards: out.fresh };
     },
     { limit: 256 * 1024 },
   );

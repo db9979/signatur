@@ -19,6 +19,7 @@ export interface Submission {
   orders: Orders[];
   rulesVersion: number;
   appVersion: string;
+  startToken: string | null; // 0.8.1: Start-Token der Tagesfahrt (nur damit zählt sie für die Tagesliste)
 }
 
 const SPEEDS = ["schleich", "marsch", "aeusserste"];
@@ -98,6 +99,7 @@ export function parseSubmission(body: unknown): Submission {
     orders: b.orders.map(cleanOrders),
     rulesVersion: RULES.version,
     appVersion: typeof b.appVersion === "string" ? b.appVersion.slice(0, 20) : "",
+    startToken: typeof b.startToken === "string" && b.startToken.length <= 100 ? b.startToken : null,
   };
 }
 

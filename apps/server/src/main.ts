@@ -1,10 +1,12 @@
 // Start des Servers: Einstellungen aus der Umgebung, Hintergrundläufe, sauberes Beenden bei SIGTERM (docker stop).
-import { chownSync, lstatSync, mkdirSync, readdirSync } from "node:fs";
+import { lchownSync, lstatSync, mkdirSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { loadConfig } from "./config.ts";
 import { createApp } from "./app.ts";
 import { startJobs } from "./jobs.ts";
 
+// Neue Dateien (Datenbank, Sicherungen, Schlüssel) nur für den Dienstbenutzer lesbar
+process.umask(0o077);
 const cfg = loadConfig();
 
 /** Im Container als root gestartet: Datenordner dem Benutzer node (uid/gid 1000, wie der Pi-Benutzer) geben, auch wenn
@@ -16,10 +18,13 @@ function dropPrivileges(dir: string): void {
   mkdirSync(dir, { recursive: true });
   const walk = (p: string) => {
     const st = lstatSync(p);
-    if (st.uid !== uid || st.gid !== gid) chownSync(p, uid, gid);
-    if (st.isDirectory()) for (const f of readdirSync(p)) walk(join(p, f));
+    // lchown: symbolische Links selbst übernehmen, nie ihr Ziel (außerhalb des Datenordners)
+    if (st.uid !== uid || st.gid !== gid) lchownSync(p, uid, gid);
+    if (st.isDirectory() && !st.isSymbolicLink()) for (const f of readdirSync(p)) walk(join(p, f));
   };
   walk(dir);
+  // Zusatzgruppen von root ablegen, dann Gruppe, dann Benutzer
+  process.setgroups?.([]);
   process.setgid?.(gid);
   process.setuid?.(uid);
 }
@@ -28,7 +33,9 @@ const { server, ctx, close } = createApp(cfg);
 const stopJobs = cfg.jobs ? startJobs(ctx) : () => undefined;
 server.listen(cfg.port, cfg.host, () => {
   ctx.log(`Signatur ${cfg.version} läuft auf ${cfg.host}:${cfg.port} · ${cfg.publicUrl} · Mail: ${cfg.mailMode}${ctx.mailer.blocked() ? ` (${ctx.mailer.blocked()})` : ""}`);
-  if (!cfg.appSecret) ctx.log("Hinweis: APP_SECRET fehlt – es werden keine Mails verschickt.");
+  for (const w of cfg.warnings) ctx.log(`Warnung: ${w}`);
+  if (!cfg.appSecret && !cfg.warnings.some((w) => w.startsWith("APP_SECRET"))) ctx.log("Hinweis: APP_SECRET fehlt – es werden keine Mails verschickt.");
+  if (cfg.trustProxy.mode === "liste") ctx.log(`Reverse-Proxy: X-Forwarded-For nur von ${cfg.trustProxy.text.join(", ")}`);
   if (!cfg.adminEmail) ctx.log("Hinweis: ADMIN_EMAIL fehlt – niemand bekommt Adminrechte.");
 });
 for (const sig of ["SIGTERM", "SIGINT"] as const)

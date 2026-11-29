@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { ADMIN, account, invite, start } from "./hilfe.ts";
 import { RULES, berlinDate } from "../src/core.ts";
 import { simTarget } from "../src/simziele.ts";
+import { csvCell, period, spieldatenAufraeumen } from "../src/spieldaten.ts";
 
 const today = berlinDate();
 const rec = (o: Record<string, unknown> = {}) => ({
@@ -120,6 +121,41 @@ test("Spieldaten: Admin-Statistik, Markierung, Zeitraum, CSV, Rechte", async () 
     r = await admin.get("/api/admin/statistik.csv?art=gruppen");
     assert.match(String(r.data), /merkmal;wert;fahrten/);
     assert.match(String(r.data), /ship;korvette;31;/);
+  } finally {
+    s.close();
+  }
+});
+
+test("Spieldaten: Tagesbudget, Aufbewahrung 180 Tage, Zeitraumgrenze, CSV ohne Formeln (M3)", async () => {
+  const s = await start({ spieldatenBudget: 10 });
+  try {
+    const admin = await account(s, ADMIN, "Admiral");
+    const c = s.client();
+    let r = await c.post("/api/spieldaten", { records: Array.from({ length: 8 }, () => rec()) });
+    assert.equal(r.data.accepted, 8);
+    r = await c.post("/api/spieldaten", { records: [...Array.from({ length: 4 }, () => rec()), rec({ appVersion: "+1+1" })] });
+    assert.equal(r.data.accepted, 2, "Tagesbudget insgesamt (über alle Absender)");
+    r = await c.post("/api/spieldaten", { records: [rec()] });
+    assert.equal(r.data.accepted, 0);
+    // Formel-Zelle in der CSV als Text gekennzeichnet
+    s.ctx.db.prepare("UPDATE play_stats SET app_version = '+1+1' WHERE id = 1").run();
+    const csvText = String((await admin.get("/api/admin/statistik.csv")).data);
+    assert.ok(csvText.includes(";'+1+1;"), "Formel als Text");
+    assert.ok(!/;\+1\+1;/.test(csvText));
+    assert.equal(csvCell(-5), "-5", "Zahlen bleiben Zahlen");
+    assert.equal(csvCell("=HYPERLINK(1)"), "'=HYPERLINK(1)");
+    assert.equal(csvCell("@a;b"), `"'@a;b"`);
+    // Aufbewahrung: Datensätze älter als 180 Tage fallen weg
+    const alt = new Date(Date.now() - 200 * 86400000).toISOString().slice(0, 10);
+    s.ctx.db.prepare("UPDATE play_stats SET day = ? WHERE id <= 3").run(alt);
+    assert.equal(spieldatenAufraeumen(s.ctx), 3);
+    assert.equal(Number((s.ctx.db.prepare("SELECT COUNT(*) n FROM play_stats").get() as { n: number }).n), 7);
+    // Zeitraum höchstens ein Jahr, Standard die letzten 90 Tage
+    const p = period(new URLSearchParams("von=2000-01-01&bis=2026-06-30"), "2026-11-29");
+    assert.equal(p.bis, "2026-06-30");
+    assert.equal(p.von, "2025-06-30");
+    assert.equal(period(new URLSearchParams(""), "2026-11-29").von, "2026-09-01");
+    assert.equal(period(new URLSearchParams("bis=2099-01-01"), "2026-11-29").bis, "2026-11-29");
   } finally {
     s.close();
   }
