@@ -88,22 +88,25 @@ function TurnDetail({ s, v }: { s: GameState; v: TurnView }) {
   );
 }
 
-export function EnemyReplay({ state: s, debrief: d }: { state: GameState; debrief: Debrief }) {
+export function EnemyReplay({ state: s, debrief: d, height }: { state: GameState; debrief: Debrief; height?: string }) {
   const n = d.timeline.length;
   const [step, setStep] = useState(0); // 0 = Gesamtbild, 1…n = Zug
   const v = step > 0 ? d.timeline[step - 1] : undefined;
   const [unitCard, openUnit] = useUnitCard();
-  return (
-    <div className="grid gap-2" data-testid="gegnersicht">
-      <div className="overflow-hidden rounded-xl border border-rule">
-        <HexMap
-          state={s}
-          truth
-          replay={v}
-          onUnit={openUnit}
-          label={v ? `Gegnersicht nach Zug ${v.turn}` : "Gesamtbild: wahre Orte der Bedrohungen, dein Weg und alle Kontakte"}
-        />
-      </div>
+  const wide = !!height; // PC: Karte links über die volle Höhe, Regler und Würfe rechts daneben
+  const map = (
+    <HexMap
+      state={s}
+      truth
+      replay={v}
+      onUnit={openUnit}
+      fill={wide}
+      zoom={wide ? { enabled: true, focus: null, focusKey: "", tapZoom: false } : undefined}
+      label={v ? `Gegnersicht nach Zug ${v.turn}` : "Gesamtbild: wahre Orte der Bedrohungen, dein Weg und alle Kontakte"}
+    />
+  );
+  const controls = (
+    <>
       <Card>
         <div className="flex items-center gap-2">
           <Button kind="ghost" onClick={() => setStep(Math.max(0, step - 1))} disabled={step === 0} testId="zug-zurueck" className="px-3">
@@ -139,6 +142,19 @@ export function EnemyReplay({ state: s, debrief: d }: { state: GameState; debrie
           <TurnDetail s={s} v={v} />
         </Card>
       )}
+    </>
+  );
+  if (wide)
+    return (
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(300px,400px)] gap-3" style={{ height }} data-testid="gegnersicht">
+        <div className="min-h-0">{map}</div>
+        <div className="grid min-h-0 content-start gap-2 overflow-y-auto overscroll-contain pr-1">{controls}</div>
+      </div>
+    );
+  return (
+    <div className="grid gap-2" data-testid="gegnersicht">
+      <div className="overflow-hidden rounded-xl border border-rule">{map}</div>
+      {controls}
     </div>
   );
 }

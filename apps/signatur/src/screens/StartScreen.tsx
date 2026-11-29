@@ -1,5 +1,6 @@
 // Start: gespeicherte Fahrt fortsetzen, Tagesfahrt, Feldzug, freie Fahrt (Schiff, Schauplatz, Mission), Einführung,
-// Auszeichnungen & Statistik. Handy zuerst: alles untereinander, am Desktop zwei Spalten.
+// Auszeichnungen & Statistik. Handy zuerst: alles untereinander, am Desktop zwei Spalten, ab 1280 px drei (die freie
+// Fahrt in zwei Spalten).
 import type { CampaignState, DailyConfig, GameState } from "../core.ts";
 import type { DailyRecord } from "../ablage.ts";
 import { CampaignCard, DailyCard } from "../components/start/Bereiche.tsx";
@@ -26,8 +27,8 @@ export function StartScreen(props: {
   const saved = props.saved;
   const dailyRunning = saved && saved.daily === props.daily.date && saved.status === "laufend" ? saved : null;
   return (
-    <div className="mx-auto grid max-w-5xl gap-3 p-3 lg:grid-cols-2 lg:items-start">
-      <header className="pt-4 text-center lg:col-span-2">
+    <div className="mx-auto grid max-w-5xl gap-3 p-3 lg:grid-cols-2 lg:items-start xl:max-w-7xl xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+      <header className="pt-4 text-center lg:col-span-2 xl:pt-1">
         <h1 className="font-serif text-4xl font-bold tracking-tight">Signatur</h1>
         <p className="mt-1 text-ink2">Ein Schiff, ein Auftrag. Gewonnen wird, wer nicht gefunden wird.</p>
       </header>
@@ -69,8 +70,8 @@ export function StartScreen(props: {
           </Button>
         </div>
       </div>
-      <div className="grid min-w-0 content-start gap-3">
-        <h2 className="px-1 font-serif text-xl font-semibold">Freie Fahrt</h2>
+      <div className="grid min-w-0 content-start gap-3 xl:grid-cols-2 xl:items-start">
+        <h2 className="px-1 font-serif text-xl font-semibold xl:col-span-2">Freie Fahrt</h2>
         <FreeVoyage onStart={props.onStart} />
       </div>
     </div>
