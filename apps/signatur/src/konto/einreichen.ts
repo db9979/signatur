@@ -2,6 +2,7 @@
 // Dazu das Nachspielen für „Fahrt ansehen“ (gleicher Kern, gleiches Ergebnis).
 import type { EquipKey, GameState, Orders } from "../core.ts";
 import { RULES, applyEquipment, newGame, resolveTurn } from "../core.ts";
+import { tagesToken } from "./tagesToken.ts";
 
 declare const __APP_VERSION__: string;
 
@@ -18,6 +19,7 @@ export interface Submission {
   orders: Orders[];
   rulesVersion: number;
   appVersion: string;
+  startToken?: string; // 0.8.1: Start-Token der Tagesfahrt (nur damit zählt sie für die Tagesliste)
 }
 
 export function submissionOf(s: GameState): Submission {
@@ -34,6 +36,7 @@ export function submissionOf(s: GameState): Submission {
     orders: s.log.map((t) => t.orders),
     rulesVersion: s.version,
     appVersion: typeof __APP_VERSION__ === "string" ? __APP_VERSION__ : "",
+    ...(s.daily && typeof localStorage !== "undefined" && tagesToken(s.daily) ? { startToken: tagesToken(s.daily) as string } : {}),
   };
 }
 

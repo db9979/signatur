@@ -198,6 +198,12 @@ export function BestenlisteScreen(props: {
                     {e.days !== undefined
                       ? `${e.days} Tagesfahrt${e.days === 1 ? "" : "en"}, ${e.wins} erfüllt`
                       : `${e.success ? "erfüllt" : "gescheitert"} · ${e.turns} Züge · Kette max. ${e.maxChain}${art === "ewig" && e.mission ? ` · ${missionName(e.mission as MissionKey, RULES)} · ${RULES.classes[e.ship as ShipClass]?.name ?? e.ship}` : ""}`}
+                    {art === "ewig" && e.seedFrei && (
+                      <span className="text-ink2" data-testid="startwert-frei" title="Freie Fahrt: Startwert vom Spieler gewählt, nicht vom Spiel vorgegeben (anders als bei der Tagesfahrt).">
+                        {" "}
+                        · Startwert frei gewählt
+                      </span>
+                    )}
                   </span>
                 </span>
                 <span className="shrink-0 text-right">

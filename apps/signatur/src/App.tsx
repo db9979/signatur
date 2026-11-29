@@ -29,6 +29,7 @@ import { probeRules } from "./probe.ts";
 import { useMedia } from "./util/bewegung.ts";
 import { useKonto } from "./konto/useKonto.ts";
 import { submittable } from "./konto/einreichen.ts";
+import { tagesTokenVergessen, useTagesToken } from "./konto/tagesToken.ts";
 import { SubmitCard } from "./components/konto/Einreichen.tsx";
 import { KontoScreen, type MailLinkInfo } from "./screens/KontoScreen.tsx";
 import { BestenlisteScreen } from "./screens/BestenlisteScreen.tsx";
@@ -92,6 +93,7 @@ export function App() {
   const [notice] = useState<string | null>(discardNotice);
   const [screen, setScreen] = useState<Screen>(ENTRY.screen);
   const konto = useKonto();
+  useTagesToken(game, !!konto.user);
   const [mailLink, setMailLink] = useState<MailLinkInfo>(ENTRY.link);
   const [viewRun, setViewRun] = useState<{ id: number; back: Screen } | null>(null);
   const [partieZiel, setPartieZiel] = useState<PartienZiel>(ENTRY.partie ?? { art: "liste" });
@@ -182,6 +184,7 @@ export function App() {
   };
   const doBegin = (g: GameState) => {
     if (intro === null) erfasseAbbruch(game, isCampaignLeg(campaign, game)); // laufende Fahrt wird ersetzt
+    if (g.daily) tagesTokenVergessen(g.daily); // neuer Versuch: eigenes Start-Token beim Auslaufen
     setGame(g);
     setOrders(defaultOrders());
     setIntro(null);

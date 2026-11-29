@@ -37,3 +37,10 @@ export async function disablePush(): Promise<void> {
   await post("/api/push/abo-loeschen", { endpoint: sub.endpoint }).catch(() => undefined);
   await sub.unsubscribe();
 }
+
+/** Abmelden: das Push-Abo dieses Geräts gleich mit entfernen (am Server und im Browser). */
+export async function abmelden(): Promise<void> {
+  const sub = await currentSubscription().catch(() => null);
+  await post("/api/konto/abmelden", sub ? { endpoint: sub.endpoint } : {}).catch(() => undefined);
+  if (sub) await sub.unsubscribe().catch(() => false);
+}

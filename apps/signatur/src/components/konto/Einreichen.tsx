@@ -6,6 +6,7 @@ import type { GameState } from "../../core.ts";
 import { AWARDS } from "../../core.ts";
 import { post } from "../../konto/api.ts";
 import { submissionOf } from "../../konto/einreichen.ts";
+import { tageslisteGrund } from "../../konto/tagesToken.ts";
 import { Button, Card } from "../ui.tsx";
 import { ansichtFuerFahrt, zeigeInBestenliste } from "../seiten/bestenlisteAnsicht.ts";
 
@@ -16,6 +17,7 @@ interface Result {
   place?: number | null;
   result?: { score: number; rank: string };
   newAwards?: string[];
+  tagesliste?: string; // warum eine Tagesfahrt nicht für die Tagesliste zählt
 }
 
 export function SubmitCard(props: { game: GameState; loggedIn: boolean; onLogin: () => void; onBoard: () => void; bar?: boolean }) {
@@ -50,7 +52,7 @@ export function SubmitCard(props: { game: GameState; loggedIn: boolean; onLogin:
         {res.duplicate ? "Schon eingereicht." : "Eingereicht und vom Server bestätigt"}
         {res.result ? ` – ${res.result.score} Punkte (${res.result.rank})` : ""}
       </p>
-      {daily && <p className="text-sm">{res.counts ? (res.place ? `Tagesliste: Platz ${res.place}.` : "Zählt für die Tagesliste.") : "Für die Tagesliste zählt nur dein erster Versuch; diese Fahrt zählt für die Bestwerte."}</p>}
+      {daily && <p className="text-sm">{res.counts ? (res.place ? `Tagesliste: Platz ${res.place}.` : "Zählt für die Tagesliste.") : tageslisteGrund(res.tagesliste)}</p>}
       {!!res.newAwards?.length && <p className="text-sm">Neu im Konto: {res.newAwards.map((k) => AWARDS.find((a) => a.key === k)?.name ?? k).join(", ")}</p>}
       <Button
         kind="ghost"
@@ -66,7 +68,7 @@ export function SubmitCard(props: { game: GameState; loggedIn: boolean; onLogin:
     </div>
   ) : (
     <div className="grid gap-2">
-      {!bar && <p className="text-sm text-ink2">{daily ? "Für die Tagesliste zählt nur der erste eingereichte Versuch des Tages." : "Gleicher Startwert = gleiche Fahrt: andere können sie vergleichen und ansehen."}</p>}
+      {!bar && <p className="text-sm text-ink2">{daily ? "Für die Tagesliste zählt nur der erste Versuch des Tages, angemeldet begonnen." : "Gleicher Startwert = gleiche Fahrt: andere können sie vergleichen und ansehen."}</p>}
       <Button onClick={send} disabled={busy} testId="einreichen" kind={bar && !daily ? "ghost" : "primary"}>
         {busy ? "Server spielt nach …" : "Ergebnis einreichen"}
       </Button>

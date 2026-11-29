@@ -78,7 +78,7 @@ export class Mailer {
   /** Grund, warum gerade nicht verschickt werden kann, oder null. */
   blocked(): string | null {
     if (this.cfg.mailMode === "aus") return "Mailversand ist abgeschaltet (MAIL_MODE=aus).";
-    if (!this.cfg.appSecret) return "APP_SECRET fehlt – ohne ihn wird keine Mail verschickt.";
+    if (!this.cfg.appSecret) return "APP_SECRET fehlt oder ist zu schwach (mindestens 32 Zeichen) – ohne ihn wird keine Mail verschickt.";
     if (this.cfg.mailMode === "smtp") {
       const s = this.settings();
       if (!s.host || !s.from) return "SMTP ist noch nicht eingerichtet (Admin-Bereich → E-Mail).";

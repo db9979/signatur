@@ -2,6 +2,9 @@
 # Automatisches Update auf dem Server (per cron alle 5 Minuten):
 # Liegt auf origin/main eine neue Versionsnummer (package.json), wird aktualisiert, gebaut und neu gestartet.
 # Protokoll: ./auto-deploy.log im Projektordner. Läuft nie doppelt (Sperrdatei).
+# Herkunftsprüfung (optional, Standard aus): DEPLOY_VERIFY=1 in der Umgebung oder in .env verlangt, dass der neue
+# Stand von origin/main mit einem vertrauten GPG- oder SSH-Schlüssel signiert ist (git verify-commit). Vorher den
+# öffentlichen Schlüssel einrichten: GPG (gpg --import) oder SSH (git config gpg.ssh.allowedSignersFile …).
 set -eu
 cd "$(dirname "$0")/.."
 LOG=auto-deploy.log
@@ -22,6 +25,14 @@ remote_v=$(git show origin/main:package.json | sed -n 's/.*"version": *"\([^"]*\
 [ -n "$remote_v" ] || { log "keine Version auf origin/main"; exit 1; }
 online_v=$(curl -s -m 5 "http://127.0.0.1:$PORT/version" || true)
 [ "$local_v" = "$remote_v" ] && [ "$online_v" = "$local_v" ] && exit 0
+
+verify=${DEPLOY_VERIFY:-$(sed -n 's/^DEPLOY_VERIFY=//p' .env 2>/dev/null | tail -1)}
+if [ "${verify:-0}" = "1" ]; then
+  if ! git verify-commit origin/main >/dev/null 2>&1; then
+    log "Signaturprüfung fehlgeschlagen: origin/main ($(git rev-parse --short origin/main)) ist nicht vertrauenswürdig signiert – kein Update"
+    exit 1
+  fi
+fi
 
 log "Update $local_v -> $remote_v (online: ${online_v:-nichts})"
 git pull -q --ff-only origin main >> "$LOG" 2>&1 || { log "pull fehlgeschlagen – lokale Änderungen?"; exit 1; }

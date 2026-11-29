@@ -89,6 +89,7 @@ export interface Entry {
   daily?: string | null;
   days?: number;
   wins?: number;
+  seedFrei?: boolean; // 0.8.1: freie Fahrt mit selbst gewähltem Startwert
 }
 
 export function fmtDateTime(ms: number | null | undefined): string {

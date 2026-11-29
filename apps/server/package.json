@@ -7,7 +7,7 @@
   "engines": { "node": ">=22.18" },
   "scripts": {
     "start": "node --disable-warning=ExperimentalWarning src/main.ts",
-    "dev": "DATA_DIR=../../.data MAIL_MODE=datei APP_SECRET=entwicklung PUBLIC_URL=http://localhost:8081 node --disable-warning=ExperimentalWarning --watch src/main.ts",
+    "dev": "DATA_DIR=../../.data MAIL_MODE=datei APP_SECRET=entwicklung-nur-lokal-7f3a9c2b1d8e4f60 PUBLIC_URL=http://localhost:8081 node --disable-warning=ExperimentalWarning --watch src/main.ts",
     "test": "node --disable-warning=ExperimentalWarning --test --test-concurrency=1 \"test/**/*.test.ts\"",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "mails": "node --disable-warning=ExperimentalWarning scripts/mail-vorschau.ts"

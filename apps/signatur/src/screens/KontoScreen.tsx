@@ -11,6 +11,7 @@ import { Friends } from "../components/konto/Freunde.tsx";
 import { Field, Status, useBusy } from "../components/konto/Feld.tsx";
 import { Button, Card } from "../components/ui.tsx";
 import { AbgleichKarte } from "../components/konto/Abgleich.tsx";
+import { abmelden } from "../konto/push.ts";
 import { SeitenKopf } from "../components/seiten/Kopf.tsx";
 
 export type MailLinkInfo = { kind: "bestaetigen" | "passwort-neu"; token: string } | null;
@@ -102,7 +103,7 @@ function AccountActions(props: { email: string; onGone: () => void }) {
   return (
     <Card title="Zugang">
       <div className="grid gap-2">
-        <Button kind="ghost" onClick={() => void post("/api/konto/abmelden").finally(props.onGone)} testId="abmelden">
+        <Button kind="ghost" onClick={() => void abmelden().finally(props.onGone)} testId="abmelden">
           Abmelden
         </Button>
         <details className="rounded-lg border border-rule p-2">

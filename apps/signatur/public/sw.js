@@ -3,6 +3,11 @@
 // Die Schnittstelle (/api/) wird nie zwischengespeichert; die Anleitung (/anleitung/) zuerst aus dem Netz, offline aus dem Cache. Dazu Web-Push (Testpush, ab 0.6.0 „Du bist dran“).
 const CACHE = "signatur-v1";
 const SHELL = ["/", "/index.html", "/manifest.webmanifest", "/icon.svg", "/icon-192.png", "/icon-512.png"];
+// Nur bekannte Seiten der App bekommen offline die App-Hülle (index.html); alles andere (z. B. /x.js) nie.
+const ROUTES = [/^\/$/, /^\/index\.html$/, /^\/(bestaetigen|passwort-neu|bestenliste|anmelden|konto|partien)\/?$/, /^\/partie\/\d{1,9}\/?$/, /^\/einladung\/[A-Za-z0-9]{6}\/?$/];
+const appRoute = (path) => ROUTES.some((re) => re.test(path));
+/** Ziel einer Benachrichtigung: nur ein Pfad der eigenen Herkunft („/…“, nicht „//host“ oder „/\host“). */
+const sameOriginPath = (u) => (typeof u === "string" && /^\/(?![\/\\])/.test(u) ? u : "/");
 
 async function precache() {
   const res = await fetch("/precache.json", { cache: "no-store" });
@@ -64,14 +69,18 @@ self.addEventListener("fetch", (e) => {
     return;
   }
   if (e.request.mode === "navigate") {
+    if (!appRoute(url.pathname)) return; // unbekannte Seite: wie ohne Service Worker
     e.respondWith(
       fetch(e.request)
         .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put("/index.html", copy));
+          // Nur eine echte App-Hülle ablegen (200, HTML) – nie Fehlerseiten oder andere Inhalte
+          if (res.status === 200 && (res.headers.get("content-type") || "").startsWith("text/html")) {
+            const copy = res.clone();
+            caches.open(CACHE).then((c) => c.put("/index.html", copy));
+          }
           return res;
         })
-        .catch(() => caches.match("/index.html")),
+        .catch(() => caches.match("/index.html").then((hit) => hit ?? Response.error())),
     );
     return;
   }
@@ -98,12 +107,12 @@ self.addEventListener("push", (e) => {
     d = { body: e.data ? e.data.text() : "" };
   }
   const title = typeof d.title === "string" ? d.title : "Signatur";
-  e.waitUntil(self.registration.showNotification(title, { body: typeof d.body === "string" ? d.body : "", tag: d.tag, icon: "/icon-192.png", badge: "/icon-192.png", data: { url: typeof d.url === "string" && d.url.startsWith("/") ? d.url : "/" } }));
+  e.waitUntil(self.registration.showNotification(title, { body: typeof d.body === "string" ? d.body : "", tag: d.tag, icon: "/icon-192.png", badge: "/icon-192.png", data: { url: sameOriginPath(d.url) } }));
 });
 
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
-  const url = (e.notification.data && e.notification.data.url) || "/";
+  const url = sameOriginPath(e.notification.data && e.notification.data.url);
   e.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
       for (const c of list) if ("focus" in c) return c.navigate(url).then((w) => (w ?? c).focus());

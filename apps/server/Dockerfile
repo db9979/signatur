@@ -1,28 +1,31 @@
 # Signatur: ein Container mit Node 22 – liefert die Spieldateien und die Schnittstelle (Konto, Bestenliste, Admin).
 # Bauen und starten aus der Wurzel des Repositorys:  docker compose up -d --build
-FROM node:22-alpine AS build
+# Basis-Image: Standard node:22-alpine; zum Festnageln auf einen Digest NODE_IMAGE=node:22-alpine@sha256:… in .env
+# setzen (Digest ermitteln: docker buildx imagetools inspect node:22-alpine). Abhängigkeiten ohne Installationsskripte.
+ARG NODE_IMAGE=node:22-alpine
+FROM ${NODE_IMAGE} AS build
 WORKDIR /src
 ENV PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
 COPY package.json package-lock.json ./
 COPY packages/signatur-core/package.json ./packages/signatur-core/package.json
 COPY apps/signatur/package.json ./apps/signatur/package.json
 COPY apps/server/package.json ./apps/server/package.json
-RUN npm ci --no-audit --no-fund
+RUN npm ci --ignore-scripts --no-audit --no-fund
 COPY packages/signatur-core ./packages/signatur-core
 COPY apps/signatur ./apps/signatur
 COPY apps/server ./apps/server
 RUN npm test && npm run build && node -p "require('./package.json').version" > apps/signatur/dist/version
 
 # Nur die Laufzeit-Abhängigkeiten des Servers (nodemailer, web-push)
-FROM node:22-alpine AS deps
+FROM ${NODE_IMAGE} AS deps
 WORKDIR /src
 COPY package.json package-lock.json ./
 COPY packages/signatur-core/package.json ./packages/signatur-core/package.json
 COPY apps/signatur/package.json ./apps/signatur/package.json
 COPY apps/server/package.json ./apps/server/package.json
-RUN npm ci --omit=dev --no-audit --no-fund -w @signatur/server --include-workspace-root=false
+RUN npm ci --ignore-scripts --omit=dev --no-audit --no-fund -w @signatur/server --include-workspace-root=false
 
-FROM node:22-alpine
+FROM ${NODE_IMAGE}
 ENV NODE_ENV=production PORT=8081 DATA_DIR=/data STATIC_DIR=/app/public
 WORKDIR /app
 COPY package.json ./

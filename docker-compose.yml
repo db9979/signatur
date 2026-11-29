@@ -1,21 +1,44 @@
 # Eigenständige Auslieferung von Signatur (getrennt von TIDEFRONT): ein Container, Node 22, SQLite im Volume ./data.
 # Start aus der Wurzel des Repositorys: docker compose up -d --build
 # Geheimnisse (APP_SECRET, ADMIN_EMAIL, PUBLIC_URL) stehen in .env neben dem Repo, nie im Repo (Vorlage: .env.example).
+# Hinter einem Reverse-Proxy: TRUST_PROXY=<IP des Proxys> in .env (siehe README „Betrieb hinter Proxy“).
 services:
   signatur:
     build:
       context: .
       dockerfile: apps/server/Dockerfile
+      args:
+        # Optional auf einen Digest festnageln, z. B. NODE_IMAGE=node:22-alpine@sha256:… (README „Image festnageln“)
+        NODE_IMAGE: ${NODE_IMAGE:-node:22-alpine}
     image: signatur:latest
     container_name: signatur
     ports:
-      - "${SIGNATUR_PORT:-8081}:8081"
+      # SIGNATUR_BIND=127.0.0.1 o. ä., wenn der Proxy auf demselben Rechner läuft
+      - "${SIGNATUR_BIND:-0.0.0.0}:${SIGNATUR_PORT:-8081}:8081"
     env_file:
       - path: .env
         required: false
     environment:
       PUBLIC_URL: ${PUBLIC_URL:-https://signatur.metaluna9.i234.me}
+      # Altwert 1 (jede Gegenstelle gilt als Proxy) bleibt erlaubt, erzeugt aber eine Warnung im Protokoll
       TRUST_PROXY: ${TRUST_PROXY:-1}
     volumes:
       - ./data:/data
     restart: unless-stopped
+    # Härtung: begrenzte Mittel, keine Rechte außer denen zum Übergeben von /data (der Dienst gibt root danach ab),
+    # keine neuen Rechte über setuid-Programme, schreibgeschütztes Dateisystem bis auf /data und /tmp.
+    mem_limit: 512m
+    cpus: 1.5
+    pids_limit: 200
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - SETUID
+      - SETGID
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777

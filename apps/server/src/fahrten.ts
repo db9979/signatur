@@ -141,7 +141,7 @@ export function fahrtenRoutes(r: Router, ctx: Ctx): void {
     const id = Number(req.params.id);
     const row = Number.isInteger(id) ? (ctx.db.prepare("SELECT r.*, u.name FROM runs r JOIN users u ON u.id = r.user_id WHERE r.id = ?").get(id) as unknown as RunRow | undefined) : undefined;
     if (!row || (row.hidden && u.role !== "admin" && u.id !== row.user_id)) throw new HttpError(404, "Fahrt nicht gefunden.");
-    if (!mayView(ctx, u, row)) throw new HttpError(403, "Diese Tagesfahrt lässt sich erst ansehen, wenn du deine eigene eingereicht hast.");
+    if (!mayView(ctx, u, row)) throw new HttpError(403, "Fremde Tagesfahrten lassen sich erst nach Tagesende ansehen – am Folgetag nur, wenn du deine eigene eingereicht hast.");
     return {
       ...entry(row, 0, u.id),
       rulesVersion: row.rules_version,

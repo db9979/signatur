@@ -36,7 +36,7 @@ if (!base) {
   const port = 18082;
   base = `http://localhost:${port}`;
   server = spawn("node", ["--disable-warning=ExperimentalWarning", new URL("../../server/src/main.ts", import.meta.url).pathname], {
-    env: { ...process.env, PORT: String(port), DATA_DIR: data, MAIL_MODE: "datei", APP_SECRET: "e2e-geheimnis-123", ADMIN_EMAIL: ADMIN, PUBLIC_URL: base, JOBS: "0", TEST_HILFEN: "1", STATIC_DIR: new URL("../dist", import.meta.url).pathname },
+    env: { ...process.env, PORT: String(port), DATA_DIR: data, MAIL_MODE: "datei", APP_SECRET: "e2e-leuchtturm-7f3a9c2b1d8e4f60a5c3", ADMIN_EMAIL: ADMIN, PUBLIC_URL: base, JOBS: "0", TEST_HILFEN: "1", STATIC_DIR: new URL("../dist", import.meta.url).pathname },
     stdio: "inherit",
   });
 }
