@@ -14,6 +14,7 @@ import { useCamera } from "./karte/kamera.ts";
 import { MarksLayer, visibleMarks } from "./karte/Marken.tsx";
 import { ShipMarker, useGlide, type Pt } from "./karte/Schiff.tsx";
 import { EnvLayer } from "./karte/Umwelt.tsx";
+import { TargetsLayer } from "./karte/Ziele.tsx";
 import { HEX_W, S, along, center, hexAt, hexPoints, mapSize } from "./mapGeom.ts";
 import { ReplayLayer, TruthLayer } from "./TruthLayer.tsx";
 
@@ -157,7 +158,8 @@ export function HexMap(p: HexMapProps) {
         data-rows={s.map.rows}
         onClick={onClick}
       >
-        <TerrainLayer map={s.map} uid={uid} sea={env.weather === "seegang" ? "seegang" : "ruhig"} exitLabel="▲ Ausgang Nord" />
+        <TerrainLayer map={s.map} uid={uid} sea={env.weather === "seegang" ? "seegang" : "ruhig"} />
+        {!p.truth && !p.replay && <TargetsLayer state={s} w={w} />}
         <EnvLayer env={env} uid={uid} w={w} h={h} ship={p.truth ? null : shipPt} />
         {(p.reachable ?? []).map((hx) => {
           const hl = p.highlight?.has(key(hx));

@@ -4,9 +4,10 @@ import type { GameState, Mark, ThreatType } from "../../core.ts";
 import { S, center } from "../mapGeom.ts";
 import { Glyph, GlyphIcon, threatName } from "./Symbole.tsx";
 
-/** Marken, die während der Fahrt gelten (Lagebrief, Minen, Hubschrauber, Sichtungen des letzten Zugs). */
+/** Marken, die während der Fahrt gelten (Lagebrief, Minen, Hubschrauber, Sichtungen des letzten Zugs; Missionsziele
+ *  zeichnet die Zielebene). */
 export function visibleMarks(s: GameState): Mark[] {
-  return s.marks.filter((m) => m.source === "lagebrief" || m.source === "mine" || m.source === "heli" || m.turn >= s.turn - 1);
+  return s.marks.filter((m) => m.source !== "ziel" && (m.source === "lagebrief" || m.source === "mine" || m.source === "heli" || m.turn >= s.turn - 1));
 }
 
 function suspected(m: Mark): boolean {

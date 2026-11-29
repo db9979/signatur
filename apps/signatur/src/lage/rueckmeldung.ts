@@ -1,8 +1,10 @@
 // Rückmeldung nach jedem Zug: was hat sich geändert und warum – nur aus Spielerwissen (Meldungen, Peilungen,
 // Marken, eigene Befehle und eigene Schäden). Die Gründe sind Vermutungen aus der eigenen Haltung und der Karte.
-import type { AttackRecord, BearingLine, Emission, Env, GameState, Mark, Orders, Speed } from "../core.ts";
-import { RULES, angleDiff, aspectFor, bearing, dist, fmtBearing, hasLos, sensorRange } from "../core.ts";
+import type { AttackRecord, BearingLine, Emission, Env, GameState, Mark, Message, Orders, Speed } from "../core.ts";
+import { RULES, angleDiff, buildDebrief, aspectFor, bearing, dist, fmtBearing, hasLos, sensorRange } from "../core.ts";
 import { LINKS, knownChains } from "./wissen.ts";
+import type { AttackAnim } from "./angriff.ts";
+import { attacksOf, parseAttack } from "./angriff.ts";
 
 export type Tone = "gut" | "schlecht" | "info";
 
@@ -46,7 +48,7 @@ interface Ctx {
   from: { c: number; r: number };
   to: { c: number; r: number };
   turn: number;
-  text: string; // alle Meldungen dieses Zugs
+  breaks: Message[]; // eigene Eingriffe gegen die Kette in diesem Zug (Ereignis „kette“)
   env: Env;
   prevEnv: Env | null;
 }
@@ -56,9 +58,11 @@ function signatureReasons(c: Ctx, better: boolean, deg: number | null): string[]
   const out: string[] = [];
   const { cur, prev } = c;
   if (better) {
-    if (/Haken geschlagen/.test(c.text)) out.push("Haken geschlagen");
-    if (/Störsender/.test(c.text)) out.push("Störsender wirkt");
-    if (/Feuerlösung verloren/.test(c.text)) out.push("still und Kurswechsel");
+    for (const m of c.breaks) {
+      if (m.event?.quelle === "Störsender") out.push("Störsender wirkt");
+      else if (/^Haken/.test(m.text)) out.push("Haken geschlagen");
+      else if (/^Feuerlösung/.test(m.text)) out.push("still und Kurswechsel");
+    }
     if (prev && EM_RANK[cur.emission] < EM_RANK[prev.emission]) out.push(cur.emission === "still" ? "seit du still bist" : "seit du die Abstrahlung begrenzt");
     if (prev && SP_RANK[cur.speed] < SP_RANK[prev.speed]) out.push("seit du langsamer fährst");
     if (deg !== null && cur.refBearing !== null && angleDiff(cur.refBearing, deg) < 30) {
@@ -97,26 +101,27 @@ function because(r: string[]): string {
   return r.length ? ` – ${r.slice(0, 2).join(" und ")}` : "";
 }
 
-function attackLines(a: AttackRecord): FeedbackLine[] {
-  const all = a.lines.join(" ");
-  if (a.kind === "geschuetz") return [{ tone: a.hits ? "gut" : "info", text: a.lines[0] ?? "Bordgeschütz gefeuert." }];
-  if (a.kind === "mine") return [{ tone: "schlecht", text: `Minentreffer – Rumpf −${RULES.damage.mine}, Feuer an Bord.` }];
-  if (a.kind === "torpedo")
-    return [{ tone: a.hits ? "schlecht" : "gut", text: a.hits ? `Torpedotreffer – Rumpf −${RULES.damage.torpedo}, Feuer an Bord.` : "Torpedo läuft vorbei." }];
-  if (/Fehlmeldung/.test(all)) return [{ tone: "gut", text: `${a.count} Flugkörper suchen an einem falschen Ort und fliegen vorbei.` }];
+function attackLines(a: AttackRecord, anim: AttackAnim | null): FeedbackLine[] {
+  if (a.by === "spieler" || a.kind === "geschuetz") return [{ tone: a.hits ? "gut" : "info", text: a.lines[0] ?? "Schuss abgegeben." }];
+  const x = anim ?? parseAttack(a);
+  const who = x.target === "versorger" ? "Versorger" : "Rumpf";
+  if (a.kind === "mine") return [{ tone: "schlecht", text: `Minentreffer – ${who} −${x.damage || "?"}.` }];
+  if (x.wrongPlace) return [{ tone: "gut", text: a.kind === "torpedo" ? "Der Angriff galt einem falschen Ort – vorbei." : `${x.count} Flugkörper suchen an einem falschen Ort und fliegen vorbei.` }];
+  if (a.kind === "torpedo") {
+    const name = (a.lines[0] ?? "Torpedo").replace(/[!(].*$/, "").trim();
+    const p = x.evade !== null && x.evade > 0 ? ` (Abwehr ${Math.round(x.evade * 100)} %)` : "";
+    return [{ tone: x.hits ? "schlecht" : "gut", text: x.hits ? `${name}: Treffer${p} – ${who} −${x.damage}.` : `${name}: verliert dich${p}.` }];
+  }
   const used: string[] = [];
-  const fla = /Flugabwehr-FK: (\d+) abgefeuert, (\d+)(?: Flugkörper)? zerstört/.exec(all);
-  const tk = /Täuschkörper: (\d+) abgelenkt/.exec(all);
-  const ciws = /Nahbereichsabwehr: (\d+) zerstört/.exec(all);
-  if (fla) used.push(`Fla ${fla[2]}`);
-  if (tk) used.push(`Täuschkörper ${tk[1]}`);
-  if (ciws) used.push(`Nahbereich ${ciws[1]}`);
-  const warn = /Warnzeit (\w+)/.exec(all)?.[1];
-  const tail = warn ? ` Warnzeit ${warn}.` : "";
+  if (x.flaFired) used.push(`Fla ${x.flaKilled}`);
+  if (x.decoys) used.push(`Täuschkörper ${x.decoyFooled}`);
+  if (x.ciwsKilled) used.push(`Nahbereich ${x.ciwsKilled}`);
+  const tail = x.warning ? ` Warnzeit ${x.warning}.` : "";
+  const on = x.target === "versorger" ? " auf den Versorger" : "";
   return [
     {
-      tone: a.hits ? "schlecht" : "gut",
-      text: `Anflug ${a.count} Flugkörper: ${used.join(", ") || "keine Abwehr"} – ${a.hits ? `${a.hits} Treffer, Rumpf −${a.hits * RULES.damage.missile}` : "alle abgewehrt"}.${tail}`,
+      tone: x.hits ? "schlecht" : "gut",
+      text: `Anflug${on} ${x.count} Flugkörper: ${used.join(", ") || "keine Abwehr"} – ${x.hits ? `${x.hits} Treffer, ${who} −${x.damage}` : "alle abgewehrt"}.${tail}`,
     },
   ];
 }
@@ -132,10 +137,12 @@ export function turnFeedback(s: GameState): Feedback | null {
   const cur = rec.orders;
   const prev = s.log[n - 2]?.orders ?? null;
   const msgs = s.messages.filter((m) => m.turn === n);
-  const c: Ctx = { s, cur, prev, from: rec.from, to: rec.to, turn: n, text: msgs.map((m) => m.text).join(" "), env: rec.env, prevEnv: s.log[n - 2]?.env ?? null };
+  const c: Ctx = { s, cur, prev, from: rec.from, to: rec.to, turn: n, breaks: msgs.filter((m) => m.event?.art === "kette"), env: rec.env, prevEnv: s.log[n - 2]?.env ?? null };
   const lines: FeedbackLine[] = [];
 
-  for (const a of rec.attacks) lines.push(...attackLines(a));
+  const anims = attacksOf(s, n);
+  let ai = 0;
+  for (const a of rec.attacks) lines.push(...attackLines(a, a.by === "spieler" || a.kind === "geschuetz" ? null : (anims[ai++] ?? null)));
 
   const before = knownChains(s, n - 1);
   const after = knownChains(s, n);
@@ -157,7 +164,7 @@ export function turnFeedback(s: GameState): Feedback | null {
   const now = bearingsOf(s.bearings, n);
   for (const o of old) {
     if (now.some((x) => x.label === o.label && angleDiff(x.bearing, o.bearing) <= 25)) continue;
-    const wasTrack = s.messages.some((m) => m.turn === n - 1 && m.text.includes(`auf ${fmtBearing(o.bearing)} schaltet`));
+    const wasTrack = s.messages.some((m) => m.turn === n - 1 && m.event?.art === "verfolgung" && m.event.peilung !== undefined && angleDiff(m.event.peilung, o.bearing) < 1);
     lines.push({ tone: "gut", text: `${o.label} auf ${fmtBearing(o.bearing)} ${wasTrack ? "verfolgt" : "tastet"} nicht mehr${because(geometryReasons(c, true, o.bearing))}.` });
   }
   for (const x of now) {
@@ -166,10 +173,14 @@ export function turnFeedback(s: GameState): Feedback | null {
   }
 
   for (const m of msgs) {
-    if (/^(Eigenes Radar|Ausguck|Schleppsonar|Bordhubschrauber):/.test(m.text)) lines.push({ tone: "info", text: m.text.replace(/ In Reichweite des Bordgeschützes\./, " (Geschütz in Reichweite).") });
-    if (/^(Es wird|Wetterwechsel)/.test(m.text)) lines.push({ tone: "info", text: m.text });
-    if (/^Brand gelöscht/.test(m.text)) lines.push({ tone: "gut", text: "Brand gelöscht – IR und Sicht wieder normal." });
-    if (/Durchbruch!|sinkt|Zeit abgelaufen/.test(m.text)) lines.push({ tone: /Durchbruch/.test(m.text) ? "gut" : "schlecht", text: m.text });
+    const e = m.event;
+    if (e?.art === "sichtung" || e?.art === "sonar" || e?.art === "aktivsonar") lines.push({ tone: e.art === "aktivsonar" ? "schlecht" : "info", text: m.text.replace(/ In Reichweite des Bordgeschützes\./, " (Geschütz in Reichweite).") });
+    else if (e?.art === "wetter" || e?.art === "auftrag") lines.push({ tone: e.art === "auftrag" && m.level === "info" ? "gut" : "info", text: m.text });
+    else if (e?.art === "mine" && e.quelle === "Minenmeidesonar") lines.push({ tone: "info", text: m.text });
+    else if (/^Brand gelöscht/.test(m.text)) lines.push({ tone: "gut", text: "Brand gelöscht – IR und Sicht wieder normal." });
+  }
+  if (s.status !== "laufend" && n === s.log.length) {
+    lines.push({ tone: s.status === "durchbruch" ? "gut" : "schlecht", text: `${buildDebrief(s, RULES).title}.` });
   }
   if (!lines.length) lines.push({ tone: "info", text: "Ruhige Lage – keine neuen Hinweise auf den Gegner." });
   return { turn: n, lines };

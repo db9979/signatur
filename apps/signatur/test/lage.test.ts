@@ -1,7 +1,7 @@
 // Spielerwissen: Kette aus Meldungen, Rückmeldung, Risiko, Warnungen – ohne die wahre Lage zu lesen.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import type { GameState, Message } from "../src/core.ts";
+import type { GameState, Message, PlayerEvent } from "../src/core.ts";
 import { RULES, applyEquipment, defaultOrders, exitDistances, key, movePaths, newGame, resolveTurn } from "../src/core.ts";
 import { knownChains } from "../src/lage/wissen.ts";
 import { turnFeedback } from "../src/lage/rueckmeldung.ts";
@@ -9,10 +9,14 @@ import { riskPreview, riskLevel } from "../src/lage/risiko.ts";
 import { warnings, highlightHexes } from "../src/lage/hilfe.ts";
 import { parseAttack } from "../src/lage/angriff.ts";
 
-const msg = (turn: number, text: string): Message => ({ turn, level: "info", text });
+const msg = (turn: number, text: string, event?: PlayerEvent): Message => ({ turn, level: "info", text, ...(event ? { event } : {}) });
 
-test("Kette aus Meldungen: Verfolgen, dann Melden, dann ohne Meldung vermutet fallend", () => {
-  const messages = [msg(1, "ESM: Radar auf 030 tastet."), msg(2, "GEFAHR: Radar auf 031 schaltet auf Verfolgung."), msg(3, "VORSICHT: Funkspruch abgefangen – jemand meldet ein Schiff in deinem Seegebiet.")];
+test("Kette aus Ereignissen: Verfolgen, dann Melden, dann ohne Meldung vermutet fallend", () => {
+  const messages = [
+    msg(1, "ESM: Radar auf 030 tastet.", { art: "peilung", zug: 1, quelle: "Radar", peilung: 30 }),
+    msg(2, "GEFAHR: Radar auf 031 schaltet auf Verfolgung.", { art: "verfolgung", zug: 2, quelle: "Radar", peilung: 31 }),
+    msg(3, "VORSICHT: Funkspruch abgefangen – jemand meldet ein Schiff in deinem Seegebiet.", { art: "funkspruch", zug: 3 }),
+  ];
   const s = { messages, marks: [], turn: 5 };
   const k3 = knownChains(s, 3)[0];
   assert.equal(k3?.stage, 3);
@@ -23,9 +27,18 @@ test("Kette aus Meldungen: Verfolgen, dann Melden, dann ohne Meldung vermutet fa
   assert.equal(k4?.sure, false);
 });
 
+test("Meldungstexte ohne Ereignis zählen nicht (kein Regex auf Texte)", () => {
+  const k = knownChains({ messages: [msg(1, "GEFAHR: Radar auf 031 schaltet auf Verfolgung.")], marks: [], turn: 2 });
+  assert.equal(k[0]?.stage, 0);
+});
+
 test("Haken schlagen begrenzt die vermutete Kette, Anflug lässt die Feuerlösung stehen", () => {
   const s = {
-    messages: [msg(1, "GEFAHR: Feuerleitradar auf 100 – Feuerlösung!"), msg(2, "ANFLUG! 4 Flugkörper (Batterie), Peilung 100."), msg(4, "Haken geschlagen: Meldung ungültig, Kette fällt auf Verfolgen.")],
+    messages: [
+      msg(1, "GEFAHR: Feuerleitradar auf 100 – Feuerlösung!", { art: "feuerleitung", zug: 1, quelle: "Feuerleitung", peilung: 100 }),
+      msg(2, "ANFLUG! 4 Flugkörper (Batterie), Peilung 100.", { art: "anflug", zug: 2, quelle: "Flugkörperbatterie", peilung: 100 }),
+      msg(4, "Haken geschlagen: Meldung ungültig, Kette fällt auf Verfolgen.", { art: "kette", zug: 4, kette: 2 }),
+    ],
     marks: [],
     turn: 5,
   };
@@ -34,22 +47,45 @@ test("Haken schlagen begrenzt die vermutete Kette, Anflug lässt die Feuerlösun
   assert.equal(knownChains(s, 4)[0]?.stage, 2);
 });
 
-test("Torpedo zählt zur U-Boot-Seite", () => {
-  const k = knownChains({ messages: [msg(1, "TORPEDO! Peilung 200.")], marks: [], turn: 2 });
+test("Torpedo eines U-Boots zählt zur U-Boot-Seite, U-Jagd-Torpedo zur Küste", () => {
+  const k = knownChains({ messages: [msg(1, "TORPEDO! Peilung 200.", { art: "torpedo", zug: 1, quelle: "U-Boot", peilung: 200 })], marks: [], turn: 2 });
   assert.equal(k[1]?.stage, 5);
   assert.equal(k[0]?.stage, 0);
+  const j = knownChains({ messages: [msg(1, "LEICHTTORPEDO!", { art: "torpedo", zug: 1, quelle: "U-Jagd-Hubschrauber", peilung: 90 })], marks: [], turn: 2 });
+  assert.equal(j[0]?.stage, 5);
 });
 
-test("Angriffszeilen werden für die Animation gelesen", () => {
-  const a = parseAttack({
-    turn: 3,
-    by: "batterie-4",
-    kind: "flugkoerper",
-    count: 4,
-    hits: 1,
-    lines: ["ANFLUG! 4 Flugkörper (Batterie), Peilung 012.", "Warnzeit lang (…).", "Flugabwehr-FK: 3 abgefeuert, 1 Flugkörper zerstört.", "Täuschkörper: 2 abgelenkt (Radar 2 → 85 %, IR 3 → 60 %).", "Nahbereichsabwehr: 1 zerstört.", "1 Treffer!"],
-  });
-  assert.deepEqual([a.bearing, a.decoyFooled, a.ciwsKilled, a.flaFired, a.hits], [12, 2, 1, 3, 1]);
+test("Abschütteln beginnt mit bekannter Kette 2", () => {
+  const k = knownChains({ messages: [], marks: [], turn: 1, mission: "abschuetteln" });
+  assert.equal(k[0]?.stage, RULES.missions.abschuetteln.startChain);
+});
+
+test("Angriff wird aus dem strukturierten Detail gelesen", () => {
+  const a = parseAttack(
+    {
+      turn: 3,
+      by: "batterie-4",
+      kind: "flugkoerper",
+      count: 4,
+      hits: 1,
+      lines: ["ANFLUG! …"],
+      detail: {
+        anzahl: 4,
+        warnzeit: "lang",
+        flugkoerper: [
+          { fla: true, tk: null, ciws: null, treffer: false },
+          { fla: false, tk: true, ciws: null, treffer: false },
+          { fla: false, tk: true, ciws: null, treffer: false },
+          { fla: null, tk: false, ciws: true, treffer: false },
+        ],
+        treffer: 1,
+        schaden: 2,
+        ziel: "schiff",
+      },
+    },
+    12,
+  );
+  assert.deepEqual([a.bearing, a.decoyFooled, a.ciwsKilled, a.flaFired, a.flaKilled, a.hits, a.damage, a.warning], [12, 2, 1, 3, 1, 1, 2, "lang"]);
 });
 
 function play(seed: string, turns: number): GameState {

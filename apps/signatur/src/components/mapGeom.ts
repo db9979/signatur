@@ -1,6 +1,6 @@
 // Geometrie der Seekarte (SVG-Einheiten) und Zeichen der Bedrohungen – gemeinsam für Karte und Gegnersicht.
 import type { Hex, ThreatType } from "../core.ts";
-import { pixel } from "../core.ts";
+import { hexAt as coreHexAt, pixel } from "../core.ts";
 
 export const S = 10;
 export const PAD = 3;
@@ -41,23 +41,10 @@ export function mapSize(m: { cols: number; rows: number }): { w: number; h: numb
 /** Breite eines Felds in SVG-Einheiten (für die Mindestgröße zum Antippen). */
 export const HEX_W = S * SQ3;
 
-/** Feld unter einem Punkt (SVG-Einheiten): nächster Mittelpunkt, null außerhalb der Karte. */
+/** Feld unter einem Punkt (SVG-Einheiten) über hexAt des Kerns; null außerhalb der Karte. */
 export function hexAt(m: { cols: number; rows: number }, x: number, y: number): Hex | null {
-  const r0 = Math.round((y - S - PAD - TOP) / (1.5 * S));
-  let best: Hex | null = null;
-  let bestD = Infinity;
-  for (let r = r0 - 1; r <= r0 + 1; r++) {
-    if (r < 0 || r >= m.rows) continue;
-    for (let c = 0; c < m.cols; c++) {
-      const p = center({ c, r });
-      const d = (p.x - x) ** 2 + (p.y - y) ** 2;
-      if (d < bestD) {
-        bestD = d;
-        best = { c, r };
-      }
-    }
-  }
-  return best && bestD <= S * S ? best : null;
+  const h = coreHexAt(x - (S * SQ3) / 2 - PAD, y - S - PAD - TOP, S);
+  return h.c >= 0 && h.c < m.cols && h.r >= 0 && h.r < m.rows ? h : null;
 }
 
 /** Punkt in Peilrichtung `deg` (0 = Nord) im Abstand `len` SVG-Einheiten. */

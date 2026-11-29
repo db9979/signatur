@@ -45,13 +45,29 @@ export function applyTheme(theme: Theme): void {
   document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
 }
 
-/** Gespeicherte Fahrt laden; alte oder beschädigte Stände werden verworfen. */
+/** Hinweis, wenn ein alter Spielstand verworfen wurde (Regelversion älter als die laufende). */
+let discarded: string | null = null;
+
+export function discardNotice(): string | null {
+  return discarded;
+}
+
+export function noteDiscarded(what: string, version: unknown): void {
+  const v = typeof version === "number" ? ` (Regelversion ${version})` : "";
+  discarded = `${what}${v} passte nicht mehr zu den Regeln (Version ${RULES.version}) und wurde verworfen.`;
+}
+
+/** Gespeicherte Fahrt laden; alte oder beschädigte Stände werden verworfen (mit Hinweis). */
 export function loadGame(): GameState | null {
   try {
     const raw = localStorage.getItem(GAME_KEY);
     if (!raw) return null;
     const s = JSON.parse(raw) as GameState;
-    if (s.version !== RULES.version || !s.map || !Array.isArray(s.log)) return null;
+    if (s.version !== RULES.version || !s.map || !Array.isArray(s.log)) {
+      noteDiscarded("Die gespeicherte Fahrt", s?.version);
+      localStorage.removeItem(GAME_KEY);
+      return null;
+    }
     return s;
   } catch {
     return null;

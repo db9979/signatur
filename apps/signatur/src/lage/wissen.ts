@@ -1,6 +1,8 @@
 // Was der Spieler über die gegnerischen Ketten wissen kann – nur aus seinen eigenen Meldungen (ESM-Peilungen,
-// abgefangene Funksprüche, Feuerleitradar, Anflüge). Die wahre Kette (state.sides, log.chains) wird nie gelesen.
-import type { GameState, Message } from "../core.ts";
+// abgefangene Funksprüche, Feuerleitradar, Anflüge, Aktivsonar). Gelesen werden die strukturierten Ereignisse
+// (Message.event); die wahre Kette (state.sides, log.chains) wird nie gelesen.
+import type { GameState, Message, MissionKey } from "../core.ts";
+import { RULES } from "../core.ts";
 
 export type WarnLevel = "vorsicht" | "gefahr" | "anflug";
 export type SideKey = "kueste" | "uboot";
@@ -26,30 +28,34 @@ export interface SideKnowledge {
   level: WarnLevel | null;
 }
 
-const NUM = /auf (\d{3})|Peilung (\d{3})/;
-
-function bearingOf(text: string): number | null {
-  const m = NUM.exec(text);
-  const v = m?.[1] ?? m?.[2];
-  return v === undefined ? null : Number(v);
-}
-
-/** Hinweise einer einzelnen Meldung auf eine gegnerische Kette. */
+/** Hinweise einer einzelnen Meldung auf eine gegnerische Kette (nur über das strukturierte Ereignis). */
 export function evidenceOf(m: Message): { side: SideKey; ev: Evidence } | null {
-  const t = m.text;
-  const b = bearingOf(t);
-  if (/TORPEDO!/.test(t)) return { side: "uboot", ev: { stage: 5, bearing: b, text: "Torpedo im Wasser" } };
-  if (/ANFLUG!/.test(t)) return { side: "kueste", ev: { stage: 5, bearing: b, text: "Flugkörper im Anflug" } };
-  if (/Feuerleitradar/.test(t)) return { side: "kueste", ev: { stage: 4, bearing: b, text: "Feuerleitradar hat dich" } };
-  if (/Funkspruch abgefangen/.test(t)) return { side: "kueste", ev: { stage: 3, bearing: null, text: "Meldung an einen Schützen abgefangen" } };
-  if (/auf Verfolgung/.test(t)) return { side: "kueste", ev: { stage: 2, bearing: b, text: "Radar verfolgt dich" } };
-  if (/Radar auf \d{3} tastet|Flugzeugradar|Navigationsradar eines Schnellboots/.test(t))
-    return { side: "kueste", ev: { stage: 1, bearing: b, text: "Sensor tastet in deiner Nähe" } };
-  if (/Haken geschlagen/.test(t)) return { side: "kueste", ev: { stage: 2, cap: true, bearing: null, text: "Haken: Meldung ungültig" } };
-  if (/Feuerlösung verloren/.test(t)) return { side: "kueste", ev: { stage: 3, cap: true, bearing: null, text: "Feuerlösung gebrochen" } };
-  const jam = /Störsender: Radarspur gestört, Kette fällt auf (\d)/.exec(t);
-  if (jam) return { side: "kueste", ev: { stage: Number(jam[1]), cap: true, bearing: null, text: "Radarspur gestört" } };
-  return null;
+  const e = m.event;
+  if (!e) return null;
+  const b = e.peilung ?? null;
+  const q = e.quelle;
+  switch (e.art) {
+    case "torpedo":
+      // Gegnerische U-Boote haben eine eigene Kette; U-Jagd, Zerstörer und Flugzeuge melden an die Küste.
+      return { side: q === "U-Boot" ? "uboot" : "kueste", ev: { stage: 5, bearing: b, text: q ? `Torpedo (${q})` : "Torpedo im Wasser" } };
+    case "anflug":
+      return { side: "kueste", ev: { stage: 5, bearing: b, text: q ? `Flugkörper (${q})` : "Flugkörper im Anflug" } };
+    case "feuerleitung":
+      return { side: "kueste", ev: { stage: 4, bearing: b, text: "Feuerleitradar hat dich" } };
+    case "funkspruch":
+      return { side: "kueste", ev: { stage: 3, bearing: null, text: "Meldung an einen Schützen abgefangen" } };
+    case "verfolgung":
+      return { side: "kueste", ev: { stage: 2, bearing: b, text: "Radar verfolgt dich" } };
+    case "peilung":
+      return { side: "kueste", ev: { stage: 1, bearing: b, text: q ? `${q} tastet in deiner Nähe` : "Sensor tastet in deiner Nähe" } };
+    case "aktivsonar":
+      return { side: "kueste", ev: { stage: 1, bearing: b, text: q ? `Aktivsonar (${q}) sucht dich` : "Aktivsonar sucht dich" } };
+    case "kette":
+      if (e.kette === undefined) return null;
+      return { side: "kueste", ev: { stage: e.kette, cap: true, bearing: null, text: e.quelle === "Störsender" ? "Radarspur gestört" : m.text.replace(/[.:].*$/, "") } };
+    default:
+      return null;
+  }
 }
 
 export function levelOf(stage: number): WarnLevel | null {
@@ -59,13 +65,22 @@ export function levelOf(stage: number): WarnLevel | null {
   return null;
 }
 
+type KnowState = Pick<GameState, "messages" | "marks" | "turn"> & { mission?: MissionKey };
+
 /** Vermuteter Kettenstand je Seite nach Zug `upTo` (Standard: letzter gespielter Zug). */
-export function knownChains(s: Pick<GameState, "messages" | "marks" | "turn">, upTo?: number): SideKnowledge[] {
+export function knownChains(s: KnowState, upTo?: number): SideKnowledge[] {
   const last = upTo ?? s.turn - 1;
   const res: Record<SideKey, SideKnowledge> = {
     kueste: { side: "kueste", name: "Küste", stage: 0, sure: false, lastSeen: 0, bearing: null, evidence: [], level: null },
     uboot: { side: "uboot", name: "U-Boot", stage: 0, sure: false, lastSeen: 0, bearing: null, evidence: [], level: null },
   };
+  // Abschütteln: Start mit bekannter Kette (der Fühlungshalter kreist über dir – steht im Auftrag)
+  if (s.mission === "abschuetteln") {
+    const k = res.kueste;
+    k.stage = RULES.missions.abschuetteln.startChain;
+    k.sure = true;
+    k.evidence = [{ stage: k.stage, bearing: null, text: "Fühlungshalter kreist über dir" }];
+  }
   for (let t = 1; t <= last; t++) {
     const byside: Record<SideKey, Evidence[]> = { kueste: [], uboot: [] };
     for (const m of s.messages) {
@@ -97,5 +112,10 @@ export function knownChains(s: Pick<GameState, "messages" | "marks" | "turn">, u
 /** Soll die Zeile einer Seite angezeigt werden? Küste immer, U-Boot nur bei Verdacht oder Hinweis. */
 export function sideRelevant(k: SideKnowledge, s: Pick<GameState, "marks">): boolean {
   if (k.side === "kueste") return true;
-  return k.lastSeen > 0 || s.marks.some((m) => m.kind === "uboot");
+  return k.lastSeen > 0 || s.marks.some((m) => m.kind === "uboot" && !m.variant);
+}
+
+/** Meldungen einer Ereignisart in einem Zug (Spielersicht). */
+export function eventsOf(s: Pick<GameState, "messages">, turn: number, art: NonNullable<Message["event"]>["art"]): Message[] {
+  return s.messages.filter((m) => m.turn === turn && m.event?.art === art);
 }
