@@ -203,11 +203,46 @@ await admin.getByTestId("ansehen").first().click();
 await admin.getByTestId("eigene-sicht").waitFor();
 await shot(admin, out, "desktop-8-fahrt-ansicht", "Fahrt ansehen (Desktop)");
 
+// Anordnung der Konto-Bildschirme je Größe (Handy 390×844, PC 1280×720): Konto, Admin (alle Bereiche), Bestenliste,
+// Fahrt ansehen; kein waagerechtes Überlaufen (shot prüft es).
+for (const [tag, vp] of [["pc", { width: 1280, height: 720 }], ["handy", { width: 390, height: 844 }]]) {
+  await admin.setViewportSize(vp);
+  await admin.goto(`${base}/konto`);
+  await admin.getByTestId("kapitaen-name").waitFor();
+  await shot(admin, out, `${tag}-konto`, `Konto (${tag})`);
+  await admin.getByTestId("admin-oeffnen").click();
+  for (const [name, wait] of [["Spieler", "admin-spieler-zeile"], ["Codes", "code-anlegen"], ["E-Mail", "mail-protokoll"], ["Fahrten", "admin-fahrten"], ["Betrieb", "betrieb"]]) {
+    await admin.getByRole("radio", { name }).click();
+    await admin.getByTestId(wait).first().waitFor();
+    await admin.waitForTimeout(150);
+    await shot(admin, out, `${tag}-admin-${name.toLowerCase().replace("-", "")}`, `Admin ${name} (${tag})`);
+  }
+  await admin.goto(`${base}/bestenliste`);
+  await admin.getByTestId("bestenliste-eintraege").waitFor();
+  await shot(admin, out, `${tag}-bestenliste`, `Bestenliste (${tag})`);
+  await admin.getByTestId("ansehen").first().click();
+  await admin.getByTestId("eigene-sicht").waitFor();
+  await admin.getByTestId("eigen-vor").click();
+  await admin.waitForTimeout(200);
+  await shot(admin, out, `${tag}-fahrt-ansicht`, `Fahrt ansehen (${tag})`);
+  await admin.getByRole("radio", { name: "Gegnersicht" }).click();
+  await admin.getByTestId("gegnersicht").waitFor();
+  await admin.waitForTimeout(200);
+  await shot(admin, out, `${tag}-fahrt-ansicht-gegner`, `Fahrt ansehen, Gegnersicht (${tag})`);
+  if (tag === "pc") {
+    const scroll = await admin.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
+    if (scroll > 1) fail(`Fahrt ansehen (PC): Seite scrollt um ${scroll} px`);
+  }
+}
+
 // Abmelden
 await page.goto(base);
 await page.getByTestId("konto-oeffnen").click();
 await page.getByTestId("abmelden").click();
 await page.getByTestId("feld-email").waitFor();
+await shot(page, out, "handy-anmelden", "Anmelden (Handy)");
+await page.setViewportSize({ width: 1280, height: 720 });
+await shot(page, out, "pc-anmelden", "Anmelden (PC)");
 
 for (const [who, list] of [["Spieler", errors], ["Admin", adminErr]]) {
   const real = list.filter((e) => !/401|403|Failed to load resource/.test(e));

@@ -5,7 +5,15 @@ export const fail = (msg) => {
 };
 
 export async function noOverflow(page, where) {
-  const [sw, w] = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
+  // html und body schneiden waagerecht ab (overflow-x: clip) – zum Messen kurz aufheben, sonst bliebe Überlaufen unsichtbar
+  const [sw, w] = await page.evaluate(() => {
+    const els = [document.documentElement, document.body];
+    const prev = els.map((e) => e.style.overflowX);
+    for (const e of els) e.style.overflowX = "visible";
+    const r = [document.documentElement.scrollWidth, window.innerWidth];
+    els.forEach((e, i) => (e.style.overflowX = prev[i]));
+    return r;
+  });
   if (sw > w + 1) fail(`${where}: Seite ist breiter als das Fenster (${sw} > ${w})`);
 }
 
