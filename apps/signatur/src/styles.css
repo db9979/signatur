@@ -34,6 +34,17 @@
   --sg-grid: rgba(20, 36, 58, 0.16);
   --sg-reach: rgba(30, 58, 95, 0.18);
   --sg-ship: #14243a;
+  --sg-abyss: #5f86a8;
+  --sg-wave: rgba(255, 255, 255, 0.75);
+  --sg-surf: #ffffff;
+  --sg-coast: #8f7e57;
+  --sg-haze: #e9ecef;
+  --sg-night: #0b1424;
+  --sg-foam: #ffffff;
+  --sg-hl: rgba(47, 107, 79, 0.32);
+  --sg-vorsicht: #a37f2c;
+  --sg-gefahr: #a8321f;
+  --sg-anflug: #d0241a;
 }
 
 :root[data-theme="dark"] {
@@ -67,6 +78,17 @@
   --sg-grid: rgba(236, 228, 210, 0.12);
   --sg-reach: rgba(139, 184, 232, 0.22);
   --sg-ship: #ece4d2;
+  --sg-abyss: #050d1a;
+  --sg-wave: rgba(169, 205, 242, 0.32);
+  --sg-surf: #a9cdf2;
+  --sg-coast: #6f80a0;
+  --sg-haze: #8a97aa;
+  --sg-night: #01040a;
+  --sg-foam: #d8e8f8;
+  --sg-hl: rgba(134, 201, 154, 0.3);
+  --sg-vorsicht: #d9b25c;
+  --sg-gefahr: #ff8f78;
+  --sg-anflug: #ff5a4a;
 }
 
 @theme inline {
@@ -136,8 +158,67 @@ button:disabled {
   outline: 2px solid var(--sg-accent);
   outline-offset: 2px;
 }
-.sg-hex {
-  transition: fill 120ms;
+/* Lebendige Karte: Wellen ziehen, Brandung atmet, Dunst treibt, Kielwasser läuft, neue Peilungen blinken auf. */
+.sg-waves {
+  animation: sg-waves 9s linear infinite;
+  opacity: 0.55;
+}
+.sg-waves-hoch {
+  animation-duration: 3.2s;
+  opacity: 0.95;
+}
+.sg-waves-gegen {
+  animation: sg-waves-gegen 4.4s linear infinite;
+  opacity: 0.7;
+}
+@keyframes sg-waves {
+  from { transform: translate(0, 0); }
+  to { transform: translate(24px, 0); }
+}
+@keyframes sg-waves-gegen {
+  from { transform: translate(0, 0); }
+  to { transform: translate(-24px, 14px); }
+}
+.sg-surf {
+  animation: sg-surf 4s ease-in-out infinite;
+}
+@keyframes sg-surf {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 0.7; }
+}
+.sg-drift {
+  animation: sg-drift 18s ease-in-out infinite alternate;
+}
+@keyframes sg-drift {
+  from { transform: translate(-12px, 0); }
+  to { transform: translate(12px, 4px); }
+}
+.sg-wake {
+  animation: sg-wake 0.9s linear infinite;
+}
+@keyframes sg-wake {
+  to { stroke-dashoffset: -2.6; }
+}
+.sg-peil-neu {
+  animation: sg-peil 1.2s ease-out 2;
+}
+@keyframes sg-peil {
+  0% { opacity: 0; }
+  40% { opacity: 1; }
+  70% { opacity: 0.4; }
+  100% { opacity: 0.95; }
+}
+.sg-puls {
+  animation: sg-puls 1s ease-in-out infinite;
+}
+@keyframes sg-puls {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+.sg-coach {
+  outline: 3px solid var(--sg-messing);
+  outline-offset: 3px;
+  border-radius: 8px;
 }
 @media (prefers-reduced-motion: reduce) {
   * {

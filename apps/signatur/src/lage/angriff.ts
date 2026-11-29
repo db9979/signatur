@@ -16,7 +16,7 @@ export interface AttackAnim {
 
 export function parseAttack(a: AttackRecord): AttackAnim {
   const all = a.lines.join(" ");
-  const fla = /Flugabwehr-FK: (\d+) abgefeuert, (\d+) zerstört/.exec(all);
+  const fla = /Flugabwehr-FK: (\d+) abgefeuert, (\d+)(?: Flugkörper)? zerstört/.exec(all);
   const tk = /Täuschkörper: (\d+) abgelenkt/.exec(all);
   const ciws = /Nahbereichsabwehr: (\d+) zerstört/.exec(all);
   const b = /Peilung (\d{3})/.exec(all);
