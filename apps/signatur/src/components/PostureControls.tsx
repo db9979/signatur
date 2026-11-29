@@ -1,7 +1,7 @@
 // Haltung für den nächsten Zug: Fahrt, Abstrahlung, Bezugspeilung (zeigt die Lage), IR-Unterdrückung, Abdunkeln,
-// Entmagnetisierung (vorbereitet, braucht Ausrüstung) und Brandbekämpfung.
+// Brandbekämpfung und die Maßnahmen aus der Ausrüstung (Entmagnetisierung, Störsender, Hubschrauber, Bordgeschütz).
 import type { Aspect, Emission, GameState, Orders, Speed } from "../core.ts";
-import { ASPECT_NAMES, RULES, allowedSpeeds, bearing, fmtBearing, kpCost } from "../core.ts";
+import { ASPECT_NAMES, RULES, allowedSpeeds, bearing, dist, envOf, fmtBearing, gunTargets, hasEquip, kpCost } from "../core.ts";
 import { Chip, Segmented } from "./ui.tsx";
 
 export interface RefOption {
@@ -14,7 +14,7 @@ export interface RefOption {
 export function refOptions(s: GameState): RefOption[] {
   const out: RefOption[] = [];
   for (const m of s.marks) {
-    if (m.source !== "lagebrief" && m.turn < s.turn - 1) continue;
+    if (m.kind === "minenfeld" || (m.source !== "lagebrief" && m.source !== "heli" && m.turn < s.turn - 1)) continue;
     const b = bearing(s.ship.pos, m.pos);
     out.push({ id: m.id, label: `${m.label} · ${fmtBearing(b)}`, bearing: b });
   }
@@ -31,7 +31,8 @@ export function PostureControls(props: {
   onChange: (o: Orders) => void;
 }) {
   const { state: s, orders: o, onChange } = props;
-  const speeds = allowedSpeeds(s.ship, RULES);
+  const speeds = allowedSpeeds(s.ship, RULES, envOf(s));
+  const targets = gunTargets(s, RULES);
   const kpMax = RULES.classes[s.ship.cls].kp;
   const used = kpCost(o, RULES);
   const set = (patch: Partial<Orders>) => onChange({ ...o, ...patch });
@@ -51,7 +52,12 @@ export function PostureControls(props: {
         options={[
           { value: "schleich", label: "Schleich", hint: "1 Hex · leise" },
           { value: "marsch", label: "Marsch", hint: "2 Hex", disabled: !speeds.includes("marsch") },
-          { value: "aeusserste", label: "Äußerste", hint: "3 Hex · laut", disabled: !speeds.includes("aeusserste") },
+          {
+            value: "aeusserste",
+            label: "Äußerste",
+            hint: s.weather === "seegang" ? "Seegang!" : "3 Hex · laut",
+            disabled: !speeds.includes("aeusserste"),
+          },
         ]}
       />
       <Segmented<Emission>
@@ -59,7 +65,7 @@ export function PostureControls(props: {
         value={o.emission}
         onChange={(v) => set({ emission: v })}
         options={[
-          { value: "frei", label: "Frei", hint: "Radar 4 Hex" },
+          { value: "frei", label: "Frei", hint: `Radar ${RULES.emission.frei.ownRadar + (s.weather === "ducting" ? RULES.weather.ducting.radarRange : 0)} Hex` },
           { value: "begrenzt", label: "Begrenzt", hint: "Navigation 1 Hex" },
           { value: "still", label: "Still", hint: "nur horchen" },
         ]}
@@ -134,8 +140,62 @@ export function PostureControls(props: {
             onClick={() => set({ fightFire: !o.fightFire })}
             testId="brand"
           />
-          <Chip on={false} label="Entmagnetisierung" hint="braucht Ausrüstung (später)" disabled onClick={() => undefined} />
+          <Chip
+            on={o.degauss}
+            label="Entmagnetisierung"
+            hint={hasEquip(s.ship, "entmag") ? `Magnetik ${RULES.degauss.magnetik} · ${RULES.degauss.kp} KP` : "braucht die Anlage"}
+            disabled={!hasEquip(s.ship, "entmag") || (!o.degauss && !canAfford(RULES.degauss.kp))}
+            onClick={() => set({ degauss: !o.degauss })}
+            testId="entmagnetisierung"
+          />
+          {hasEquip(s.ship, "stoer") && (
+            <Chip
+              on={o.jam}
+              label="Stören"
+              hint={`Kette −1 gegen Radar · Abstrahlung ${RULES.equipment.jam.abstrahlung} · ${RULES.equipment.jam.kp} KP`}
+              disabled={!o.jam && !canAfford(RULES.equipment.jam.kp)}
+              onClick={() => set({ jam: !o.jam })}
+              testId="stoeren"
+            />
+          )}
+          {hasEquip(s.ship, "heli") && (
+            <Chip
+              on={o.heli}
+              label="Hubschrauber starten"
+              hint={s.ship.heliUsed ? "schon eingesetzt" : `Aufklärung ${RULES.equipment.heli.range} Hex · Radar +1, Sicht +1`}
+              disabled={s.ship.heliUsed}
+              onClick={() => set({ heli: !o.heli })}
+              testId="hubschrauber"
+            />
+          )}
         </div>
+      </div>
+      <div>
+        <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-ink2">Bordgeschütz ({RULES.gun.kp} KP, verrät dich: Sicht +{RULES.gun.sicht})</div>
+        {targets.length === 0 ? (
+          <p className="text-sm text-ink2" data-testid="geschuetz-leer">
+            Kein Ziel: Schnellboot oder Fischer erst sichten (Radar oder Ausguck), höchstens {RULES.gun.range} Hex.
+          </p>
+        ) : (
+          <div className="flex flex-wrap gap-1" data-testid="geschuetz">
+            {targets.map((m) => {
+              const on = o.gunTarget === m.id;
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  aria-pressed={on}
+                  disabled={!on && !canAfford(RULES.gun.kp)}
+                  onClick={() => set({ gunTarget: on ? null : m.id })}
+                  className={`min-h-9 rounded-lg border px-2 text-sm disabled:opacity-40 ${on ? "border-siegel bg-siegel-bg font-semibold" : "border-rule bg-card"}`}
+                >
+                  {on ? "Feuer: " : ""}
+                  {m.label} · {fmtBearing(bearing(s.ship.pos, m.pos))} · {dist(s.ship.pos, m.pos)} Hex
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
     </div>
   );

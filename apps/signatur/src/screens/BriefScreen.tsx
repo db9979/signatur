@@ -1,8 +1,14 @@
-// Lagebrief: vermutete Bedrohungen als Marken (nur ungefähre Orte), Text, dann auslaufen.
+// Lagebrief: vermutete Bedrohungen als Marken (nur ungefähre Orte), Text, Wettervorhersage, dann zur Ausrüstung.
 import type { GameState } from "../core.ts";
 import { RULES } from "../core.ts";
 import { HexMap } from "../components/HexMap.tsx";
 import { Button, Card } from "../components/ui.tsx";
+
+const RELIABILITY: Record<GameState["difficulty"], string> = {
+  leicht: "Auf Leicht stimmen alle Angaben.",
+  normal: "Auf Normal ist eine Angabe falsch: eine Bedrohung fehlt oder eine steht zu viel darin.",
+  schwer: "Auf Schwer sind zwei Angaben falsch: Bedrohungen fehlen oder stehen zu viel darin.",
+};
 
 export function BriefScreen(props: { state: GameState; onGo: () => void; onBack: () => void }) {
   const s = props.state;
@@ -21,16 +27,30 @@ export function BriefScreen(props: { state: GameState; onGo: () => void; onBack:
               <li key={t}>{t}</li>
             ))}
           </ul>
+          <p className="mt-2 rounded-lg border-l-4 border-brass bg-inset px-2 py-1 text-sm" data-testid="lagebrief-verlass">
+            {RELIABILITY[s.difficulty]}
+          </p>
           <p className="mt-2 text-sm text-ink2">
             Rote Kreise sind Verdachtsmarken, keine sicheren Orte. Land zwischen dir und einem Sensor schirmt ab.
+          </p>
+        </Card>
+        <Card title="Wettervorhersage">
+          <ul className="grid list-disc gap-1 pl-5 text-sm" data-testid="vorhersage">
+            {s.forecast.map((t) => (
+              <li key={t}>{t}</li>
+            ))}
+          </ul>
+          <p className="mt-2 text-xs text-ink2">
+            Nacht: Sicht −2. Dunst: Sicht −1, IR −1. Seegang hoch: Radar −1, Akustik −1, höchstens Marschfahrt. Überreichweite: Radar
+            reicht 2 Hex weiter – auch deins.
           </p>
         </Card>
         <div className="grid grid-cols-2 gap-2">
           <Button kind="ghost" onClick={props.onBack}>
             Zurück
           </Button>
-          <Button onClick={props.onGo} testId="auslaufen">
-            Auslaufen
+          <Button onClick={props.onGo} testId="zur-ausruestung">
+            Zur Ausrüstung
           </Button>
         </div>
       </div>

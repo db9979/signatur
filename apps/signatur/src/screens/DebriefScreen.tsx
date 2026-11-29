@@ -1,10 +1,11 @@
-// Nachbesprechung: wahre Lage, Kontakte je Zug mit Ursache und Wahrscheinlichkeit, Kettenverlauf, verräterische
-// Signatur, Wertung.
+// Nachbesprechung: Wertung, Gegnersicht Zug für Zug, Kettenverlauf, verräterische Signatur, wahre Lage aller
+// Bedrohungen samt Lagebrief-Fehlern und Wetter, Kontakte je Zug mit Wahrscheinlichkeit.
 import { useState } from "react";
 import type { GameState } from "../core.ts";
-import { RULES, SIG_NAMES, THREAT_NAMES, buildDebrief, shareText } from "../core.ts";
+import { RULES, SIG_NAMES, THREAT_NAMES, WEATHER_NAMES, buildDebrief, envLabel, shareText } from "../core.ts";
 import { ChainChart } from "../components/ChainChart.tsx";
-import { HexMap, MAP_SYMBOLS } from "../components/HexMap.tsx";
+import { EnemyReplay } from "../components/EnemyReplay.tsx";
+import { MAP_SYMBOLS } from "../components/mapGeom.ts";
 import { Button, Card, pct } from "../components/ui.tsx";
 
 export function DebriefScreen(props: { state: GameState; onNew: () => void; onReplay: () => void }) {
@@ -43,14 +44,11 @@ export function DebriefScreen(props: { state: GameState; onNew: () => void; onRe
               ))}
             </tbody>
           </table>
+          <p className="mt-2 text-xs text-ink2">
+            Ausrüstung: {s.ship.equipment.length ? s.ship.equipment.map((k) => RULES.equipment.items[k].name).join(", ") : "keine"}
+          </p>
         </Card>
-        <div className="overflow-hidden rounded-xl border border-rule">
-          <HexMap state={s} truth label="Karte aus Gegnersicht: wahre Orte der Bedrohungen, dein Weg und alle Kontakte" />
-        </div>
-        <p className="px-1 text-xs text-ink2">
-          Kästchen: wahre Orte ({Object.entries(MAP_SYMBOLS).map(([t, sym]) => `${sym} ${THREAT_NAMES[t as keyof typeof THREAT_NAMES]}`).join(", ")}).
-          Zahlen: dein Standort je Zug, rot = in diesem Zug gefunden. Rote Linien: erfolgreiche Kontakte.
-        </p>
+        <EnemyReplay state={s} debrief={d} />
       </div>
       <div className="grid min-w-0 content-start gap-3">
         <Card title="Kettenverlauf">
@@ -73,11 +71,46 @@ export function DebriefScreen(props: { state: GameState; onNew: () => void; onRe
             </div>
           )}
         </Card>
-        <Card title="Kontakte je Zug">
-          <ol className="grid gap-2 text-sm" data-testid="kontakte">
+        <Card title="Wahre Lage">
+          <ul className="grid gap-1 text-sm" data-testid="wahre-lage">
+            {d.truth.map((x) => (
+              <li key={x.threat.id} className="flex flex-wrap items-baseline gap-x-2">
+                <span className="inline-block w-5 rounded bg-siegel text-center font-mono text-xs font-bold text-white">{MAP_SYMBOLS[x.threat.type]}</span>
+                <span className="font-semibold">{THREAT_NAMES[x.threat.type]}</span>
+                <span className="text-ink2">
+                  {x.threat.type === "minenfeld" ? `${x.threat.hexes?.length ?? 1} Felder` : `bei ${x.threat.pos.c},${x.threat.pos.r}`}
+                  {x.threat.alive ? "" : " · ausgeschaltet"} · {x.contacts} Kontakte
+                </span>
+                {!x.inBrief && <span className="rounded border border-warn px-1 text-xs text-warn">fehlte im Lagebrief</span>}
+              </li>
+            ))}
+            {d.phantoms.map((p, i) => (
+              <li key={`p${i}`} className="flex flex-wrap items-baseline gap-x-2 text-ink2">
+                <span className="inline-block w-5 rounded border border-rule2 text-center font-mono text-xs">{MAP_SYMBOLS[p.type]}</span>
+                <span className="line-through">{THREAT_NAMES[p.type]}</span>
+                <span className="rounded border border-warn px-1 text-xs text-warn">stand im Lagebrief, gab es nicht</span>
+              </li>
+            ))}
+          </ul>
+          {s.briefErrors.length === 0 && <p className="mt-1 text-xs text-ink2">Der Lagebrief war vollständig richtig.</p>}
+          <div className="mt-2 text-xs font-semibold uppercase tracking-wide text-ink2">Wetter</div>
+          <ul className="text-sm" data-testid="wetter-verlauf">
+            {d.envPlan.map((p) => (
+              <li key={p.from}>
+                ab Zug {p.from}: {envLabel(p)}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-1 text-xs text-ink2">Vorhersage war: {s.forecast.slice(1).join(" ") || "–"}</p>
+        </Card>
+        <details className="rounded-xl border border-rule bg-card p-3">
+          <summary className="cursor-pointer font-serif text-lg font-semibold">Alle Kontakte je Zug</summary>
+          <ol className="mt-2 grid gap-2 text-sm" data-testid="kontakte">
             {d.contactsByTurn.map((t) => (
               <li key={t.turn}>
-                <div className="font-semibold">Zug {t.turn}</div>
+                <div className="font-semibold">
+                  Zug {t.turn} <span className="font-normal text-ink2">({WEATHER_NAMES[s.log[t.turn - 1]?.env.weather ?? "klar"]})</span>
+                </div>
                 {t.contacts.length === 0 ? (
                   <div className="text-ink2">Kein Sensor hatte dich in Reichweite.</div>
                 ) : (
@@ -86,19 +119,15 @@ export function DebriefScreen(props: { state: GameState; onNew: () => void; onRe
                       <li key={i} className={c.hit ? "text-siegel" : "text-ink2"}>
                         <span className="font-semibold">{THREAT_NAMES[c.type]}</span>: {c.causes.join(", ")} → {pct(c.prob)}, Wurf {c.roll}/{c.need}
                         {c.hit ? " – Kontakt" : " – nichts"}
+                        {c.falseReport ? " (Fehlmeldung)" : ""}
                       </li>
                     ))}
                   </ul>
                 )}
-                {s.log[t.turn - 1]?.attacks.map((a, i) => (
-                  <div key={i} className="mt-0.5 rounded border-l-4 border-siegel bg-siegel-bg px-2 py-0.5 text-xs">
-                    {a.lines.join(" ")}
-                  </div>
-                ))}
               </li>
             ))}
           </ol>
-        </Card>
+        </details>
         <div className="grid grid-cols-2 gap-2">
           <Button kind="ghost" onClick={props.onReplay} testId="nochmal">
             Gleiche Fahrt nochmal

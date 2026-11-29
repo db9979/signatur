@@ -1,7 +1,7 @@
 // Die Fahrt: Karte (Ziel antippen), Signaturleiste, Haltung, Meldungen, Zug ausführen.
 import { useMemo, useState } from "react";
 import type { GameState, Hex, Orders } from "../core.ts";
-import { RULES, aspectFor, bearing, forecast, key, movePaths, resolveTurn, threshold, validateOrders } from "../core.ts";
+import { RULES, allowedSpeeds, aspectFor, bearing, envOf, forecast, key, movePaths, resolveTurn, threshold, validateOrders } from "../core.ts";
 import { HexMap } from "../components/HexMap.tsx";
 import { MessageLog } from "../components/MessageLog.tsx";
 import { PostureControls } from "../components/PostureControls.tsx";
@@ -15,7 +15,10 @@ export function PlayScreen(props: {
   onOrders: (o: Orders) => void;
   onResolved: (s: GameState) => void;
 }) {
-  const { state: s, orders } = props;
+  const { state: s } = props;
+  // Seegang oder Schaden können die gewählte Fahrstufe verbieten: dann die schnellste erlaubte nehmen.
+  const speeds = allowedSpeeds(s.ship, RULES, envOf(s));
+  const orders: Orders = speeds.includes(props.orders.speed) ? props.orders : { ...props.orders, speed: speeds[speeds.length - 1] ?? "schleich" };
   const [dest, setDest] = useState<Hex | null>(null);
   const [error, setError] = useState<string | null>(null);
   const paths = useMemo(() => movePaths(s, orders.speed, RULES), [s, orders.speed]);
@@ -40,7 +43,7 @@ export function PlayScreen(props: {
     }
     const next = resolveTurn(s, planned, RULES);
     setDest(null);
-    props.onOrders({ ...orders, path: [], fightFire: false });
+    props.onOrders({ ...orders, path: [], fightFire: false, gunTarget: null, heli: false, jam: false });
     props.onResolved(next);
   };
 

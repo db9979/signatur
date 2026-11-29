@@ -1,16 +1,17 @@
 // Ablauf: Start → Lagebrief → Fahrt → Nachbesprechung. Spielstand bleibt im Browser.
 import { useEffect, useState } from "react";
-import type { GameState, Orders } from "./core.ts";
-import { RULES, defaultOrders, newGame } from "./core.ts";
+import type { EquipKey, GameState, Orders } from "./core.ts";
+import { RULES, WEATHER_NAMES, applyEquipment, defaultOrders, newGame } from "./core.ts";
 import { Button, Chip, Segmented, Sheet } from "./components/ui.tsx";
 import { BriefScreen } from "./screens/BriefScreen.tsx";
 import { DebriefScreen } from "./screens/DebriefScreen.tsx";
+import { EquipScreen } from "./screens/EquipScreen.tsx";
 import { PlayScreen } from "./screens/PlayScreen.tsx";
 import { StartScreen } from "./screens/StartScreen.tsx";
 import type { Settings, Theme } from "./store.ts";
 import { applyTheme, loadGame, loadSettings, randomSeed, saveGame, saveSettings } from "./store.ts";
 
-type Screen = "start" | "brief" | "play" | "debrief";
+type Screen = "start" | "brief" | "equip" | "play" | "debrief";
 
 declare const __APP_VERSION__: string;
 
@@ -62,7 +63,10 @@ export function App() {
                 ))}
               </span>
             </span>
-            <span className="text-head-muted">{game.night ? "Nacht" : "Tag"}</span>
+            <span className="text-head-muted" data-testid="umwelt">
+              {game.night ? "Nacht" : "Tag"}
+              {game.weather !== "klar" ? ` · ${WEATHER_NAMES[game.weather]}` : ""}
+            </span>
             {ship.fire && <span className="font-semibold text-[#ffab96]">Feuer!</span>}
             <span className="font-mono text-head-muted" title="Flugabwehr-FK · Täuschkörper">
               FK {ship.flaFk} · TK {ship.decoys}
@@ -81,7 +85,17 @@ export function App() {
           onStart={start}
         />
       )}
-      {screen === "brief" && game && <BriefScreen state={game} onGo={() => setScreen("play")} onBack={() => setScreen("start")} />}
+      {screen === "brief" && game && <BriefScreen state={game} onGo={() => setScreen("equip")} onBack={() => setScreen("start")} />}
+      {screen === "equip" && game && (
+        <EquipScreen
+          state={game}
+          onBack={() => setScreen("brief")}
+          onGo={(list: EquipKey[]) => {
+            setGame(applyEquipment(game, list, RULES));
+            setScreen("play");
+          }}
+        />
+      )}
       {screen === "play" && game && (
         <PlayScreen state={game} orders={orders} teaching={settings.teaching} onOrders={setOrders} onResolved={resolved} />
       )}
@@ -122,7 +136,10 @@ export function App() {
               <li>Land zwischen dir und einem Sensor schirmt ab. Bug oder Heck zum Radar macht dich kleiner.</li>
               <li>Haken schlagen: nach einer Meldung mindestens 2 Hex mit ≥ 120° Kursänderung – die Meldung ist wertlos.</li>
               <li>Feuerleitradar geortet? Still und Kurs ändern bricht die Feuerlösung.</li>
-              <li>Äußerste Fahrt geht nur im Tiefwasser.</li>
+              <li>Äußerste Fahrt geht nur im Tiefwasser, bei hohem Seegang gar nicht.</li>
+              <li>Vor dem Auslaufen 10 Punkte Ausrüstung verteilen. Der Lagebrief kann Fehler enthalten (Normal 1, Schwer 2).</li>
+              <li>Schnellboot oder Fischer gesichtet und höchstens 3 Hex entfernt? Das Bordgeschütz schaltet sie aus – das Mündungsfeuer verrät dich.</li>
+              <li>Minen liegen verdeckt im Flachwasser: Magnetik oder Akustik lösen sie aus.</li>
             </ul>
           </details>
           {game && game.status === "laufend" && (

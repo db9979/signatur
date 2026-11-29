@@ -1,19 +1,19 @@
 // Signaturleiste: sechs Balken (1 kaum zu finden … 6 leuchtet) mit Grundwert, aktuellem Wert und Wetteraufschlag;
 // darunter, wer diese Signatur nutzt.
 import type { Aspect, GameState, Orders, SigKey } from "../core.ts";
-import { ASPECT_NAMES, RULES, SIG_KEYS, SIG_NAMES, aspectDelta, clampSig, signatureParts } from "../core.ts";
+import { ASPECT_NAMES, RULES, SIG_KEYS, SIG_NAMES, aspectDelta, clampSig, envOf, signatureParts } from "../core.ts";
 
 const USERS: Record<SigKey, string> = {
-  radar: "Küstenradar, Seefernaufklärer, Radarsuchkopf",
+  radar: "Küstenradar, Aufklärer, Schnellboot, Radarsuchkopf",
   ir: "Infrarot-Suchkopf",
-  akustik: "U-Boot",
-  magnetik: "Minen (später)",
-  sicht: "Seefernaufklärer",
-  abstrahlung: "Peilstation",
+  akustik: "U-Boot, Minen",
+  magnetik: "Minen",
+  sicht: "Aufklärer, Schnellboot, Fischer",
+  abstrahlung: "Peilstation, Küstenradar",
 };
 
 export function SignatureBar(props: { state: GameState; orders: Orders; aspect: Aspect | null }) {
-  const parts = signatureParts(props.state.ship, props.orders, props.state.night, RULES);
+  const parts = signatureParts(props.state.ship, props.orders, envOf(props.state), RULES);
   return (
     <div className="grid gap-1.5" data-testid="signaturleiste">
       {SIG_KEYS.map((k) => {
@@ -42,7 +42,7 @@ export function SignatureBar(props: { state: GameState; orders: Orders; aspect: 
               <div className="mt-0.5 truncate text-[11px] leading-tight text-ink2">
                 Grund {p.base}
                 {mods && ` · ${mods}`}
-                {p.weather ? ` · Wetter ${p.weather > 0 ? "+" : ""}${p.weather}` : ""}
+                {p.envMods.map((m) => ` · ${m.label} ${m.delta > 0 ? "+" : ""}${m.delta}`).join("")}
                 {extra} · {USERS[k]}
               </div>
             </div>
