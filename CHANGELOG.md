@@ -3,6 +3,10 @@
 Ablauf vor jedem Release: Version in `package.json` erhöhen, Eintrag hier, dann `npm run anleitung` (Anleitung als PDF
 neu erzeugen und mit einchecken – `npm test` prüft, dass sie zur Version passt).
 
+## 0.6.3 (29.11.2026)
+- Nacht und offene See: anfliegende Objekte, Torpedos und Zielmarken mit hellem Rand und größer, Kartenbeschriftungen mindestens 12 px und über der Nachtebene
+- Klang: Signale gleich laut, kein Knacken beim Ein- und Ausblenden, Begrenzer, iPhone setzt den Ton nach Berührung fort und pausiert im Hintergrund
+
 ## 0.6.2 (29.11.2026)
 - Handy: Knöpfe der Aktionsleiste ohne abgeschnittenen Text (kein Auswahlpunkt in der engen Leiste, gewählt am Rahmen erkennbar)
 - Handy: Fahrt nutzt die volle Bildschirmhöhe, auch als App vom Home-Bildschirm und bei eingeklappter Browserleiste
