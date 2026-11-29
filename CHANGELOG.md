@@ -1,5 +1,8 @@
 # Änderungen
 
+## 0.4.2 (29.11.2026)
+- Einstellungen zeigen die richtige Versionsnummer (aus der Projektversion statt 0.1.0)
+
 ## 0.4.1 (29.11.2026)
 - iPhone: Seite lässt sich nicht mehr seitlich verschieben (kein Seitenzoom durch Doppeltippen oder kleine Eingabefelder)
 - Feldzug-Länge auf der Startseite aus den Regeln (4–6 Fahrten)
