@@ -1,6 +1,5 @@
 // Admin-Bereich (Abschnitt 6b): Spieler, Einladungscodes, E-Mail (SMTP, Testmail, Protokoll), Bestenliste, Betrieb.
 // Jede Route prüft die Rechte selbst (requireAdmin liest die Rolle bei jedem Aufruf frisch aus der Datenbank).
-import { statSync } from "node:fs";
 import type { Ctx } from "./ctx.ts";
 import { normEmail, normName, requireAdmin } from "./auth.ts";
 import { HttpError, int, obj, str, type Router } from "./http.ts";
@@ -11,6 +10,8 @@ import type { Security } from "./mail/versand.ts";
 import { kvGet, SCHEMA_VERSION } from "./db.ts";
 import { backupNow, listBackups, weeklyReview } from "./jobs.ts";
 import { RULES } from "./core.ts";
+import { dbGroesse, pruefen, waechterGelesen, waechterLog } from "./betrieb/ueberwachung.ts";
+import { offeneFehler } from "./betrieb/fehler.ts";
 
 const DAY = 86400000;
 
@@ -176,21 +177,13 @@ export function adminRoutes(r: Router, ctx: Ctx): void {
 
   // ——— Betrieb ———
   const betrieb = () => {
-    const size = (f: string) => {
-      try {
-        return statSync(f).size;
-      } catch {
-        return 0;
-      }
-    };
-    const file = `${ctx.cfg.dataDir}/signatur.db`;
     const count = (t: string) => Number((ctx.db.prepare(`SELECT COUNT(*) n FROM ${t}`).get() as { n: number }).n);
     return {
       version: ctx.cfg.version,
       rulesVersion: RULES.version,
       schema: SCHEMA_VERSION,
       node: process.version,
-      dbSize: size(file) + size(`${file}-wal`),
+      dbSize: dbGroesse(ctx),
       lastBackup: Number(kvGet(ctx.db, "last_backup") ?? 0) || null,
       backups: listBackups(ctx).slice(0, 10),
       weeklyLast: kvGet(ctx.db, "weekly_last"),
@@ -200,10 +193,20 @@ export function adminRoutes(r: Router, ctx: Ctx): void {
       mailMode: ctx.cfg.mailMode,
       appSecret: !!ctx.cfg.appSecret,
       uptime: Math.round(process.uptime()),
+      ueberwachung: pruefen(ctx),
+      fehlerOffen: offeneFehler(ctx),
+      waechter: waechterLog(ctx).letzte,
+      proxy: { mode: ctx.cfg.trustProxy.mode, liste: ctx.cfg.trustProxy.text, zuletzt: ctx.proxySeen ?? null },
+      warnungen: ctx.cfg.warnings,
     };
   };
   r.get("/api/admin/betrieb", (req) => {
     requireAdmin(ctx, req);
+    return betrieb();
+  });
+  r.post("/api/admin/betrieb/waechter-gelesen", (req) => {
+    requireAdmin(ctx, req);
+    waechterGelesen(ctx);
     return betrieb();
   });
   r.post("/api/admin/betrieb/sicherung", (req) => {

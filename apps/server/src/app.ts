@@ -21,6 +21,7 @@ import { pushRoutes } from "./notify.ts";
 import { abgleichRoutes } from "./abgleich.ts";
 import { spieldatenRoutes } from "./spieldaten.ts";
 import { partienRoutes } from "./partien/routen.ts";
+import { fehlerRoutes } from "./betrieb/fehler.ts";
 import { checkRules } from "./partien/ablauf.ts";
 
 export interface AppOptions {
@@ -70,6 +71,7 @@ export function createApp(cfg: Config, opts: AppOptions = {}): { server: Server;
   abgleichRoutes(router, ctx);
   spieldatenRoutes(router, ctx);
   partienRoutes(router, ctx);
+  fehlerRoutes(router, ctx);
   checkRules(ctx);
   const files = new StaticFiles(cfg.staticDir);
   const https = cfg.publicUrl.startsWith("https://");

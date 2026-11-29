@@ -10,6 +10,9 @@ import { mailWochenrueckblick, type WeeklyData } from "./mail/vorlagen.ts";
 import { notify } from "./notify.ts";
 import { parsePrefs } from "./prefs.ts";
 import { tickPartien } from "./partien/ablauf.ts";
+import { spieldatenAufraeumen } from "./spieldaten.ts";
+import { fehlerAufraeumen } from "./betrieb/fehler.ts";
+import { ueberwachen } from "./betrieb/ueberwachung.ts";
 
 const DAY = 86400000;
 
@@ -99,6 +102,17 @@ export async function weeklyReview(ctx: Ctx, now: Date, force = false): Promise<
   return sent;
 }
 
+/** Aufbewahrung (täglich mit der Sicherung): anonyme Spieldaten 180 Tage, Fehlerberichte 90 Tage. */
+export function aufraeumen(ctx: Ctx): void {
+  try {
+    const a = spieldatenAufraeumen(ctx);
+    const b = fehlerAufraeumen(ctx);
+    if (a || b) ctx.log(`Aufbewahrung: ${a} Spieldaten, ${b} Fehlerberichte gelöscht.`);
+  } catch (e) {
+    ctx.log(`Aufräumen fehlgeschlagen: ${(e as Error).message}`);
+  }
+}
+
 /** Ein Durchlauf des Zeitplans (alle 10 Minuten). */
 export async function tick(ctx: Ctx): Promise<void> {
   const now = new Date(ctx.now());
@@ -108,10 +122,12 @@ export async function tick(ctx: Ctx): Promise<void> {
     if (now.getTime() - last > DAY - 3600000 && (hour >= 3 || now.getTime() - last > 2 * DAY)) {
       const b = backupNow(ctx);
       ctx.log(`Sicherung angelegt: ${b.file}`);
+      aufraeumen(ctx);
     }
   } catch (e) {
     ctx.log(`Sicherung fehlgeschlagen: ${(e as Error).message}`);
   }
+  await ueberwachen(ctx).catch((e) => ctx.log(`Überwachung fehlgeschlagen: ${(e as Error).message}`));
   if (weekday === 0 && hour >= 19) await weeklyReview(ctx, now).catch((e) => ctx.log(`Wochenrückblick fehlgeschlagen: ${(e as Error).message}`));
 }
 

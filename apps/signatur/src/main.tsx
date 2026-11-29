@@ -7,10 +7,17 @@ import "@fontsource/ibm-plex-sans/latin-600.css";
 import "@fontsource/ibm-plex-mono/latin-500.css";
 import "./styles.css";
 import { App } from "./App.tsx";
+import { Fehlergrenze } from "./components/Fehlergrenze.tsx";
+import { fehlerberichteEinrichten } from "./fehlerbericht.ts";
+
+// Unbehandelte Fehler ohne Personenbezug an den Server melden (nur im gebauten Spiel)
+if (import.meta.env.PROD) fehlerberichteEinrichten();
 
 createRoot(document.getElementById("root") as HTMLElement).render(
   <StrictMode>
-    <App />
+    <Fehlergrenze>
+      <App />
+    </Fehlergrenze>
   </StrictMode>,
 );
 

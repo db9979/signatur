@@ -5,6 +5,7 @@ import { fmtBytes, fmtDateTime, get, post, put } from "../../konto/api.ts";
 import { Button, Card, Segmented } from "../ui.tsx";
 import { Field, Note, Status, useBusy } from "../konto/Feld.tsx";
 import { Marke, Tabelle, TD, passt, useTabelle } from "./Tabelle.tsx";
+import { UeberwachungKarte, type UeberwachungDaten } from "./Ueberwachung.tsx";
 
 type Security = "tls" | "starttls" | "keine";
 interface MailInfo {
@@ -216,7 +217,7 @@ export function AdminFahrten(props: { onView: (id: number) => void }) {
   );
 }
 
-interface Ops {
+interface Ops extends UeberwachungDaten {
   version: string;
   rulesVersion: number;
   schema: number;
@@ -261,6 +262,7 @@ export function AdminBetrieb() {
           </tbody>
         </table>
       </Card>
+      <UeberwachungKarte ops={ops} onOps={setOps} />
       <Card title="Sicherungen">
         <Button className="w-full" testId="sicherung-jetzt" onClick={() => void b.run(() => post<Ops & { message: string }>("/api/admin/betrieb/sicherung"), (r) => (setOps(r), r.message))}>
           Sicherung jetzt
