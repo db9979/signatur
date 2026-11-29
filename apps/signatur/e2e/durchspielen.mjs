@@ -1,12 +1,16 @@
 // Spielt Signatur einmal headless durch (gebautes Spiel über `vite preview`), auf Handy (375×812) und Desktop (1440×900).
-// Prüft: keine Konsolenfehler, kein waagerechtes Überlaufen, Lagebrief mit Vorhersage, Ausrüstung wählen, Wetter in der
-// Kopfzeile, Züge mit Hubschrauber und Entmagnetisierung, Nachbesprechung aus Gegnersicht Zug für Zug, keine wahre Lage
-// während der Fahrt. Aufruf: npm run build && node e2e/durchspielen.mjs [Bildordner]
+// Prüft: keine Konsolenfehler, kein waagerechtes Überlaufen, Einführung einmal durchgeklickt, Lagebrief mit Vorhersage,
+// Ausrüstung wählen, Wetter in der Kopfzeile, Kette und Rückmeldung nach jedem Zug, Aktionsleiste (Ausführen nach den
+// Einstellungen), Züge mit Hubschrauber und Entmagnetisierung, Nachbesprechung aus Gegnersicht Zug für Zug, keine wahre
+// Lage während der Fahrt; dazu Szenen (Nacht mit Anflug und Abwehr) und der Dunkelmodus.
+// Aufruf: npm run build && node e2e/durchspielen.mjs [Bildordner]
 import { spawn } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import { chromium } from "playwright";
+import { checkOrder, fail, noOverflow, openMeasures, pickTowardExit, shot, watch } from "./hilfen.mjs";
+import { intro, scenes } from "./szenen.mjs";
 
-const out = process.argv[2] ?? new URL("../../../.screens/stufe-2/", import.meta.url).pathname;
+const out = process.argv[2] ?? new URL("../../../.screens/fahrt-ux/", import.meta.url).pathname;
 mkdirSync(out, { recursive: true });
 const PORT = 5191;
 const base = `http://localhost:${PORT}`;
@@ -24,37 +28,23 @@ for (let i = 0; i < 50; i++) {
   await new Promise((r) => setTimeout(r, 200));
 }
 
-const fail = (msg) => {
-  console.error(`FEHLER: ${msg}`);
-  process.exitCode = 1;
-};
-
-async function noOverflow(page, where) {
-  const [sw, w] = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
-  if (sw > w + 1) fail(`${where}: Seite ist breiter als das Fenster (${sw} > ${w})`);
-}
-
-async function shot(page, name, where) {
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await page.screenshot({ path: `${out}/${name}.png`, fullPage: true });
-  await noOverflow(page, where);
-}
-
 async function play(browser, name, viewport) {
-  const ctx = await browser.newContext({ viewport, deviceScaleFactor: 2, isMobile: viewport.width < 600, hasTouch: viewport.width < 600 });
+  const mobile = viewport.width < 600;
+  const ctx = await browser.newContext({ viewport, deviceScaleFactor: 2, isMobile: mobile, hasTouch: mobile });
   const page = await ctx.newPage();
-  const errors = [];
-  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
-  page.on("pageerror", (e) => errors.push(String(e)));
+  const errors = watch(page);
   await page.goto(base);
+  await shot(page, out, `${name}-1-start`, `${name} Start`);
+  await intro(page, out, name);
+  await page.getByTestId("menue").click();
+  await page.getByRole("button", { name: "Fahrt abbrechen" }).click();
   await page.fill("#seed", SEED);
-  await shot(page, `${name}-1-start`, `${name} Start`);
   await page.getByTestId("lagebrief").click();
   await page.getByTestId("vorhersage").waitFor();
   const forecast = await page.getByTestId("vorhersage").textContent();
   if (!forecast.includes("Beim Auslaufen")) fail("Vorhersage fehlt im Lagebrief");
   if (!(await page.getByTestId("lagebrief-verlass").textContent()).includes("eine Angabe falsch")) fail("Hinweis auf Lagebrief-Fehler fehlt");
-  await shot(page, `${name}-2-lagebrief`, `${name} Lagebrief`);
+  await shot(page, out, `${name}-3-lagebrief`, `${name} Lagebrief`);
 
   // Ausrüstung: Beschichtung 3 + Entmagnetisierung 2 + Hubschrauber 3 + Täuschkörper 1 + Schlepptäuschkörper 1 = 10
   await page.getByTestId("zur-ausruestung").click();
@@ -63,37 +53,70 @@ async function play(browser, name, viewport) {
   const left = await page.getByTestId("punkte-frei").textContent();
   if (!left.startsWith("0 von 10")) fail(`Punkte falsch verteilt: ${left}`);
   if (!(await page.getByTestId("ausruestung-abgas").isDisabled())) fail("zu teure Ausrüstung ist nicht gesperrt");
-  await shot(page, `${name}-3-ausruestung`, `${name} Ausrüstung`);
   await page.getByTestId("auslaufen").click();
 
-  // Lehrmodus ist standardmäßig aus
+  // Lehrmodus ist standardmäßig aus; Kette ist immer da
   await page.getByTestId("zug-ausfuehren").waitFor();
   if ((await page.getByTestId("lehrmodus").count()) !== 0) fail("Lehrmodus ist nicht standardmäßig aus");
+  if ((await page.getByTestId("kette").count()) !== 1) fail("Kette fehlt in der Fahrt");
+  if ((await page.getByTestId("risiko").count()) === 0 && !mobile) fail("Risiko-Vorschau fehlt");
+  if (mobile) await checkOrder(page, `${name} Fahrt`);
   const env1 = await page.getByTestId("umwelt").textContent();
   if (!env1.includes("Dunst")) fail(`Wetter fehlt in der Kopfzeile: ${env1}`);
   if ((await page.locator('[data-testid="wahre-bedrohung"]').count()) !== 0) fail("wahre Lage während der Fahrt sichtbar");
+  await openMeasures(page);
   if (await page.getByTestId("entmagnetisierung").isDisabled()) fail("Entmagnetisierung trotz Anlage gesperrt");
+  // Risiko-Vorschau ändert sich mit der Haltung (ohne Lehrmodus qualitativ)
+  const riskOf = () => page.getByTestId("risiko").textContent();
+  await page.getByRole("radio", { name: /Frei/ }).click();
+  const r1 = await riskOf();
+  await page.getByRole("radio", { name: /Still/ }).click();
+  if (/\d+ %/.test(r1)) fail("Risiko zeigt ohne Lehrmodus Prozent");
+  // Bezugspeilung durch Antippen einer Marke
+  const mark = page.locator("[data-mark]").first();
+  if (await mark.count()) {
+    await mark.dispatchEvent("click");
+    if ((await page.getByTestId("bezug-wert").textContent()).trim() === "–") fail("Marke antippen setzt keine Bezugspeilung");
+  } else fail("keine antippbare Marke auf der Karte");
+
   let sawDucting = false;
+  let sawFeedback = 0;
+  let warnShot = false;
   for (let turn = 1; turn <= 13; turn++) {
     if ((await page.getByTestId("nachbesprechung").count()) > 0) break;
     const env = await page.getByTestId("umwelt").textContent();
     if (env.includes("Überreichweite")) sawDucting = true;
     await page.getByRole("radio", { name: /Marsch/ }).click();
     await page.getByRole("radio", { name: /Still/ }).click();
+    await openMeasures(page);
     if (turn === 2) await page.getByTestId("hubschrauber").click();
     const degauss = page.getByTestId("entmagnetisierung");
     if ((await degauss.getAttribute("aria-checked")) !== "true" && (await degauss.isEnabled())) await degauss.click();
-    // Ziel: erreichbares Feld mit kürzestem Wasserweg zum Ausgang
-    const targets = await page.$$eval("polygon[data-reach]", (els) => els.map((e) => [e.getAttribute("data-hex"), Number(e.getAttribute("data-exit"))]));
-    const best = targets.sort((a, b) => a[1] - b[1])[0];
-    if (best) await page.locator(`polygon[data-hex="${best[0]}"]`).dispatchEvent("click");
-    if (turn === 3) await shot(page, `${name}-4-fahrt`, `${name} Fahrt`);
     const fire = page.getByTestId("brand");
     if (await fire.isEnabled()) await fire.click();
+    if (mobile && (await page.getByTestId("blatt").count())) await page.getByTestId("blatt-griff").click();
+    await pickTowardExit(page);
+    if (turn === 1) await shot(page, out, `${name}-4-fahrt`, `${name} Fahrt`, false);
+    if (!warnShot && (await page.getByTestId("warnung").count()) > 0) {
+      warnShot = true;
+      const help = page.getByTestId("hilfe").first();
+      await page.getByTestId("warnung").first().scrollIntoViewIfNeeded();
+      await shot(page, out, `${name}-5-warnung-kette`, `${name} Warnung`, false);
+      if (await help.isEnabled()) await help.click();
+    }
     await page.getByTestId("zug-ausfuehren").click();
     await page.waitForTimeout(80);
+    if ((await page.getByTestId("rueckmeldung").count()) > 0) {
+      sawFeedback++;
+      if (sawFeedback === 2) {
+        await page.getByTestId("rueckmeldung").scrollIntoViewIfNeeded();
+        await shot(page, out, `${name}-6-rueckmeldung`, `${name} Rückmeldung`, false);
+      }
+    }
   }
   if (!sawDucting) fail("Wetterwechsel (Überreichweite) nicht angezeigt");
+  if (sawFeedback < 2) fail("Rückmeldung nach dem Zug fehlt");
+  if (!warnShot) fail("keine Warnung in der ganzen Fahrt");
 
   // Nachbesprechung aus Gegnersicht: Gesamtbild, dann Zug für Zug
   await page.getByTestId("nachbesprechung").waitFor({ timeout: 5000 });
@@ -102,7 +125,7 @@ async function play(browser, name, viewport) {
   if (marks === 0) fail("Nachbesprechung zeigt keine wahre Lage");
   if ((await page.getByTestId("wahre-lage").locator("li").count()) < 5) fail("Liste der wahren Lage unvollständig");
   if (!(await page.getByTestId("wahre-lage").textContent()).includes("Lagebrief")) fail("Lagebrief-Fehler nicht aufgedeckt");
-  await shot(page, `${name}-5-nachbesprechung`, `${name} Nachbesprechung`);
+  await shot(page, out, `${name}-9-nachbesprechung`, `${name} Nachbesprechung`);
   const turns = Number(await page.getByTestId("zug-regler").getAttribute("max"));
   let rolls = 0;
   for (let t = 1; t <= turns; t++) {
@@ -115,10 +138,6 @@ async function play(browser, name, viewport) {
       if (!/\d+ %/.test(txt)) fail(`Zug ${t}: Wahrscheinlichkeit fehlt`);
       rolls++;
     }
-    if (t === Math.min(3, turns)) {
-      await page.getByTestId("gegnersicht").scrollIntoViewIfNeeded();
-      await shot(page, `${name}-6-gegnersicht-zug`, `${name} Gegnersicht`);
-    }
   }
   if (rolls === 0) fail("kein einziger Wurf in der Gegnersicht");
   await page.getByTestId("zug-regler").fill("0");
@@ -127,8 +146,9 @@ async function play(browser, name, viewport) {
   // Spielstand bleibt nach Neuladen erhalten
   await page.reload();
   await page.getByTestId("fortsetzen").waitFor();
+  await noOverflow(page, `${name} nach Neuladen`);
   if (errors.length) fail(`${name}: Konsolenfehler: ${errors.join(" | ")}`);
-  console.log(`${name}: durchgespielt, ${rank}, ${marks} Bedrohungen enthüllt, ${turns} Züge Gegnersicht (${rolls} mit Würfen), Konsolenfehler: ${errors.length}`);
+  console.log(`${name}: durchgespielt, ${rank}, ${marks} Bedrohungen enthüllt, ${turns} Züge Gegnersicht (${rolls} mit Würfen), Rückmeldungen ${sawFeedback}, Konsolenfehler: ${errors.length}`);
   await ctx.close();
 }
 
@@ -136,6 +156,7 @@ const browser = await chromium.launch();
 try {
   await play(browser, "handy", { width: 375, height: 812 });
   await play(browser, "desktop", { width: 1440, height: 900 });
+  await scenes(browser, base, out);
 } catch (e) {
   fail(String(e));
 } finally {
