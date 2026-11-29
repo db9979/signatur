@@ -105,7 +105,7 @@ function attackLines(a: AttackRecord): FeedbackLine[] {
     return [{ tone: a.hits ? "schlecht" : "gut", text: a.hits ? `Torpedotreffer – Rumpf −${RULES.damage.torpedo}, Feuer an Bord.` : "Torpedo läuft vorbei." }];
   if (/Fehlmeldung/.test(all)) return [{ tone: "gut", text: `${a.count} Flugkörper suchen an einem falschen Ort und fliegen vorbei.` }];
   const used: string[] = [];
-  const fla = /Flugabwehr-FK: (\d+) abgefeuert, (\d+) zerstört/.exec(all);
+  const fla = /Flugabwehr-FK: (\d+) abgefeuert, (\d+)(?: Flugkörper)? zerstört/.exec(all);
   const tk = /Täuschkörper: (\d+) abgelenkt/.exec(all);
   const ciws = /Nahbereichsabwehr: (\d+) zerstört/.exec(all);
   if (fla) used.push(`Fla ${fla[2]}`);

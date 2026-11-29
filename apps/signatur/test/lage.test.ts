@@ -47,9 +47,9 @@ test("Angriffszeilen werden für die Animation gelesen", () => {
     kind: "flugkoerper",
     count: 4,
     hits: 1,
-    lines: ["ANFLUG! 4 Flugkörper (Batterie), Peilung 012.", "Warnzeit normal (…).", "Täuschkörper: 2 abgelenkt (Radar 2 → 85 %, IR 3 → 60 %).", "Nahbereichsabwehr: 1 zerstört.", "1 Treffer!"],
+    lines: ["ANFLUG! 4 Flugkörper (Batterie), Peilung 012.", "Warnzeit lang (…).", "Flugabwehr-FK: 3 abgefeuert, 1 Flugkörper zerstört.", "Täuschkörper: 2 abgelenkt (Radar 2 → 85 %, IR 3 → 60 %).", "Nahbereichsabwehr: 1 zerstört.", "1 Treffer!"],
   });
-  assert.deepEqual([a.bearing, a.decoyFooled, a.ciwsKilled, a.flaFired, a.hits], [12, 2, 1, 0, 1]);
+  assert.deepEqual([a.bearing, a.decoyFooled, a.ciwsKilled, a.flaFired, a.hits], [12, 2, 1, 3, 1]);
 });
 
 function play(seed: string, turns: number): GameState {

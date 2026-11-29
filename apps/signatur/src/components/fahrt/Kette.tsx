@@ -1,0 +1,66 @@
+// Kette dauerhaft sichtbar: je Gegnerseite die fünf Glieder nach dem Wissen des Spielers, mit Warnstufe.
+import type { GameState } from "../../core.ts";
+import { fmtBearing } from "../../core.ts";
+import type { SideKnowledge, WarnLevel } from "../../lage/wissen.ts";
+import { LINKS, LINK_SHORT, sideRelevant } from "../../lage/wissen.ts";
+
+export const LEVEL_NAMES: Record<WarnLevel, string> = { vorsicht: "Vorsicht", gefahr: "Gefahr", anflug: "Anflug" };
+
+export const LEVEL_LOOK: Record<WarnLevel, { chip: string; fill: string; border: string }> = {
+  vorsicht: { chip: "bg-brass text-paper", fill: "bg-brass", border: "border-brass" },
+  gefahr: { chip: "bg-siegel text-paper", fill: "bg-siegel", border: "border-siegel" },
+  anflug: { chip: "bg-[var(--sg-anflug)] text-white sg-puls", fill: "bg-[var(--sg-anflug)]", border: "border-[var(--sg-anflug)]" },
+};
+
+function Row({ k }: { k: SideKnowledge }) {
+  const look = k.level ? LEVEL_LOOK[k.level] : null;
+  return (
+    <div className="grid grid-cols-[3.6rem_minmax(0,1fr)_auto] items-center gap-2" data-testid={`kette-${k.side}`} data-stand={k.stage} data-sicher={k.sure ? "1" : "0"}>
+      <div className="text-sm font-semibold leading-tight">{k.name}</div>
+      <ol className="grid grid-cols-5 gap-0.5" aria-label={`Kette ${k.name}: ${k.stage ? LINKS[k.stage - 1] : "nichts bekannt"}${k.sure ? "" : k.stage ? ", vermutet" : ""}`}>
+        {LINKS.map((name, i) => {
+          const on = i < k.stage;
+          const cur = i === k.stage - 1;
+          return (
+            <li key={name} className="min-w-0" aria-hidden="true">
+              <div
+                className={`h-2 rounded-sm ${on ? (look?.fill ?? "bg-see") : "bg-track"} ${on && !k.sure ? "opacity-60" : ""} ${cur ? "ring-1 ring-ink/40" : ""}`}
+                style={on && !k.sure ? { backgroundImage: "repeating-linear-gradient(45deg, transparent 0 3px, rgba(255,255,255,.45) 3px 5px)" } : undefined}
+              />
+              <div className={`mt-0.5 truncate text-center text-[10px] leading-none ${cur ? "font-semibold text-ink" : "text-ink2"}`}>
+                <span className="sm:hidden">{LINK_SHORT[i]}</span>
+                <span className="hidden sm:inline">{name}</span>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+      <div className="flex min-w-[4.5rem] flex-col items-end">
+        {k.level ? (
+          <span className={`rounded px-1.5 text-xs font-semibold leading-5 ${look?.chip ?? ""}`} data-testid="warnstufe" data-level={k.level}>
+            {LEVEL_NAMES[k.level]}
+          </span>
+        ) : (
+          <span className="text-xs text-ink2">ruhig</span>
+        )}
+        <span className="text-[10px] leading-tight text-ink2">
+          {k.stage > 0 ? (k.sure ? (k.bearing !== null ? `Peilung ${fmtBearing(k.bearing)}` : "gemeldet") : "vermutet") : "keine Hinweise"}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+export function ChainPanel({ state, known }: { state: GameState; known: SideKnowledge[] }) {
+  const rows = known.filter((k) => sideRelevant(k, state));
+  return (
+    <section className="grid gap-1.5 rounded-xl border border-rule bg-card px-2.5 py-2" data-testid="kette" aria-label="Kette des Gegners">
+      <div className="flex items-baseline justify-between gap-2">
+        <h2 className="text-xs font-semibold uppercase tracking-wide text-ink2">Kette des Gegners – was du weißt</h2>
+      </div>
+      {rows.map((k) => (
+        <Row key={k.side} k={k} />
+      ))}
+    </section>
+  );
+}

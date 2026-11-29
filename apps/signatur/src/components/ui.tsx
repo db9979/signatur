@@ -34,10 +34,13 @@ export function Segmented<T extends string>(props: {
   value: T;
   options: { value: T; label: string; hint?: string; disabled?: boolean }[];
   onChange: (v: T) => void;
+  compact?: boolean; // Aktionsleiste: kleine Knöpfe, Hinweis nur als Titel
+  testId?: string;
 }) {
+  const c = props.compact;
   return (
-    <div role="radiogroup" aria-label={props.label}>
-      <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-ink2">{props.label}</div>
+    <div role="radiogroup" aria-label={props.label} data-testid={props.testId}>
+      <div className={`${c ? "mb-0.5 text-[10px]" : "mb-1 text-xs"} font-semibold uppercase tracking-wide text-ink2`}>{props.label}</div>
       <div className="grid gap-1" style={{ gridTemplateColumns: `repeat(${props.options.length}, minmax(0, 1fr))` }}>
         {props.options.map((o) => {
           const on = o.value === props.value;
@@ -48,13 +51,14 @@ export function Segmented<T extends string>(props: {
               role="radio"
               aria-checked={on}
               disabled={o.disabled}
+              title={c ? o.hint : undefined}
               onClick={() => props.onChange(o.value)}
-              className={`min-h-11 rounded-lg border px-1 py-1 text-sm leading-tight disabled:opacity-40 ${
+              className={`min-h-11 rounded-lg border px-0.5 py-1 leading-tight disabled:opacity-40 ${c ? "whitespace-nowrap px-0 text-[12px] tracking-tight [hyphens:none]" : "text-sm"} ${
                 on ? "border-accent bg-accent text-on-accent" : "border-rule bg-card text-ink"
               }`}
             >
               <span className="block font-semibold">{o.label}</span>
-              {o.hint && <span className={`block text-[11px] ${on ? "opacity-85" : "text-ink2"}`}>{o.hint}</span>}
+              {o.hint && !c && <span className={`block text-[11px] ${on ? "opacity-85" : "text-ink2"}`}>{o.hint}</span>}
             </button>
           );
         })}

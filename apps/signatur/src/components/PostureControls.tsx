@@ -1,67 +1,32 @@
-// Haltung für den nächsten Zug: Fahrt, Abstrahlung, Bezugspeilung (zeigt die Lage), IR-Unterdrückung, Abdunkeln,
-// Brandbekämpfung und die Maßnahmen aus der Ausrüstung (Entmagnetisierung, Störsender, Hubschrauber, Bordgeschütz).
+// Haltung für den nächsten Zug, in Bausteinen: Fahrt und Abstrahlung (Aktionsleiste), Bezugspeilung (Feinjustage;
+// gewählt wird durch Antippen einer Marke oder Peilung auf der Karte), Maßnahmen samt Bordgeschütz.
 import type { Aspect, Emission, GameState, Orders, Speed } from "../core.ts";
 import { ASPECT_NAMES, RULES, allowedSpeeds, bearing, dist, envOf, fmtBearing, gunTargets, hasEquip, kpCost } from "../core.ts";
 import { Chip, Segmented } from "./ui.tsx";
 
-export interface RefOption {
-  id: string;
-  label: string;
-  bearing: number;
-}
+type SetOrders = (patch: Partial<Orders>) => void;
 
-/** Bezugspunkte: Verdachtsmarken und jüngste Peilungen. */
-export function refOptions(s: GameState): RefOption[] {
-  const out: RefOption[] = [];
-  for (const m of s.marks) {
-    if (m.kind === "minenfeld" || (m.source !== "lagebrief" && m.source !== "heli" && m.turn < s.turn - 1)) continue;
-    const b = bearing(s.ship.pos, m.pos);
-    out.push({ id: m.id, label: `${m.label} · ${fmtBearing(b)}`, bearing: b });
-  }
-  for (const [i, b] of s.bearings.filter((x) => x.turn === s.turn - 1).entries()) {
-    out.push({ id: `peil-${i}`, label: `${b.label}-Peilung · ${fmtBearing(b.bearing)}`, bearing: b.bearing });
-  }
-  return out;
-}
-
-export function PostureControls(props: {
-  state: GameState;
-  orders: Orders;
-  aspect: Aspect | null;
-  onChange: (o: Orders) => void;
-}) {
-  const { state: s, orders: o, onChange } = props;
+export function SpeedEmission(props: { state: GameState; orders: Orders; set: SetOrders; compact?: boolean }) {
+  const { state: s, orders: o, set } = props;
   const speeds = allowedSpeeds(s.ship, RULES, envOf(s));
-  const targets = gunTargets(s, RULES);
-  const kpMax = RULES.classes[s.ship.cls].kp;
-  const used = kpCost(o, RULES);
-  const set = (patch: Partial<Orders>) => onChange({ ...o, ...patch });
-  const canAfford = (extra: number) => used + extra <= kpMax;
-  const refs = refOptions(s);
-  const aspectText =
-    props.aspect && o.refBearing !== null
-      ? `Lage zur Peilung ${fmtBearing(o.refBearing)}: ${ASPECT_NAMES[props.aspect]}${props.aspect === "bug" ? ` (Radar ${RULES.aspect.bug})` : props.aspect === "breit" ? ` (Radar +${RULES.aspect.breit})` : ""}`
-      : "Keine Bezugspeilung gewählt.";
-
   return (
-    <div className="grid gap-3" data-testid="haltung">
+    <>
       <Segmented<Speed>
         label="Fahrt"
+        compact={props.compact}
+        testId="fahrt"
         value={o.speed}
         onChange={(v) => set({ speed: v })}
         options={[
           { value: "schleich", label: "Schleich", hint: "1 Hex · leise" },
           { value: "marsch", label: "Marsch", hint: "2 Hex", disabled: !speeds.includes("marsch") },
-          {
-            value: "aeusserste",
-            label: "Äußerste",
-            hint: s.weather === "seegang" ? "Seegang!" : "3 Hex · laut",
-            disabled: !speeds.includes("aeusserste"),
-          },
+          { value: "aeusserste", label: "Äußerste", hint: s.weather === "seegang" ? "Seegang!" : "3 Hex · laut", disabled: !speeds.includes("aeusserste") },
         ]}
       />
       <Segmented<Emission>
         label="Abstrahlung"
+        compact={props.compact}
+        testId="abstrahlung"
         value={o.emission}
         onChange={(v) => set({ emission: v })}
         options={[
@@ -70,47 +35,51 @@ export function PostureControls(props: {
           { value: "still", label: "Still", hint: "nur horchen" },
         ]}
       />
-      <div>
-        <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-ink2">Bezugspeilung (Lage)</div>
-        <div className="flex flex-wrap gap-1">
-          <button
-            type="button"
-            onClick={() => set({ refBearing: null })}
-            className={`min-h-9 rounded-lg border px-2 text-sm ${o.refBearing === null ? "border-accent bg-accent text-on-accent" : "border-rule bg-card"}`}
-          >
+    </>
+  );
+}
+
+export function RefBearing(props: { orders: Orders; aspect: Aspect | null; set: SetOrders }) {
+  const { orders: o, set } = props;
+  const turn = (d: number) => set({ refBearing: ((((o.refBearing ?? 0) + d) % 360) + 360) % 360 });
+  const aspectText =
+    props.aspect && o.refBearing !== null
+      ? `Lage zur Peilung ${fmtBearing(o.refBearing)}: ${ASPECT_NAMES[props.aspect]}${props.aspect === "bug" ? ` (Radar ${RULES.aspect.bug})` : props.aspect === "breit" ? ` (Radar +${RULES.aspect.breit})` : ""}.`
+      : "Keine Bezugspeilung: Marke oder Peilung auf der Karte antippen.";
+  return (
+    <div data-testid="bezugspeilung">
+      <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-ink2">Bezugspeilung (Lage)</div>
+      <div className="flex flex-wrap items-center gap-1">
+        <span className="min-w-14 font-mono text-lg font-semibold" data-testid="bezug-wert">
+          {o.refBearing === null ? "–" : fmtBearing(o.refBearing)}
+        </span>
+        <button type="button" aria-label="Bezugspeilung 30 Grad nach links" onClick={() => turn(-30)} className="min-h-11 min-w-11 rounded-lg border border-rule bg-card px-2 text-sm">
+          −30°
+        </button>
+        <button type="button" aria-label="Bezugspeilung 30 Grad nach rechts" onClick={() => turn(30)} className="min-h-11 min-w-11 rounded-lg border border-rule bg-card px-2 text-sm">
+          +30°
+        </button>
+        {o.refBearing !== null && (
+          <button type="button" onClick={() => set({ refBearing: null })} className="min-h-11 rounded-lg border border-rule bg-card px-3 text-sm">
             keine
           </button>
-          {refs.map((r) => (
-            <button
-              key={r.id}
-              type="button"
-              onClick={() => set({ refBearing: r.bearing })}
-              className={`min-h-9 rounded-lg border px-2 text-sm ${o.refBearing !== null && Math.abs(o.refBearing - r.bearing) < 0.5 ? "border-accent bg-accent text-on-accent" : "border-rule bg-card"}`}
-            >
-              {r.label}
-            </button>
-          ))}
-          <button
-            type="button"
-            aria-label="Bezugspeilung 30 Grad nach links"
-            onClick={() => set({ refBearing: (((o.refBearing ?? 0) - 30) % 360 + 360) % 360 })}
-            className="min-h-9 min-w-9 rounded-lg border border-rule bg-card px-2 text-sm"
-          >
-            −30°
-          </button>
-          <button
-            type="button"
-            aria-label="Bezugspeilung 30 Grad nach rechts"
-            onClick={() => set({ refBearing: ((o.refBearing ?? 0) + 30) % 360 })}
-            className="min-h-9 min-w-9 rounded-lg border border-rule bg-card px-2 text-sm"
-          >
-            +30°
-          </button>
-        </div>
-        <p className="mt-1 text-sm text-ink2" data-testid="lage">
-          {aspectText} Die Lage ergibt sich aus dem Kurs des Zugs.
-        </p>
+        )}
       </div>
+      <p className="mt-1 text-sm text-ink2" data-testid="lage">
+        {aspectText} Die Lage ergibt sich aus dem Kurs des Zugs.
+      </p>
+    </div>
+  );
+}
+
+export function Measures(props: { state: GameState; orders: Orders; set: SetOrders }) {
+  const { state: s, orders: o, set } = props;
+  const targets = gunTargets(s, RULES);
+  const kpMax = RULES.classes[s.ship.cls].kp;
+  const used = kpCost(o, RULES);
+  const canAfford = (extra: number) => used + extra <= kpMax;
+  return (
+    <div className="grid gap-3" data-testid="haltung">
       <div>
         <div className="mb-1 flex justify-between text-xs font-semibold uppercase tracking-wide text-ink2">
           <span>Maßnahmen</span>
@@ -125,13 +94,9 @@ export function PostureControls(props: {
             hint={`IR ${RULES.irSuppression.ir} · ${RULES.irSuppression.kp} KP`}
             disabled={!o.irSuppression && !canAfford(RULES.irSuppression.kp)}
             onClick={() => set({ irSuppression: !o.irSuppression })}
+            testId="ir"
           />
-          <Chip
-            on={o.darken}
-            label="Abdunkeln"
-            hint={s.night ? `Sicht ${RULES.darken.sicht} (Nacht)` : "wirkt nur nachts"}
-            onClick={() => set({ darken: !o.darken })}
-          />
+          <Chip on={o.darken} label="Abdunkeln" hint={s.night ? `Sicht ${RULES.darken.sicht} (Nacht)` : "wirkt nur nachts"} onClick={() => set({ darken: !o.darken })} testId="abdunkeln" />
           <Chip
             on={o.fightFire}
             label="Brand bekämpfen"
@@ -171,7 +136,9 @@ export function PostureControls(props: {
         </div>
       </div>
       <div>
-        <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-ink2">Bordgeschütz ({RULES.gun.kp} KP, verrät dich: Sicht +{RULES.gun.sicht})</div>
+        <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-ink2">
+          Bordgeschütz ({RULES.gun.kp} KP, verrät dich: Sicht +{RULES.gun.sicht})
+        </div>
         {targets.length === 0 ? (
           <p className="text-sm text-ink2" data-testid="geschuetz-leer">
             Kein Ziel: Schnellboot oder Fischer erst sichten (Radar oder Ausguck), höchstens {RULES.gun.range} Hex.
@@ -187,7 +154,7 @@ export function PostureControls(props: {
                   aria-pressed={on}
                   disabled={!on && !canAfford(RULES.gun.kp)}
                   onClick={() => set({ gunTarget: on ? null : m.id })}
-                  className={`min-h-9 rounded-lg border px-2 text-sm disabled:opacity-40 ${on ? "border-siegel bg-siegel-bg font-semibold" : "border-rule bg-card"}`}
+                  className={`min-h-11 rounded-lg border px-2 text-sm disabled:opacity-40 ${on ? "border-siegel bg-siegel-bg font-semibold" : "border-rule bg-card"}`}
                 >
                   {on ? "Feuer: " : ""}
                   {m.label} · {fmtBearing(bearing(s.ship.pos, m.pos))} · {dist(s.ship.pos, m.pos)} Hex

@@ -1,0 +1,54 @@
+// Kopfzeile während der Fahrt: Zug, Rumpf, Tag/Nacht und Wetter, Abwehrvorrat mit Zeichen und Beschriftung.
+import type { GameState } from "../../core.ts";
+import { RULES, WEATHER_NAMES } from "../../core.ts";
+
+function Icon({ d, title }: { d: string; title: string }) {
+  return (
+    <svg viewBox="0 0 16 16" className="h-4 w-4 shrink-0" aria-hidden="true">
+      <title>{title}</title>
+      <path d={d} fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+const FLA = "M3,13 L11,5 L13,3 L12.5,6 M3,10 L6,13 M9,9 L11,11";
+const TK = "M8,8 m-1.5,0 a1.5,1.5 0 1,0 3,0 a1.5,1.5 0 1,0 -3,0 M3,4 l1.2,1.2 M13,4 l-1.2,1.2 M3,12 l1.2,-1.2 M13,12 l-1.2,-1.2 M8,2 v1.6 M8,12.4 V14";
+const SUN = "M8,8 m-3,0 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0 M8,1.5 v1.5 M8,13 v1.5 M1.5,8 h1.5 M13,8 h1.5 M3.4,3.4 l1,1 M11.6,11.6 l1,1 M3.4,12.6 l1,-1 M11.6,4.4 l1,-1";
+const MOON = "M11.5,10.5 A5,5 0 1,1 6.5,3 A4,4 0 0,0 11.5,10.5 Z";
+
+export function PlayHeader({ game }: { game: GameState }) {
+  const ship = game.ship;
+  return (
+    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-0.5 text-sm" data-testid="kopf">
+      <span className="font-mono">
+        Zug {game.turn}/{RULES.turns}
+      </span>
+      <span className="flex items-center gap-1" aria-label={`Rumpf ${ship.hull} von ${ship.hullMax}`}>
+        Rumpf
+        <span className="flex gap-0.5">
+          {Array.from({ length: ship.hullMax }, (_, i) => (
+            <span key={i} className={`h-3 w-1.5 rounded-sm ${i < ship.hull ? "bg-head-ink" : "bg-head-muted/30"}`} />
+          ))}
+        </span>
+      </span>
+      <span className="flex items-center gap-1 text-head-muted" data-testid="umwelt">
+        <Icon d={game.night ? MOON : SUN} title={game.night ? "Nacht" : "Tag"} />
+        {game.night ? "Nacht" : "Tag"}
+        {game.weather !== "klar" ? ` · ${WEATHER_NAMES[game.weather]}` : ""}
+      </span>
+      {ship.fire && <span className="font-semibold text-[#ffab96]">Feuer!</span>}
+      <span className="flex items-center gap-2 text-head-muted" data-testid="vorrat">
+        <span className="flex items-center gap-0.5" aria-label={`Flugabwehr-Flugkörper: ${ship.flaFk}`} title="Flugabwehr-Flugkörper">
+          <Icon d={FLA} title="Flugabwehr-Flugkörper" />
+          <span className="font-mono text-head-ink">{ship.flaFk}</span>
+          <span className="text-xs">Fla</span>
+        </span>
+        <span className="flex items-center gap-0.5" aria-label={`Täuschkörper-Salven: ${ship.decoys}`} title="Täuschkörper-Salven">
+          <Icon d={TK} title="Täuschkörper" />
+          <span className="font-mono text-head-ink">{ship.decoys}</span>
+          <span className="text-xs">Täusch.</span>
+        </span>
+      </span>
+    </div>
+  );
+}

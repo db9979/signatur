@@ -1,12 +1,27 @@
-// Die Fahrt: Karte (Ziel antippen), Signaturleiste, Haltung, Meldungen, Zug ausführen.
-import { useMemo, useState } from "react";
+// Die Fahrt: Karte oben (Zoom am Handy), Kette und Warnungen mit „Was hilft jetzt?“, Rückmeldung zum letzten Zug,
+// feste Aktionsleiste im Daumenbereich mit ausklappbaren Details. Am Desktop Karte links, alles andere rechts.
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { GameState, Hex, Orders } from "../core.ts";
-import { RULES, allowedSpeeds, aspectFor, bearing, envOf, forecast, key, movePaths, resolveTurn, threshold, validateOrders } from "../core.ts";
-import { HexMap } from "../components/HexMap.tsx";
-import { MessageLog } from "../components/MessageLog.tsx";
-import { PostureControls } from "../components/PostureControls.tsx";
-import { SignatureBar } from "../components/SignatureBar.tsx";
-import { Button, Card, pct } from "../components/ui.tsx";
+import { RULES, allowedSpeeds, aspectFor, bearing, envOf, key, movePaths, resolveTurn, threshold, validateOrders } from "../core.ts";
+import { cue } from "../audio/klang.ts";
+import { lastAttacks } from "../lage/angriff.ts";
+import type { Help, Highlight, Warning } from "../lage/hilfe.ts";
+import { highlightHexes, warnings as buildWarnings } from "../lage/hilfe.ts";
+import { riskPreview, worstRisk } from "../lage/risiko.ts";
+import { turnFeedback } from "../lage/rueckmeldung.ts";
+import { knownChains } from "../lage/wissen.ts";
+import { prefersReducedMotion, useMedia } from "../util/bewegung.ts";
+import { HexMap, boundsOf } from "../components/HexMap.tsx";
+import { MarkLegend, visibleMarks } from "../components/karte/Marken.tsx";
+import { HEX_W, along, center } from "../components/mapGeom.ts";
+import { SpeedEmission } from "../components/PostureControls.tsx";
+import { sigValues } from "../components/SignatureBar.tsx";
+import { ActionBar } from "../components/fahrt/Aktionsleiste.tsx";
+import { Details } from "../components/fahrt/Details.tsx";
+import { ChainPanel } from "../components/fahrt/Kette.tsx";
+import { TurnFeedback } from "../components/fahrt/Rueckmeldung.tsx";
+import { WarningList } from "../components/fahrt/Warnungen.tsx";
+import { Button, Card } from "../components/ui.tsx";
 
 export function PlayScreen(props: {
   state: GameState;
@@ -14,26 +29,80 @@ export function PlayScreen(props: {
   teaching: boolean;
   onOrders: (o: Orders) => void;
   onResolved: (s: GameState) => void;
+  sheetOpen?: boolean; // Einführung: Blatt von außen öffnen
+  onSheet?: (open: boolean) => void;
 }) {
   const { state: s } = props;
+  const desktop = useMedia("(min-width: 1024px)");
   // Seegang oder Schaden können die gewählte Fahrstufe verbieten: dann die schnellste erlaubte nehmen.
   const speeds = allowedSpeeds(s.ship, RULES, envOf(s));
   const orders: Orders = speeds.includes(props.orders.speed) ? props.orders : { ...props.orders, speed: speeds[speeds.length - 1] ?? "schleich" };
   const [dest, setDest] = useState<Hex | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [selMark, setSelMark] = useState<string | null>(null);
+  const [hl, setHl] = useState<Highlight | null>(null);
+  const [sheetLocal, setSheetLocal] = useState(false);
+  const [focusBump, setFocusBump] = useState<{ n: number; to: { x: number; y: number } | null }>({ n: 0, to: null });
+  const sheetOpen = props.sheetOpen ?? sheetLocal;
+  const setSheet = (o: boolean) => (props.onSheet ? props.onSheet(o) : setSheetLocal(o));
+  const measuresRef = useRef<HTMLDivElement | null>(null);
+
   const paths = useMemo(() => movePaths(s, orders.speed, RULES), [s, orders.speed]);
   const path = dest ? (paths.get(key(dest)) ?? []) : [];
   const planned: Orders = { ...orders, path };
   const end = path.length ? (path[path.length - 1] as Hex) : s.ship.pos;
   const heading = path.length ? bearing(s.ship.pos, end) : s.ship.heading;
   const aspect = orders.refBearing === null ? null : aspectFor(heading, orders.refBearing, RULES);
-  const reach = [...paths.values()].map((p) => p[p.length - 1] as Hex);
-  const fc = props.teaching ? forecast(s, planned, threshold(s, RULES), RULES) : [];
+  const reach = useMemo(() => [...paths.values()].map((p) => p[p.length - 1] as Hex), [paths]);
+  const known = useMemo(() => knownChains(s), [s]);
+  const warns = useMemo(() => buildWarnings(s, known, orders), [s, known, orders]);
+  const risks = riskPreview(s, planned);
+  const fb = useMemo(() => turnFeedback(s), [s]);
+  const attacks = useMemo(() => lastAttacks(s), [s]);
+  const highlight = useMemo(() => highlightHexes(s, paths, hl), [s, paths, hl]);
+  const set = (patch: Partial<Orders>) => props.onOrders({ ...orders, ...patch });
+  const coast = known.find((k) => k.side === "kueste");
+
+  // Ton und Vibration nach jedem Zug (Angriffe tönen während ihrer Animation)
+  const lastLen = useRef(s.log.length);
+  useEffect(() => {
+    if (s.log.length === lastLen.current) return;
+    lastLen.current = s.log.length;
+    setHl(null);
+    const before = knownChains(s, s.log.length - 1).find((k) => k.side === "kueste")?.stage ?? 0;
+    if ((coast?.stage ?? 0) > before && (coast?.stage ?? 0) >= 2 && (coast?.stage ?? 0) < 5) cue("warn");
+    else cue("ping");
+    if (prefersReducedMotion() && attacks.length) cue(attacks.some((a) => a.hits) ? "treffer" : "alarm");
+  }, [s, coast, attacks]);
+
+  // Kamera: beim Planen auf Schiff und erreichbare Felder, eine Warnung mit Peilung holt die Peilung ins Bild
+  const ship = center(s.ship.pos);
+  const warnBearing = coast && coast.stage > 0 && coast.sure ? coast.bearing : null;
+  const extra = [focusBump.to, warnBearing !== null ? along(ship, warnBearing, HEX_W * 3) : null].filter((x): x is { x: number; y: number } => !!x);
+  const focus = boundsOf([s.ship.pos, ...reach], extra);
+  const focusKey = `${s.seed}-${s.turn}-${orders.speed}-${focusBump.n}`;
 
   const onHex = (h: Hex) => {
     setError(null);
     if (dest && key(dest) === key(h)) setDest(null);
     else if (paths.has(key(h))) setDest(h);
+  };
+  const onMark = (id: string) => {
+    const m = visibleMarks(s).find((x) => x.id === id);
+    if (!m) return;
+    if (selMark === id && paths.has(key(m.pos))) return onHex(m.pos);
+    setSelMark(id);
+    set({ refBearing: bearing(s.ship.pos, m.pos) });
+  };
+  const onBearing = (deg: number) => {
+    setSelMark(null);
+    set({ refBearing: deg });
+  };
+  const onHelp = (_w: Warning, h: Help) => {
+    if (h.patch) set(h.patch);
+    if (h.highlight) setHl(hl === h.highlight ? null : h.highlight);
+    if (h.patch?.refBearing !== undefined && h.patch.refBearing !== null) setFocusBump((f) => ({ n: f.n + 1, to: along(ship, h.patch?.refBearing ?? 0, HEX_W * 3) }));
+    if (h.id === "land" || h.highlight) setFocusBump((f) => ({ n: f.n + 1, to: null }));
   };
   const go = () => {
     const err = validateOrders(s, planned, RULES);
@@ -43,60 +112,103 @@ export function PlayScreen(props: {
     }
     const next = resolveTurn(s, planned, RULES);
     setDest(null);
+    setSelMark(null);
+    setSheet(false);
     props.onOrders({ ...orders, path: [], fightFire: false, gunTarget: null, heli: false, jam: false });
     props.onResolved(next);
   };
+  const goLabel = `Zug ${s.turn} ausführen${path.length ? "" : " (liegen bleiben)"}`;
+  const hint = path.length
+    ? `Ziel: ${path.length} Hex, Kurs ${Math.round(heading)}°. Nochmal antippen hebt auf.`
+    : desktop
+      ? "Ziel anklicken (hell markierte Felder). Ohne Ziel bleibt das Schiff liegen."
+      : "Ziel antippen (hell markiert). Zwei Finger zoomen, Doppeltippen zeigt alles.";
+  const details = (
+    <Details ref={measuresRef} state={s} orders={planned} aspect={aspect} risks={risks} teaching={props.teaching} threshold={threshold(s, RULES)} set={set} />
+  );
+  const map = (
+    <HexMap
+      state={s}
+      reachable={reach}
+      path={path}
+      refBearing={orders.refBearing}
+      onHex={onHex}
+      onMark={onMark}
+      onBearing={onBearing}
+      selectedMark={selMark}
+      highlight={highlight}
+      live={{ speed: orders.speed, tracking: (coast?.stage ?? 0) >= 2 && !!coast?.sure, attacks, onCue: cue }}
+      zoom={{ enabled: !desktop, focus, focusKey }}
+      maxHeight={desktop ? "calc(100svh - 150px)" : "56svh"}
+      frameClass="rounded-xl border border-rule"
+      label="Seekarte: Ziel antippen, Marke antippen für die Bezugspeilung"
+    />
+  );
+  const legend = (
+    <>
+      <MarkLegend marks={visibleMarks(s)} tappable />
+      <p className="px-1 text-sm text-ink2" data-testid="zielhinweis">
+        {hint}
+        {hl && ` Grün: Felder für ${hl === "haken" ? "einen Haken" : "einen Kurswechsel ≥ 60°"}.`}
+      </p>
+    </>
+  );
+
+  if (desktop)
+    return (
+      <div className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)_420px] gap-4 p-3">
+        <div className="grid min-w-0 content-start gap-2">
+          {map}
+          {legend}
+        </div>
+        <aside className="grid min-w-0 content-start gap-3">
+          <ChainPanel state={s} known={known} />
+          <WarningList warnings={warns} onHelp={onHelp} activeHighlight={hl} />
+          <TurnFeedback fb={fb} />
+          <Card>
+            <div className="grid gap-3">
+              <SpeedEmission state={s} orders={orders} set={set} />
+              {details}
+            </div>
+          </Card>
+          {error && (
+            <p role="alert" className="rounded-lg border border-siegel bg-siegel-bg px-3 py-2 text-sm">
+              {error}
+            </p>
+          )}
+          <div className="sticky bottom-0 bg-paper/95 py-2">
+            <Button onClick={go} className="w-full text-lg" testId="zug-ausfuehren">
+              {goLabel}
+            </Button>
+          </div>
+        </aside>
+      </div>
+    );
 
   return (
-    <div className="mx-auto grid grid-cols-1 max-w-6xl gap-3 p-2 pb-24 lg:grid-cols-[minmax(0,480px)_1fr] lg:p-3 lg:pb-3">
-      <div className="grid min-w-0 content-start gap-2">
-        <div className="overflow-hidden rounded-xl border border-rule">
-          <HexMap state={s} reachable={reach} path={path} refBearing={orders.refBearing} onHex={onHex} />
-        </div>
-        <p className="px-1 text-sm text-ink2" data-testid="zielhinweis">
-          {path.length
-            ? `Ziel gewählt: ${path.length} Hex, Kurs ${Math.round(heading)}°. Nochmal antippen hebt auf.`
-            : "Ziel antippen (hell markierte Felder). Ohne Ziel bleibt das Schiff liegen."}
-        </p>
-        <Card className="hidden lg:block">
-          <MessageLog messages={s.messages} turn={s.turn} />
-        </Card>
-      </div>
-      <div className="grid min-w-0 content-start gap-3">
-        <Card className="lg:hidden">
-          <MessageLog messages={s.messages} turn={s.turn} />
-        </Card>
-        <Card title="Signaturleiste">
-          <SignatureBar state={s} orders={planned} aspect={aspect} />
-        </Card>
-        <Card title="Haltung">
-          <PostureControls state={s} orders={orders} aspect={aspect} onChange={props.onOrders} />
-        </Card>
-        {props.teaching && (
-          <Card title="Lehrmodus">
-            <p className="mb-1 text-xs text-ink2">So wahrscheinlich fände dich ein Sensor am vermuteten Ort am Zielfeld (Schwelle {threshold(s, RULES)}).</p>
-            <ul className="grid gap-0.5 text-sm" data-testid="lehrmodus">
-              {fc.length === 0 && <li className="text-ink2">Keine Verdachtsmarken in Reichweite.</li>}
-              {fc.map((f) => (
-                <li key={f.markId} className="flex justify-between gap-2">
-                  <span>{f.label}</span>
-                  <span className="font-mono">{f.shadowed ? "abgeschattet" : pct(f.prob)}</span>
-                </li>
-              ))}
-            </ul>
-          </Card>
-        )}
-        {error && (
-          <p role="alert" className="rounded-lg border border-siegel bg-siegel-bg px-3 py-2 text-sm">
-            {error}
-          </p>
-        )}
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-rule bg-paper/95 p-2 backdrop-blur lg:static lg:border-0 lg:bg-transparent lg:p-0">
-          <Button onClick={go} className="w-full text-lg" testId="zug-ausfuehren">
-            Zug {s.turn} ausführen{path.length ? "" : " (liegen bleiben)"}
-          </Button>
-        </div>
-      </div>
+    <div className="mx-auto grid max-w-xl gap-2 p-2" style={{ paddingBottom: "calc(var(--sg-bar-h, 170px) + 12px)" }}>
+      {map}
+      <ChainPanel state={s} known={known} />
+      {legend}
+      <WarningList warnings={warns} onHelp={onHelp} activeHighlight={hl} />
+      <TurnFeedback fb={fb} />
+      <ActionBar
+        state={s}
+        orders={orders}
+        set={set}
+        sig={sigValues(s, planned, aspect)}
+        worst={worstRisk(risks)}
+        chain={coast}
+        open={sheetOpen}
+        onToggle={(o, toMeasures) => {
+          setSheet(o);
+          if (toMeasures) requestAnimationFrame(() => measuresRef.current?.scrollIntoView({ block: "start" }));
+        }}
+        onGo={go}
+        goLabel={goLabel}
+        error={error}
+        sheet={details}
+      />
     </div>
   );
 }
