@@ -58,6 +58,12 @@ export function parseOrders(raw: unknown): Orders {
     gunTarget: target(o.gunTarget, "Geschützziel"),
   };
   if (o.repair !== undefined) out.repair = bool(o.repair, "Reparatur");
+  // Eigene Waffen (REGELN 21): Luftabwehr, Seezielflugkörper, U-Jagd. Minen legen nur U-Boot (in Partien noch nicht).
+  if (o.waffe !== undefined && o.waffe !== null) {
+    if (typeof o.waffe !== "object" || Array.isArray(o.waffe)) bad("Waffe");
+    const w = o.waffe as Record<string, unknown>;
+    out.waffe = { art: oneOf(w.art, ["fla", "seeziel", "ujagd"] as const, "Waffe"), ziel: target(w.ziel, "Waffenziel") };
+  }
   if (o.depth !== undefined || o.snorkel !== undefined || (o.torpedoTarget !== undefined && o.torpedoTarget !== null)) bad("U-Boot-Befehle (nur U-Boot)");
   return out;
 }
