@@ -1,12 +1,31 @@
-// Karte als SVG. Während der Fahrt nur eigenes Schiff, Weg, Verdachtsmarken und Peilungen; die wahre Lage
-// (Bedrohungen, Kontakte) erst in der Nachbesprechung (truth = true).
-import { useId } from "react";
-import type { GameState, Hex, TurnView } from "../core.ts";
-import { bearing, exitDistances, key, terrain } from "../core.ts";
-import { PAD, S, SQ3, TOP, center, hexPoints } from "./mapGeom.ts";
+// Seekarte als SVG, aus Ebenen zusammengesetzt (Gelände, Umwelt, Ziele, Peilungen, Marken, Schiff, Angriff).
+// Während der Fahrt nur Spielerwissen; die wahre Lage erst in der Nachbesprechung (truth/replay).
+// Neue Überlagerungen (Wetterzellen, Schifffahrtsweg, Satellitenstreifen) als weitere Ebene zwischen Umwelt und Marken.
+import { useEffect, useId, useMemo, useRef, useState, type MouseEvent } from "react";
+import type { Env, GameState, Hex, Speed, TurnView } from "../core.ts";
+import { allHexes, bearing, envOf, exitDistances, key, terrain } from "../core.ts";
+import type { Cue } from "../audio/klang.ts";
+import type { AttackAnim } from "../lage/angriff.ts";
+import { useReducedMotion } from "../util/bewegung.ts";
+import { AttackLayer } from "./karte/Angriff.tsx";
+import { TerrainLayer } from "./karte/Gelaende.tsx";
+import type { Rect } from "./karte/kamera.ts";
+import { useCamera } from "./karte/kamera.ts";
+import { MarksLayer, visibleMarks } from "./karte/Marken.tsx";
+import { ShipMarker, useGlide, type Pt } from "./karte/Schiff.tsx";
+import { EnvLayer } from "./karte/Umwelt.tsx";
+import { HEX_W, S, along, center, hexAt, hexPoints, mapSize } from "./mapGeom.ts";
 import { ReplayLayer, TruthLayer } from "./TruthLayer.tsx";
 
-const FILL = { tief: "var(--sg-deep)", flach: "var(--sg-shallow)", land: "var(--sg-land)" } as const;
+/** Mindestgröße eines Felds zum Antippen (Bildpunkte). Kleiner: erster Tipp vergrößert, zweiter wählt. */
+export const MIN_TAP_PX = 44;
+
+export interface LiveMap {
+  speed: Speed;
+  tracking: boolean; // ein Radar verfolgt (schnellerer Radarstrahl)
+  attacks: AttackAnim[];
+  onCue: (c: Cue) => void;
+}
 
 export interface HexMapProps {
   state: GameState;
@@ -16,138 +35,208 @@ export interface HexMapProps {
   truth?: boolean;
   replay?: TurnView; // Nachbesprechung: Lage in diesem Zug aus Gegnersicht
   onHex?: (h: Hex) => void;
+  onMark?: (id: string) => void;
+  onBearing?: (deg: number) => void;
+  selectedMark?: string | null;
+  highlight?: Set<string>;
   label?: string;
+  live?: LiveMap;
+  zoom?: { enabled: boolean; focus: Rect | null; focusKey: string };
+  maxHeight?: string; // z. B. "58svh" am Handy
+  frameClass?: string; // Rahmen um die Karte (sitzt genau um die Kartenfläche)
+}
+
+/** Rechteck (SVG-Einheiten) um Felder und Punkte, mit Rand. */
+export function boundsOf(hexes: Hex[], extra: Pt[] = [], pad = S * 1.4): Rect {
+  const pts = [...hexes.map(center), ...extra];
+  const xs = pts.map((q) => q.x);
+  const ys = pts.map((q) => q.y);
+  const x = Math.min(...xs) - pad;
+  const y = Math.min(...ys) - pad;
+  return { x, y, w: Math.max(...xs) + pad - x, h: Math.max(...ys) + pad - y };
 }
 
 export function HexMap(p: HexMapProps) {
   const s = p.state;
   const uid = useId().replace(/:/g, "");
-  const w = S * SQ3 * (s.map.cols + 0.5) + 2 * PAD;
-  const h = S * (1.5 * (s.map.rows - 1) + 2) + 2 * PAD + TOP;
-  const reach = new Set((p.reachable ?? []).map(key));
-  const exitD = p.reachable ? exitDistances(s.map) : null;
-  const shipPos = p.replay ? p.replay.to : s.ship.pos;
-  const ship = center(shipPos);
-  const hexes: Hex[] = [];
-  for (let r = 0; r < s.map.rows; r++) for (let c = 0; c < s.map.cols; c++) hexes.push({ c, r });
-  // Weg bis zum gezeigten Zug (Nachbesprechung) oder ganz
+  const still = useReducedMotion();
+  const { w, h } = mapSize(s.map);
+  const zoomOn = !!p.zoom?.enabled;
+  const cam = useCamera({ mapW: w, mapH: h, enabled: zoomOn });
+  const exitD = useMemo(() => (p.reachable ? exitDistances(s.map) : null), [p.reachable, s.map]);
+  const hexIndex = useMemo(() => new Map(allHexes(s.map).map((x) => [key(x), x])), [s.map]);
+  const env: Env = p.replay ? p.replay.env : envOf(s);
+
+  // Gleiten des Schiffs entlang des letzten Wegs (nur während der Fahrt)
+  const rec = s.log[s.log.length - 1];
+  const glidePts = useMemo(() => {
+    if (!p.live || !rec) return [center(s.ship.pos)];
+    const pts: Hex[] = [rec.from];
+    for (const x of rec.orders.path) {
+      pts.push(x);
+      if (x.c === rec.to.c && x.r === rec.to.r) break;
+    }
+    return pts.map(center);
+  }, [p.live, rec, s.ship.pos]);
+  const glide = useGlide(glidePts, `${s.seed}-${s.log.length}`, p.replay ? replayHeading(s, p.replay.turn) : s.ship.heading, still || !p.live);
+  const shipPt = p.replay ? center(p.replay.to) : glide.pos;
+
+  // Angriff des letzten Zugs abspielen, sobald das Schiff angekommen ist
+  const [attackDone, setAttackDone] = useState<string>("");
+  const attackKey = `${s.seed}-${s.log.length}`;
+  const showAttack = !!p.live && p.live.attacks.length > 0 && !still && !glide.moving && attackDone !== attackKey;
+
+  // Kamera: beim Planen auf Schiff und Ziel; neuer Ausschnitt nur bei neuem Schlüssel
+  const focusKey = p.zoom?.focusKey ?? "";
+  const focusRect = p.zoom?.focus ?? null;
+  const focusRef = useRef(focusRect);
+  focusRef.current = focusRect;
+  useEffect(() => {
+    if (!zoomOn || !focusRef.current) return;
+    const f = focusRef.current;
+    const id = requestAnimationFrame(() => cam.focus(f, 46 / HEX_W, 58 / HEX_W));
+    return () => cancelAnimationFrame(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusKey, zoomOn]);
+
+  const lastTap = useRef({ t: 0, x: 0, y: 0 });
+  const onClick = (e: MouseEvent<SVGSVGElement>) => {
+    if (cam.wasDrag()) return;
+    const svg = cam.svgRef.current;
+    const ctm = svg?.getScreenCTM();
+    const pt = ctm && e.isTrusted ? new DOMPoint(e.clientX, e.clientY).matrixTransform(ctm.inverse()) : null;
+    if (zoomOn && e.isTrusted) {
+      const now = performance.now();
+      const lt = lastTap.current;
+      lastTap.current = { t: now, x: e.clientX, y: e.clientY };
+      if (now - lt.t < 320 && Math.hypot(e.clientX - lt.x, e.clientY - lt.y) < 30) {
+        cam.reset();
+        return;
+      }
+      if (HEX_W * cam.k < MIN_TAP_PX && pt) {
+        cam.zoomAt(pt.x, pt.y, 54 / HEX_W);
+        return;
+      }
+    }
+    const el = e.target as Element;
+    const mk = el.closest?.("[data-mark]")?.getAttribute("data-mark");
+    if (mk && p.onMark) return p.onMark(mk);
+    const pl = el.closest?.("[data-peil]")?.getAttribute("data-peil");
+    if (pl && p.onBearing) return p.onBearing(Number(pl));
+    const hk = el.closest?.("[data-hex],[data-feld]");
+    const hx = hk ? hexIndex.get(hk.getAttribute("data-hex") ?? hk.getAttribute("data-feld") ?? "") : pt ? hexAt(s.map, pt.x, pt.y) : null;
+    if (hx && p.onHex && terrain(s.map, hx) !== "land") p.onHex(hx);
+  };
+
   const track = (p.replay ? [s.map.start, ...s.log.slice(0, p.replay.turn).flatMap((t) => t.orders.path)] : s.ship.track).map(center);
-  const heading = p.replay ? replayHeading(s, p.replay.turn) : s.ship.heading;
   const pathPts = [s.ship.pos, ...(p.path ?? [])].map(center);
-  const ray = (from: { x: number; y: number }, deg: number, len = 260) => ({
-    x2: from.x + Math.sin((deg * Math.PI) / 180) * len,
-    y2: from.y - Math.cos((deg * Math.PI) / 180) * len,
-  });
-  const marks = s.marks.filter((m) => m.source === "lagebrief" || m.source === "mine" || m.source === "heli" || m.turn >= s.turn - 1);
+  const marks = !p.truth && !p.replay ? visibleMarks(s) : [];
+  const fresh = s.turn - 1;
+  const zoomed = zoomOn && cam.zoomed;
+  const refEnd = p.refBearing !== undefined && p.refBearing !== null ? along(shipPt, p.refBearing, 40) : null;
+  const pathEnd = pathPts[pathPts.length - 1] as Pt;
 
   return (
-    <svg
-      viewBox={`0 0 ${w.toFixed(1)} ${h.toFixed(1)}`}
-      className="block h-auto w-full select-none"
-      role="img"
-      aria-label={p.label ?? "Seekarte des Kalvarsunds"}
-      data-testid="karte"
+    <div
+      ref={cam.wrapRef}
+      className={`relative mx-auto w-full overflow-hidden ${p.frameClass ?? ""}`}
+      style={{
+        aspectRatio: `${w.toFixed(1)} / ${h.toFixed(1)}`,
+        maxHeight: p.maxHeight,
+        maxWidth: p.maxHeight && !zoomOn ? `calc(${p.maxHeight} * ${(w / h).toFixed(4)})` : undefined, touchAction: zoomOn ? "none" : undefined, background: "var(--sg-land)" }}
+      data-zoom={zoomed ? "nah" : "gesamt"}
     >
-      <defs>
-        <pattern id={`eng-${uid}`} width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-          <rect width="3" height="3" fill="var(--sg-narrow)" />
-          <line x1="0" y1="0" x2="0" y2="3" stroke="var(--sg-grid)" strokeWidth="1.2" />
-        </pattern>
-        <clipPath id={`clip-${uid}`}>
-          <rect x="0" y="0" width={w} height={h} />
-        </clipPath>
-      </defs>
-      <rect x="0" y="0" width={w} height={h} fill="var(--sg-land)" />
-      <text x={w / 2} y={TOP - 1.5} textAnchor="middle" fontSize="5.5" fontWeight="600" fill="var(--sg-ink)">
-        ▲ Ausgang Nord
-      </text>
-      {hexes.map((hx) => {
-        const t = terrain(s.map, hx);
-        const fill = t === "eng" ? `url(#eng-${uid})` : FILL[t];
-        const canGo = reach.has(key(hx));
-        return (
-          <polygon
-            key={key(hx)}
-            className="sg-hex"
-            points={hexPoints(hx)}
-            fill={fill}
-            stroke={t === "land" ? "var(--sg-land-edge)" : "var(--sg-grid)"}
-            strokeWidth={t === "land" ? 0.35 : 0.3}
-            data-hex={key(hx)}
-            data-reach={canGo ? "1" : undefined}
-            data-exit={canGo && exitD ? exitD.get(key(hx)) : undefined}
-            onClick={p.onHex && t !== "land" ? () => p.onHex?.(hx) : undefined}
-            style={{ cursor: canGo ? "pointer" : undefined }}
-          />
-        );
-      })}
-      {(p.reachable ?? []).map((hx) => (
-        <polygon key={`r${key(hx)}`} points={hexPoints(hx, S * 0.82)} fill="var(--sg-reach)" pointerEvents="none" />
-      ))}
-      <g clipPath={`url(#clip-${uid})`} pointerEvents="none">
-        {!p.replay && s.bearings.map((b, i) => {
-          const from = center(b.from);
-          const age = s.turn - 1 - b.turn;
+      <svg
+        ref={cam.svgRef}
+        viewBox={`0 0 ${w.toFixed(1)} ${h.toFixed(1)}`}
+        className="block h-full w-full select-none"
+        role="img"
+        aria-label={p.label ?? "Seekarte"}
+        data-testid="karte"
+        data-cols={s.map.cols}
+        data-rows={s.map.rows}
+        onClick={onClick}
+      >
+        <TerrainLayer map={s.map} uid={uid} sea={env.weather === "seegang" ? "seegang" : "ruhig"} exitLabel="▲ Ausgang Nord" />
+        <EnvLayer env={env} uid={uid} w={w} h={h} ship={p.truth ? null : shipPt} />
+        {(p.reachable ?? []).map((hx) => {
+          const hl = p.highlight?.has(key(hx));
           return (
-            <line
-              key={`b${i}`}
-              x1={from.x}
-              y1={from.y}
-              {...ray(from, b.bearing)}
-              stroke={b.label === "Feuerleitung" ? "var(--sg-siegel)" : "var(--sg-messing)"}
-              strokeWidth={0.7}
-              strokeDasharray="2 1.4"
-              opacity={age <= 0 ? 0.95 : age === 1 ? 0.55 : 0.3}
+            <polygon
+              key={`r${key(hx)}`}
+              points={hexPoints(hx, S * 0.82)}
+              fill={hl ? "var(--sg-hl)" : "var(--sg-reach)"}
+              stroke={hl ? "var(--sg-moos)" : "var(--sg-see)"}
+              strokeWidth={hl ? 0.7 : 0.35}
+              strokeOpacity={hl ? 1 : 0.7}
+              data-hex={key(hx)}
+              data-reach="1"
+              data-hl={hl ? "1" : undefined}
+              data-exit={exitD ? exitD.get(key(hx)) : undefined}
+              style={{ cursor: "pointer" }}
             />
           );
         })}
-        {p.refBearing !== undefined && p.refBearing !== null && (
-          <line x1={ship.x} y1={ship.y} {...ray(ship, p.refBearing, 40)} stroke="var(--sg-see)" strokeWidth={0.6} strokeDasharray="0.8 1.2" />
+        {!p.replay &&
+          s.bearings.map((b, i) => {
+            const from = center(b.from);
+            const age = fresh - b.turn;
+            const end = along(from, b.bearing, Math.max(w, h) * 1.2);
+            const fire = b.label === "Feuerleitung";
+            const tap = !!p.onBearing && age <= 0;
+            return (
+              <g key={`b${i}`} data-peil={tap ? String(b.bearing) : undefined} style={{ cursor: tap ? "pointer" : undefined }}>
+                {tap && <line x1={from.x} y1={from.y} x2={end.x} y2={end.y} stroke="transparent" strokeWidth={5} />}
+                <line
+                  x1={from.x}
+                  y1={from.y}
+                  x2={end.x}
+                  y2={end.y}
+                  stroke={fire ? "var(--sg-siegel)" : "var(--sg-messing)"}
+                  strokeWidth={age <= 0 ? 0.8 : 0.6}
+                  strokeDasharray="2 1.4"
+                  opacity={age <= 0 ? 0.95 : age === 1 ? 0.5 : 0.25}
+                  className={age <= 0 && !still ? "sg-peil-neu" : undefined}
+                  pointerEvents="none"
+                  data-testid="peilung"
+                />
+              </g>
+            );
+          })}
+        {refEnd && (
+          <line x1={shipPt.x} y1={shipPt.y} x2={refEnd.x} y2={refEnd.y} stroke="var(--sg-see)" strokeWidth={0.7} strokeDasharray="0.8 1.2" pointerEvents="none" data-testid="bezug-linie" />
         )}
-      </g>
-      {track.length > 1 && (
-        <polyline
-          points={track.map((t) => `${t.x},${t.y}`).join(" ")}
-          fill="none"
-          stroke="var(--sg-ink)"
-          strokeWidth={0.7}
-          strokeDasharray="1.5 1"
-          opacity={0.6}
-          pointerEvents="none"
-        />
+        {track.length > 1 && (
+          <polyline points={track.map((t) => `${t.x},${t.y}`).join(" ")} fill="none" stroke="var(--sg-ink)" strokeWidth={0.7} strokeDasharray="1.5 1" opacity={0.55} pointerEvents="none" />
+        )}
+        {pathPts.length > 1 && (
+          <g pointerEvents="none">
+            <polyline points={pathPts.map((t) => `${t.x},${t.y}`).join(" ")} fill="none" stroke="var(--sg-accent)" strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round" data-testid="geplanter-weg" />
+            <circle cx={pathEnd.x} cy={pathEnd.y} r={2.2} fill="none" stroke="var(--sg-accent)" strokeWidth={0.9} />
+          </g>
+        )}
+        <MarksLayer marks={marks} selected={p.selectedMark ?? null} tracking={!!p.live?.tracking} tappable={!!p.onMark} still={still} />
+        {p.truth && !p.replay && <TruthLayer state={s} />}
+        {p.replay && <ReplayLayer state={s} view={p.replay} />}
+        <ShipMarker pos={shipPt} heading={glide.heading} speed={p.live ? p.live.speed : null} fire={s.ship.fire && !p.replay} still={still} />
+        {showAttack && p.live && <AttackLayer attacks={p.live.attacks} ship={shipPt} runKey={attackKey} onCue={p.live.onCue} onDone={() => setAttackDone(attackKey)} />}
+      </svg>
+      {zoomed && (
+        <button
+          type="button"
+          onClick={() => cam.reset()}
+          className="absolute right-2 top-2 min-h-11 rounded-lg border border-rule bg-card/90 px-3 text-sm font-semibold shadow-sm"
+          data-testid="karte-gesamt"
+        >
+          Ganze Karte
+        </button>
       )}
-      {pathPts.length > 1 && (
-        <polyline
-          points={pathPts.map((t) => `${t.x},${t.y}`).join(" ")}
-          fill="none"
-          stroke="var(--sg-accent)"
-          strokeWidth={1.4}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          pointerEvents="none"
-          data-testid="geplanter-weg"
-        />
+      {showAttack && (
+        <button type="button" onClick={() => setAttackDone(attackKey)} className="absolute bottom-2 right-2 min-h-11 rounded-lg border border-rule bg-card/90 px-3 text-sm">
+          Überspringen
+        </button>
       )}
-      {!p.truth &&
-        !p.replay &&
-        marks.map((m) => {
-          const c = center(m.pos);
-          return (
-            <g key={m.id} pointerEvents="none" data-testid="marke">
-              <circle cx={c.x} cy={c.y} r={S * 0.72} fill="var(--sg-card)" fillOpacity={0.55} stroke="var(--sg-siegel)" strokeWidth={0.6} strokeDasharray="1.6 1" />
-              <text x={c.x} y={c.y + 1.6} textAnchor="middle" fontSize="4.6" fontWeight="700" fill="var(--sg-siegel)">
-                {m.label}
-              </text>
-            </g>
-          );
-        })}
-      {p.truth && !p.replay && <TruthLayer state={s} />}
-      {p.replay && <ReplayLayer state={s} view={p.replay} />}
-      <g transform={`translate(${ship.x} ${ship.y}) rotate(${heading})`} pointerEvents="none" data-testid="schiff">
-        <path d="M0,-6.2 L2.3,-1.5 L2.3,4.6 L0,5.8 L-2.3,4.6 L-2.3,-1.5 Z" fill="var(--sg-ship)" stroke="var(--sg-paper)" strokeWidth={0.7} />
-        {s.ship.fire && !p.replay && <circle cx="0" cy="0.5" r="1.3" fill="#e07a4a" />}
-      </g>
-    </svg>
+    </div>
   );
 }
 

@@ -1,8 +1,13 @@
-// Ablauf: Start → Lagebrief → Fahrt → Nachbesprechung. Spielstand bleibt im Browser.
+// Ablauf: Start → Lagebrief → Ausrüstung → Fahrt → Nachbesprechung. Spielstand bleibt im Browser.
+// Einführung: geführte erste Fahrt direkt in die Fahrt (fester Startwert, feste Ausrüstung).
 import { useEffect, useState } from "react";
 import type { EquipKey, GameState, Orders } from "./core.ts";
-import { RULES, WEATHER_NAMES, applyEquipment, defaultOrders, newGame } from "./core.ts";
+import { RULES, applyEquipment, defaultOrders, newGame } from "./core.ts";
+import { canVibrate, configureFeedback, cue, unlockAudio } from "./audio/klang.ts";
 import { Button, Chip, Segmented, Sheet } from "./components/ui.tsx";
+import { INTRO_EQUIP, INTRO_SEED, INTRO_STEPS, IntroCoach } from "./components/Einfuehrung.tsx";
+import { PlayHeader } from "./components/fahrt/Kopfzeile.tsx";
+import { Guide } from "./components/Kurzanleitung.tsx";
 import { BriefScreen } from "./screens/BriefScreen.tsx";
 import { DebriefScreen } from "./screens/DebriefScreen.tsx";
 import { EquipScreen } from "./screens/EquipScreen.tsx";
@@ -10,6 +15,8 @@ import { PlayScreen } from "./screens/PlayScreen.tsx";
 import { StartScreen } from "./screens/StartScreen.tsx";
 import type { Settings, Theme } from "./store.ts";
 import { applyTheme, loadGame, loadSettings, randomSeed, saveGame, saveSettings } from "./store.ts";
+import { probeRules } from "./probe.ts";
+import { useMedia } from "./util/bewegung.ts";
 
 type Screen = "start" | "brief" | "equip" | "play" | "debrief";
 
@@ -21,10 +28,14 @@ export function App() {
   const [screen, setScreen] = useState<Screen>("start");
   const [orders, setOrders] = useState<Orders>(defaultOrders);
   const [menu, setMenu] = useState(false);
+  const [intro, setIntro] = useState<number | null>(null);
+  const [introSheet, setIntroSheet] = useState(false);
+  const desktop = useMedia("(min-width: 1024px)");
 
   useEffect(() => {
     applyTheme(settings.theme);
     saveSettings(settings);
+    configureFeedback(settings);
   }, [settings]);
   useEffect(() => {
     saveGame(game);
@@ -32,17 +43,54 @@ export function App() {
   useEffect(() => {
     window.scrollTo({ top: 0 });
   }, [screen]);
+  // Töne erst nach der ersten Berührung
+  useEffect(() => {
+    const on = () => unlockAudio();
+    window.addEventListener("pointerdown", on);
+    window.addEventListener("keydown", on);
+    return () => {
+      window.removeEventListener("pointerdown", on);
+      window.removeEventListener("keydown", on);
+    };
+  }, []);
+  // Einführung: Blatt je Schritt öffnen oder schließen
+  useEffect(() => {
+    if (intro !== null) setIntroSheet(INTRO_STEPS[intro]?.sheet ?? false);
+  }, [intro]);
 
   const start = (o: { seed: string; difficulty: GameState["difficulty"]; shipClass: GameState["ship"]["cls"] }) => {
-    setGame(newGame(o, RULES));
+    setGame(newGame(o, probeRules() ?? RULES));
     setOrders(defaultOrders());
+    setIntro(null);
     setScreen("brief");
+  };
+  const startIntro = () => {
+    const g = newGame({ seed: INTRO_SEED, difficulty: "leicht", shipClass: "korvette" }, RULES);
+    setGame(applyEquipment(g, INTRO_EQUIP, RULES));
+    setOrders(defaultOrders());
+    setMenu(false);
+    setIntro(0);
+    setScreen("play");
+  };
+  const endIntro = () => {
+    setIntro(null);
+    setIntroSheet(false);
+    setSettings((st) => ({ ...st, introSeen: true }));
   };
   const resolved = (s: GameState) => {
     setGame(s);
-    if (s.status !== "laufend") setScreen("debrief");
+    if (intro !== null && INTRO_STEPS[intro]?.waitTurn) setIntro(intro + 1);
+    if (s.status !== "laufend") {
+      if (intro !== null) endIntro();
+      setScreen("debrief");
+    }
   };
-  const ship = game?.ship;
+  const [hasWarnings, setHasWarnings] = useState(false);
+  useEffect(() => {
+    if (intro === null) return;
+    const id = requestAnimationFrame(() => setHasWarnings(!!document.querySelector('[data-testid="warnung"]')));
+    return () => cancelAnimationFrame(id);
+  }, [intro, game]);
 
   return (
     <div className="min-h-screen">
@@ -50,29 +98,7 @@ export function App() {
         <button type="button" className="font-serif text-xl font-bold tracking-tight" onClick={() => setScreen("start")}>
           Signatur
         </button>
-        {screen === "play" && game && ship && (
-          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-0.5 text-sm" data-testid="kopf">
-            <span className="font-mono">
-              Zug {game.turn}/{RULES.turns}
-            </span>
-            <span className="flex items-center gap-1" aria-label={`Rumpf ${ship.hull} von ${ship.hullMax}`}>
-              Rumpf
-              <span className="flex gap-0.5">
-                {Array.from({ length: ship.hullMax }, (_, i) => (
-                  <span key={i} className={`h-3 w-1.5 rounded-sm ${i < ship.hull ? "bg-head-ink" : "bg-head-muted/30"}`} />
-                ))}
-              </span>
-            </span>
-            <span className="text-head-muted" data-testid="umwelt">
-              {game.night ? "Nacht" : "Tag"}
-              {game.weather !== "klar" ? ` · ${WEATHER_NAMES[game.weather]}` : ""}
-            </span>
-            {ship.fire && <span className="font-semibold text-[#ffab96]">Feuer!</span>}
-            <span className="font-mono text-head-muted" title="Flugabwehr-FK · Täuschkörper">
-              FK {ship.flaFk} · TK {ship.decoys}
-            </span>
-          </div>
-        )}
+        {screen === "play" && game && <PlayHeader game={game} />}
         <button type="button" aria-label="Einstellungen" onClick={() => setMenu(true)} className="ml-auto min-h-11 min-w-11 rounded-lg text-xl" data-testid="menue">
           ☰
         </button>
@@ -81,7 +107,10 @@ export function App() {
       {screen === "start" && (
         <StartScreen
           hasSaved={!!game}
-          onResume={() => setScreen(game?.status === "laufend" ? (game.log.length ? "play" : "brief") : "debrief")}
+          introSeen={settings.introSeen}
+          onIntro={startIntro}
+          onSkipIntro={() => setSettings({ ...settings, introSeen: true })}
+          onResume={() => setScreen(game?.status === "laufend" ? (game.equipped || game.log.length ? "play" : "brief") : "debrief")}
           onStart={start}
         />
       )}
@@ -97,7 +126,18 @@ export function App() {
         />
       )}
       {screen === "play" && game && (
-        <PlayScreen state={game} orders={orders} teaching={settings.teaching} onOrders={setOrders} onResolved={resolved} />
+        <PlayScreen
+          state={game}
+          orders={orders}
+          teaching={settings.teaching}
+          onOrders={setOrders}
+          onResolved={resolved}
+          sheetOpen={intro !== null ? introSheet : undefined}
+          onSheet={intro !== null ? setIntroSheet : undefined}
+        />
+      )}
+      {screen === "play" && intro !== null && (
+        <IntroCoach step={intro} desktop={desktop} hasWarnings={hasWarnings} onNext={() => (intro + 1 < INTRO_STEPS.length ? setIntro(intro + 1) : endIntro())} onSkip={endIntro} />
       )}
       {screen === "debrief" && game && (
         <DebriefScreen
@@ -112,10 +152,35 @@ export function App() {
           <Chip
             on={settings.teaching}
             label="Lehrmodus"
-            hint="zeigt vor jedem Zug, wie wahrscheinlich vermutete Sensoren dich fänden"
+            hint="zeigt die Risiko-Vorschau zusätzlich in Prozent"
             onClick={() => setSettings({ ...settings, teaching: !settings.teaching })}
             testId="lehrmodus-schalter"
           />
+          <div className="grid grid-cols-2 gap-2">
+            <Chip
+              on={settings.sound}
+              label="Ton"
+              hint="Sonar, Warnung, Anflug, Treffer"
+              onClick={() => {
+                const sound = !settings.sound;
+                setSettings({ ...settings, sound });
+                configureFeedback({ ...settings, sound });
+                if (sound) {
+                  unlockAudio();
+                  cue("ping");
+                }
+              }}
+              testId="ton-schalter"
+            />
+            <Chip
+              on={settings.vibration && canVibrate()}
+              label="Vibration"
+              hint={canVibrate() ? "Warnung, Anflug, Treffer" : "kann dieses Gerät nicht"}
+              disabled={!canVibrate()}
+              onClick={() => setSettings({ ...settings, vibration: !settings.vibration })}
+              testId="vibration-schalter"
+            />
+          </div>
           <Segmented<Theme>
             label="Erscheinungsbild"
             value={settings.theme}
@@ -126,27 +191,16 @@ export function App() {
               { value: "dark", label: "Dunkel" },
             ]}
           />
-          <details className="rounded-lg border border-rule bg-card p-2 text-sm">
-            <summary className="cursor-pointer font-semibold">Kurzanleitung</summary>
-            <ul className="mt-2 grid list-disc gap-1 pl-5">
-              <li>Ziel: den Ausgang im Norden in {RULES.turns} Zügen erreichen.</li>
-              <li>Jeder Sensor würfelt: 2W6 + deine Signatur − Entfernung. Erreicht er die Schwelle, hat er dich.</li>
-              <li>Der Gegner führt eine Kette: Erfassen → Verfolgen → Melden → Zuweisen → Wirkung. Jede Stufe lässt sich brechen.</li>
-              <li>Schnell ist laut, Radar an ist sichtbar, Radar aus macht die Warnzeit kurz.</li>
-              <li>Land zwischen dir und einem Sensor schirmt ab. Bug oder Heck zum Radar macht dich kleiner.</li>
-              <li>Haken schlagen: nach einer Meldung mindestens 2 Hex mit ≥ 120° Kursänderung – die Meldung ist wertlos.</li>
-              <li>Feuerleitradar geortet? Still und Kurs ändern bricht die Feuerlösung.</li>
-              <li>Äußerste Fahrt geht nur im Tiefwasser, bei hohem Seegang gar nicht.</li>
-              <li>Vor dem Auslaufen 10 Punkte Ausrüstung verteilen. Der Lagebrief kann Fehler enthalten (Normal 1, Schwer 2).</li>
-              <li>Schnellboot oder Fischer gesichtet und höchstens 3 Hex entfernt? Das Bordgeschütz schaltet sie aus – das Mündungsfeuer verrät dich.</li>
-              <li>Minen liegen verdeckt im Flachwasser: Magnetik oder Akustik lösen sie aus.</li>
-            </ul>
-          </details>
+          <Button kind="ghost" onClick={startIntro} testId="einfuehrung-starten">
+            Einführung starten (geführte erste Fahrt)
+          </Button>
+          <Guide />
           {game && game.status === "laufend" && (
             <Button
               kind="danger"
               onClick={() => {
                 setGame(null);
+                setIntro(null);
                 setScreen("start");
                 setMenu(false);
               }}
