@@ -196,6 +196,24 @@ const MIGRATIONS: string[] = [
   ALTER TABLE runs ADD COLUMN mode TEXT NOT NULL DEFAULT 'normal';
   ALTER TABLE runs ADD COLUMN ereignisse INTEGER NOT NULL DEFAULT 0;
   `,
+  // 5 · 0.7.0: Briefwechsel „Jäger gegen Gejagten“. Partiestand (wahre Lage, nie direkt ausgeliefert), Ausgang,
+  // Revanche, eingeladener Gegner; je Spieler Ergebnis und Punkte (Bestenlisten „Jäger“/„Gejagter“).
+  `
+  ALTER TABLE matches ADD COLUMN state TEXT;
+  ALTER TABLE matches ADD COLUMN phase TEXT NOT NULL DEFAULT 'einladung';
+  ALTER TABLE matches ADD COLUMN step INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE matches ADD COLUMN winner_role TEXT;
+  ALTER TABLE matches ADD COLUMN end_reason TEXT;
+  ALTER TABLE matches ADD COLUMN finished_at INTEGER;
+  ALTER TABLE matches ADD COLUMN rematch_of INTEGER;
+  ALTER TABLE matches ADD COLUMN rematch_id INTEGER;
+  ALTER TABLE matches ADD COLUMN invited_user INTEGER REFERENCES users(id) ON DELETE SET NULL;
+  ALTER TABLE matches ADD COLUMN creator_role TEXT;
+  ALTER TABLE match_players ADD COLUMN result TEXT;
+  ALTER TABLE match_players ADD COLUMN score INTEGER;
+  CREATE INDEX matches_status ON matches(status, turn_due);
+  CREATE INDEX match_players_user ON match_players(user_id);
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

@@ -1,20 +1,22 @@
 // Admin-Bereich (nur für Admins sichtbar; der Server prüft die Rechte bei jedem Aufruf selbst). Am PC Navigation links
-// (Spieler, Codes, E-Mail, Fahrten, Betrieb) und Tabellen rechts; am Handy Umschalter oben und Karten.
+// (Spieler, Codes, E-Mail, Fahrten, Partien, Betrieb) und Tabellen rechts; am Handy Umschalter oben und Karten.
 import { useState } from "react";
 import { AdminBetrieb, AdminFahrten, AdminMail } from "../components/admin/Betrieb.tsx";
 import { AdminCodes, AdminSpieler } from "../components/admin/Spieler.tsx";
 import { AdminStatistik } from "../components/admin/Statistik.tsx";
+import { AdminPartien } from "../components/admin/Partien.tsx";
 import { Dot, Segmented, choiceLook } from "../components/ui.tsx";
 import { SeitenKopf } from "../components/seiten/Kopf.tsx";
 import { useGroesse, useKopfHoehe } from "../components/layout/Geruest.tsx";
 
-type Tab = "spieler" | "codes" | "mail" | "fahrten" | "statistik" | "betrieb";
+type Tab = "spieler" | "codes" | "mail" | "fahrten" | "partien" | "statistik" | "betrieb";
 
 const TABS: { value: Tab; label: string; hint: string }[] = [
   { value: "spieler", label: "Spieler", hint: "suchen, sperren, bearbeiten" },
   { value: "codes", label: "Codes", hint: "Einladungen anlegen und sperren" },
   { value: "mail", label: "E-Mail", hint: "SMTP, Testmail, Protokoll" },
   { value: "fahrten", label: "Fahrten", hint: "eingereichte Fahrten" },
+  { value: "partien", label: "Partien", hint: "laufende sehen, abbrechen" },
   { value: "statistik", label: "Statistik", hint: "Spieldaten gegen Simulation" },
   { value: "betrieb", label: "Betrieb", hint: "Version, Datenbank, Sicherung" },
 ];
@@ -57,6 +59,7 @@ export function AdminScreen(props: { onBack: () => void; onView: (runId: number)
       {tab === "codes" && <AdminCodes />}
       {tab === "mail" && <AdminMail />}
       {tab === "fahrten" && <AdminFahrten onView={props.onView} />}
+      {tab === "partien" && <AdminPartien />}
       {tab === "statistik" && <AdminStatistik />}
       {tab === "betrieb" && <AdminBetrieb />}
     </div>

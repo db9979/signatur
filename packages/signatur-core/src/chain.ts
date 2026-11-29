@@ -150,8 +150,9 @@ export function advanceChain(
       side.assigned = inRange[0].id;
       events.push("Waffe zugewiesen: Feuerlösung steht.");
     } else if (side.chain === 4) {
-      // Abschuss erst im Zug nach dem Zuweisen, wenn die Spur noch steht.
-      if (from !== 4) break;
+      // Abschuss erst im Zug nach dem Zuweisen, wenn die Spur noch steht (0.7.0: Mehrspieler-Jäger ohne
+      // Feuerbefehl hält die Feuerlösung, ohne zu schießen).
+      if (from !== 4 || side.noLaunch) break;
       // Stufe 3, U-Jagd: die Gruppe teilt die Feuerlösung – ist der zugewiesene Schütze außer Reichweite, schießt ein anderer.
       const g =
         guns.find((x) => x.id === side.assigned && dist(x.pos, where) <= weaponRange(x, R, ctx)) ??

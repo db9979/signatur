@@ -18,6 +18,8 @@ import { adminRoutes } from "./admin.ts";
 import { pushRoutes } from "./notify.ts";
 import { abgleichRoutes } from "./abgleich.ts";
 import { spieldatenRoutes } from "./spieldaten.ts";
+import { partienRoutes } from "./partien/routen.ts";
+import { checkRules } from "./partien/ablauf.ts";
 
 export interface AppOptions {
   dbFile?: string; // Standard: <dataDir>/signatur.db
@@ -39,6 +41,8 @@ function signingKey(cfg: Config): string {
 export function createApp(cfg: Config, opts: AppOptions = {}): { server: Server; ctx: Ctx; close: () => void } {
   mkdirSync(cfg.dataDir, { recursive: true });
   const db = openDb(opts.dbFile ?? join(cfg.dataDir, "signatur.db"));
+  let offset = 0; // Test-Hilfe: vorgestellte Uhr (nur mit TEST_HILFEN=1)
+  const clock = opts.now ?? Date.now;
   const log = opts.log ?? ((m: string) => console.log(`[signatur] ${new Date().toISOString()} ${m}`));
   const ctx: Ctx = {
     cfg,
@@ -46,8 +50,9 @@ export function createApp(cfg: Config, opts: AppOptions = {}): { server: Server;
     limiter: new RateLimiter(opts.now),
     mailer: new Mailer(db, cfg, signingKey(cfg)),
     push: new Push(db, cfg, loadVapid(cfg.dataDir), opts.pushSender),
-    now: opts.now ?? Date.now,
+    now: () => clock() + offset,
     log,
+    ...(cfg.testHilfen ? { testUhr: { vor: (ms: number) => void (offset += ms) } } : {}),
   };
   const router = new Router();
   kontoRoutes(router, ctx);
@@ -57,6 +62,8 @@ export function createApp(cfg: Config, opts: AppOptions = {}): { server: Server;
   adminRoutes(router, ctx);
   abgleichRoutes(router, ctx);
   spieldatenRoutes(router, ctx);
+  partienRoutes(router, ctx);
+  checkRules(ctx);
   const files = new StaticFiles(cfg.staticDir);
   const https = cfg.publicUrl.startsWith("https://");
 

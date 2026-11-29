@@ -38,21 +38,28 @@ import { Abgleich } from "./components/konto/Abgleich.tsx";
 import { requestSync } from "./konto/abgleichDienst.ts";
 import { SpieldatenHinweis } from "./components/Spieldaten.tsx";
 import { erfasseAbbruch, erfasseFahrt } from "./spieldaten.ts";
+import { PartienScreen, type PartienZiel } from "./screens/PartienScreen.tsx";
 
-type Screen = "laufbahn" | "start" | "brief" | "equip" | "play" | "debrief" | "werft" | "feldzug-ausruestung" | "auszeichnungen" | "konto" | "bestenliste" | "fahrt-ansicht" | "admin";
+type Screen = "partien" | "laufbahn" | "start" | "brief" | "equip" | "play" | "debrief" | "werft" | "feldzug-ausruestung" | "auszeichnungen" | "konto" | "bestenliste" | "fahrt-ansicht" | "admin";
 
 /** Einstieg über einen Link aus einer Mail (/bestaetigen?t=…, /passwort-neu?t=…, /bestenliste, /anmelden). */
-function entryFromUrl(): { screen: Screen; link: MailLinkInfo } {
+function entryFromUrl(): { screen: Screen; link: MailLinkInfo; partie?: PartienZiel } {
   if (typeof location === "undefined") return { screen: "start", link: null };
   const path = location.pathname.replace(/\/+$/, "");
   const t = new URLSearchParams(location.search).get("t");
-  let r: { screen: Screen; link: MailLinkInfo } = { screen: "start", link: null };
+  let r: { screen: Screen; link: MailLinkInfo; partie?: PartienZiel } = { screen: "start", link: null };
+  // 0.7.0: Partien aus Mail und Push (/partie/12, /einladung/K7Q2PX, /partien)
+  const pm = /^\/partie\/(\d{1,9})$/.exec(path);
+  const em = /^\/einladung\/([A-Za-z0-9]{6})$/.exec(path);
+  if (pm) r = { screen: "partien", link: null, partie: { art: "partie", id: Number(pm[1]) } };
+  else if (em) r = { screen: "partien", link: null, partie: { art: "einladung", code: (em[1] as string).toUpperCase() } };
+  else if (path === "/partien") r = { screen: "partien", link: null, partie: { art: "liste" } };
   if ((path === "/bestaetigen" || path === "/passwort-neu") && t) r = { screen: "konto", link: { kind: path.slice(1) as "bestaetigen" | "passwort-neu", token: t } };
   else if (path === "/bestenliste") r = { screen: "bestenliste", link: null };
   else if (path === "/anmelden" || path === "/konto") r = { screen: "konto", link: null };
   if (path && path !== "/" && path !== "/index.html") history.replaceState(null, "", "/");
   // Neuladen führt in die laufende Fahrt
-  if (r.screen === "start" && !r.link) {
+  if (r.screen === "start" && !r.link && !r.partie) {
     const g = loadGame();
     if (g && g.status === "laufend" && !g.intro) r = { screen: g.equipped || g.log.length ? "play" : "brief", link: null };
   }
@@ -62,6 +69,7 @@ const ENTRY = entryFromUrl();
 
 const TITLES: Record<Screen, string> = {
   start: "Start",
+  partien: "Partien",
   laufbahn: "Laufbahn",
   brief: "Lagebrief",
   equip: "Ausrüstung",
@@ -86,6 +94,7 @@ export function App() {
   const konto = useKonto();
   const [mailLink, setMailLink] = useState<MailLinkInfo>(ENTRY.link);
   const [viewRun, setViewRun] = useState<{ id: number; back: Screen } | null>(null);
+  const [partieZiel, setPartieZiel] = useState<PartienZiel>(ENTRY.partie ?? { art: "liste" });
   const [orders, setOrders] = useState<Orders>(defaultOrders);
   const [menu, setMenu] = useState(false);
   const [intro, setIntro] = useState<number | null>(null);
@@ -379,6 +388,15 @@ export function App() {
       {screen === "fahrt-ansicht" && viewRun && <FahrtAnsicht runId={viewRun.id} backLabel={viewRun.back === "admin" ? "Admin-Bereich" : "Bestenliste"} onBack={() => setScreen(viewRun.back)} />}
       {screen === "admin" && konto.user?.role === "admin" && <AdminScreen onBack={() => setScreen("konto")} onView={(id) => (setViewRun({ id, back: "admin" }), setScreen("fahrt-ansicht"))} />}
 
+      {screen === "partien" && (
+        <PartienScreen
+          loggedIn={!!konto.user}
+          teaching={settings.teaching}
+          initial={partieZiel}
+          onBack={() => setScreen("start")}
+          onLogin={() => setScreen("konto")}
+        />
+      )}
       {screen === "laufbahn" && (
         <LaufbahnSeite onBack={() => setScreen("start")} allesFreischalten={lb.allesFreischalten} onAllesFreischalten={setAlles} resultsVer={resultsVer} />
       )}
@@ -392,7 +410,10 @@ export function App() {
         settings={settings}
         onSettings={setSettings}
         laufbahn={{ alles: lb.allesFreischalten, onAlles: setAlles }}
-        onNavigate={(t: MenuTarget) => leave(t)}
+        onNavigate={(t: MenuTarget) => {
+          if (t === "partien") setPartieZiel({ art: "liste" });
+          leave(t);
+        }}
         onIntro={startIntro}
         onKeys={screen === "play" && !finger ? openShortcutHelp : null}
         onHints={screen === "play" ? toggleHints : null}

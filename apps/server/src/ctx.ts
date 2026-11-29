@@ -13,4 +13,5 @@ export interface Ctx {
   push: Push;
   now: () => number;
   log: (msg: string) => void;
+  testUhr?: { vor: (ms: number) => void }; // nur mit TEST_HILFEN: Uhr vorstellen
 }
