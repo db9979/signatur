@@ -130,7 +130,7 @@ export async function serverbilder(album, browser) {
       await album.foto(page, "konto-handy", { voll: true, marks: [["name", T("kapitaen-name")], ["bestenliste", T("konto-bestenliste")], ["abmelden", T("abmelden")]] });
       await album.foto(page, "konto-benachrichtigungen", { element: T("benachrichtigungen") });
       await album.foto(page, "konto-freunde", { element: `section:has(${T("freund-anfragen")})` });
-      await page.getByRole("button", { name: "Zum Start" }).click();
+      await page.getByTestId("zurueck").click(); // „◀ Start“ oben links im Konto
       await page.getByTestId("fortsetzen").click();
       await page.getByTestId("nachbesprechung").waitFor();
       await page.getByTestId("einreichen").scrollIntoViewIfNeeded();

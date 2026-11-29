@@ -1,5 +1,6 @@
-// Eingabefeld und Meldungszeile für Konto- und Admin-Formulare.
-import { useState, type ReactNode } from "react";
+// Eingabefeld und Meldungszeile für Konto- und Admin-Formulare. Ein Fehler steht am Feld selbst (aria-invalid,
+// aria-describedby verweist auf Hinweis und Fehler).
+import { useId, useState, type ReactNode, type Ref } from "react";
 
 export function Field(props: {
   label: string;
@@ -11,7 +12,13 @@ export function Field(props: {
   hint?: string;
   testId?: string;
   inputMode?: "text" | "email" | "numeric";
+  error?: string | null;
+  inputRef?: Ref<HTMLInputElement>;
 }) {
+  const id = useId();
+  const hintId = props.hint && !props.error ? `${id}-hinweis` : undefined; // bei einem Fehler sagt die Meldung es genauer
+  const errId = props.error ? `${id}-fehler` : undefined;
+  const described = [errId, hintId].filter(Boolean).join(" ") || undefined;
   return (
     <label className="grid gap-1 text-sm">
       <span className="text-xs font-semibold uppercase tracking-wide text-ink2">{props.label}</span>
@@ -23,9 +30,21 @@ export function Field(props: {
         inputMode={props.inputMode}
         onChange={(e) => props.onChange(e.target.value)}
         data-testid={props.testId}
-        className="min-h-11 min-w-0 rounded-lg border border-rule bg-card px-3 text-base"
+        ref={props.inputRef}
+        aria-invalid={props.error ? true : undefined}
+        aria-describedby={described}
+        className={`min-h-11 min-w-0 rounded-lg border bg-card px-3 text-base ${props.error ? "border-siegel ring-1 ring-siegel" : "border-rule"}`}
       />
-      {props.hint && <span className="text-xs text-ink2">{props.hint}</span>}
+      {props.error && (
+        <span id={errId} className="text-xs font-semibold text-siegel" data-testid={props.testId ? `${props.testId}-fehler` : undefined}>
+          {props.error}
+        </span>
+      )}
+      {hintId && (
+        <span id={hintId} className="text-xs text-ink2">
+          {props.hint}
+        </span>
+      )}
     </label>
   );
 }

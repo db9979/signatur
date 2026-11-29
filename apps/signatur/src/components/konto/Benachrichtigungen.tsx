@@ -1,4 +1,5 @@
-// Benachrichtigungen je Art, E-Mail und Push getrennt; Push auf diesem Gerät einschalten und testen.
+// Benachrichtigungen je Art, E-Mail und Push getrennt; Push auf diesem Gerät einschalten und testen. Gezeigt werden nur
+// Schalter, die es schon gibt: Arten der Briefwechsel-Partien erst mit den Partien, Push nur, wenn der Browser es kann.
 import { useEffect, useState } from "react";
 import { KIND_NAMES, post, put, type NotifyKind, type Prefs } from "../../konto/api.ts";
 import { currentSubscription, disablePush, enablePush, pushSupported } from "../../konto/push.ts";
@@ -7,6 +8,7 @@ import { Status, useBusy } from "./Feld.tsx";
 
 const KINDS: NotifyKind[] = ["turn", "reminder", "end", "invite", "weekly"];
 const SOON: Partial<Record<NotifyKind, boolean>> = { turn: true, reminder: true, end: true, invite: true };
+const READY = KINDS.filter((k) => !SOON[k]);
 
 export function NotifySettings(props: { prefs: Prefs; onPrefs: (p: Prefs) => void }) {
   const b = useBusy();
@@ -22,34 +24,35 @@ export function NotifySettings(props: { prefs: Prefs; onPrefs: (p: Prefs) => voi
       const r = await put<{ prefs: Prefs }>("/api/konto/einstellungen", { [ch]: { [k]: !props.prefs[ch][k] } });
       props.onPrefs(r.prefs);
     });
+  const canPush = pushSupported();
+  const cols = canPush ? "grid-cols-[minmax(0,1fr)_auto_auto]" : "grid-cols-[minmax(0,1fr)_auto]";
   return (
     <Card title="Benachrichtigungen">
-      <p className="mb-2 text-xs text-ink2">Jede Mail enthält einen Abmelde-Link. „Du bist dran“, Erinnerung, Ergebnis und Einladung kommen mit den Briefwechsel-Partien (0.6.0).</p>
-      <div className="grid grid-cols-[1fr_auto_auto] items-center gap-x-2 gap-y-1.5 text-sm" data-testid="benachrichtigungen">
+      <p className="mb-2 text-xs text-ink2">Jede Mail enthält einen Abmelde-Link. „Du bist dran“, Erinnerung, Ergebnis und Einladung kommen mit den Briefwechsel-Partien.</p>
+      <div className={`grid ${cols} items-center gap-x-2 gap-y-1.5 text-sm`} data-testid="benachrichtigungen">
         <span />
-        <span className="w-[4.5rem] text-center sm:w-24 text-xs font-semibold uppercase tracking-wide text-ink2">E-Mail</span>
-        <span className="w-[4.5rem] text-center sm:w-24 text-xs font-semibold uppercase tracking-wide text-ink2">Push</span>
-        {KINDS.map((k) => (
+        <span className="w-24 text-center text-xs font-semibold uppercase tracking-wide text-ink2">E-Mail</span>
+        {canPush && <span className="w-24 text-center text-xs font-semibold uppercase tracking-wide text-ink2">Push</span>}
+        {READY.map((k) => (
           <div key={k} className="contents">
-            <span className="min-w-0">
-              {KIND_NAMES[k]}
-              {SOON[k] && <span className="block text-xs text-ink2">ab 0.6.0</span>}
-            </span>
-            <span className="grid w-[4.5rem] sm:w-24">
+            <span className="min-w-0">{KIND_NAMES[k]}</span>
+            <span className="grid w-24">
               <Chip on={props.prefs.mail[k]} label={props.prefs.mail[k] ? "an" : "aus"} onClick={() => toggle("mail", k)} testId={`mail-${k}`} />
             </span>
-            <span className="grid w-[4.5rem] sm:w-24">
-              <Chip on={props.prefs.push[k]} label={props.prefs.push[k] ? "an" : "aus"} onClick={() => toggle("push", k)} testId={`push-${k}`} />
-            </span>
+            {canPush && (
+              <span className="grid w-24">
+                <Chip on={props.prefs.push[k]} label={props.prefs.push[k] ? "an" : "aus"} onClick={() => toggle("push", k)} testId={`push-${k}`} />
+              </span>
+            )}
           </div>
         ))}
       </div>
       <Status s={b} />
-      <div className="mt-3 grid gap-2 border-t border-rule pt-3">
-        <p className="text-sm">
-          Push auf diesem Gerät: <span className="font-semibold">{!pushSupported() ? "nicht möglich" : here ? "an" : "aus"}</span>
-        </p>
-        {pushSupported() && (
+      {canPush ? (
+        <div className="mt-3 grid gap-2 border-t border-rule pt-3">
+          <p className="text-sm">
+            Push auf diesem Gerät: <span className="font-semibold">{here ? "an" : "aus"}</span>
+          </p>
           <div className="grid grid-cols-2 gap-2">
             {here ? (
               <Button kind="ghost" onClick={() => void push.run(async () => (await disablePush(), setHere(false), "Push auf diesem Gerät aus."), (m) => m)}>
@@ -64,9 +67,11 @@ export function NotifySettings(props: { prefs: Prefs; onPrefs: (p: Prefs) => voi
               Testpush
             </Button>
           </div>
-        )}
-        <Status s={push} />
-      </div>
+          <Status s={push} />
+        </div>
+      ) : (
+        <p className="mt-2 text-xs text-ink2">Push-Benachrichtigungen kann dieser Browser nicht (auf dem iPhone erst nach „Zum Home-Bildschirm“).</p>
+      )}
     </Card>
   );
 }
