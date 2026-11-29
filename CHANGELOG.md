@@ -3,6 +3,12 @@
 Ablauf vor jedem Release: Version in `package.json` erhöhen, Eintrag hier, dann `npm run anleitung` (Anleitung als PDF
 neu erzeugen und mit einchecken – `npm test` prüft, dass sie zur Version passt).
 
+## 0.7.0 (29.11.2026)
+- Mehrspieler „Jäger gegen Gejagten“ als Briefwechsel: Partie anlegen (Kapitänsname oder Einladungslink/-code), Aufstellung des Jägers mit Punkten, Lagebrief aus der echten Aufstellung, gleichzeitige Züge mit Fristen (1/12/24/72 h)
+- Jäger mit 3 Befehlspunkten (Sensoren, Bewegung, Aufklärer, Feuer frei, Scheinmeldung); bei Fristablauf übernimmt die KI bzw. das Schiff hält
+- „Du bist dran“, Erinnerung, Einladung und Partie-Ende per Push und Mail; Revanche mit getauschten Rollen; Bestenlisten Jäger und Gejagter; Admin: laufende Partien
+- Zunächst Korvette/Fregatte, Durchbruch, Sund/Fjord/Inselkette/Küste
+
 ## 0.6.3 (29.11.2026)
 - Nacht und offene See: anfliegende Objekte, Torpedos und Zielmarken mit hellem Rand und größer, Kartenbeschriftungen mindestens 12 px und über der Nachtebene
 - Klang: Signale gleich laut, kein Knacken beim Ein- und Ausblenden, Begrenzer, iPhone setzt den Ton nach Berührung fort und pausiert im Hintergrund
