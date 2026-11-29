@@ -1,7 +1,9 @@
 // Durchlauf gegen den Server (0.5.0): Admin registriert sich (ADMIN_EMAIL, ohne Code), bestätigt per Link aus der
 // Mail, legt einen Einladungscode an, verschickt eine Testmail, löst eine Sicherung aus; ein Spieler registriert sich
 // mit dem Code, bestätigt, meldet sich an, reicht eine Tagesfahrt ein, sieht die Bestenliste und die Fahrt als
-// Wiederholung (eigene Sicht und Gegnersicht). Bilder auf Handy (375×812) und Desktop (1440×900).
+// Wiederholung (eigene Sicht und Gegnersicht). Ab 0.6.0 zusätzlich (e2e/abgleich.mjs): Spielstand-Abgleich zwischen
+// zwei Browser-Kontexten, Spieldaten-Hinweis und -Schalter, Admin-Seite „Statistik“. Bilder auf Handy (375×812) und
+// Desktop (1440×900).
 //
 // Aufruf:
 //   lokal (startet den Server selbst, nach npm run build):  node apps/signatur/e2e/server.mjs [Bildordner]
@@ -13,9 +15,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium } from "playwright";
 import { fail, shot, watch } from "./hilfen.mjs";
+import { abgleichDurchlauf } from "./abgleich.mjs";
 import { RULES, applyEquipment, berlinDate, dailyConfig, defaultOrders, newGame, planPath, reachable, resolveTurn, validateOrders } from "../../../packages/signatur-core/src/index.ts";
 
-const out = process.argv[2] ?? new URL("../../../.screens/server-050/", import.meta.url).pathname;
+const out = process.argv[2] ?? new URL("../../../.screens/server-060/", import.meta.url).pathname;
 mkdirSync(out, { recursive: true });
 const ADMIN = process.env.E2E_ADMIN ?? "admin@example.org";
 const PW = "Leuchtfeuer-2026!";
@@ -243,6 +246,9 @@ await page.getByTestId("feld-email").waitFor();
 await shot(page, out, "handy-anmelden", "Anmelden (Handy)");
 await page.setViewportSize({ width: 1280, height: 720 });
 await shot(page, out, "pc-anmelden", "Anmelden (PC)");
+
+// 0.6.0: Abgleich zwischen zwei Geräten, Spieldaten, Statistik
+await abgleichDurchlauf({ browser, base, out, pw: PW, email: `maat${suffix}@example.org`, admin, ctxOpts, MOBILE, DESKTOP });
 
 for (const [who, list] of [["Spieler", errors], ["Admin", adminErr]]) {
   const real = list.filter((e) => !/401|403|Failed to load resource/.test(e));
