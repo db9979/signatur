@@ -15,7 +15,7 @@ export interface IntroStep {
 export const INTRO_STEPS: IntroStep[] = [
   {
     title: "Deine erste Fahrt",
-    text: "Bring die Korvette in 12 Zügen durch den Sund zum Ausgang im Norden – ohne gefunden zu werden. Rote Zeichen sind vermutete Bedrohungen; die Legende unter der Karte nennt sie.",
+    text: "Bring die Korvette in 12 Zügen durch den Sund zum Ausgang im Norden – ohne gefunden zu werden. Zeichen mit „?“ sind vermutete Bedrohungen; Antippen und „i“ zeigt, was sie können (Legende unter „Details“).",
     target: "karte",
     place: "bottom",
     sheet: false,
@@ -29,7 +29,7 @@ export const INTRO_STEPS: IntroStep[] = [
   },
   {
     title: "Haltung",
-    text: "Stell unten die Abstrahlung auf „Still“ und die Fahrt auf „Schleich“. Sieh zu, wie Signatur und Risiko fallen. Schnell ist laut, Radar an ist sichtbar – Radar aus macht dich blind.",
+    text: "Stell die Abstrahlung auf „Still“ und die Fahrt auf „Schleich“. Sieh zu, wie Signatur und Risiko fallen. Schnell ist laut, Radar an ist sichtbar – Radar aus macht dich blind.",
     target: "risiko",
     place: "top",
     sheet: true,
@@ -44,14 +44,14 @@ export const INTRO_STEPS: IntroStep[] = [
   },
   {
     title: "Die Kette",
-    text: "Der Gegner braucht fünf Glieder: Erfassen → Verfolgen → Melden → Zuweisen → Wirkung. Hier steht, was du darüber weißt – nur aus Peilungen und abgefangenen Meldungen. Darunter: was sich in deinem Zug geändert hat und warum.",
+    text: "Der Gegner braucht fünf Glieder: Erfassen → Verfolgen → Melden → Zuweisen → Wirkung. Die Punkte zeigen, was du darüber weißt – nur aus Peilungen und abgefangenen Meldungen. Nach jedem Zug blendet ein Hinweis ein, was sich geändert hat und warum.",
     target: "kette",
     place: "top",
     sheet: false,
   },
   {
     title: "Warnungen",
-    text: "Gelb heißt Vorsicht, Rot Gefahr, blinkend Anflug. Unter jeder Warnung steht „Was hilft jetzt?“ – ein Tipp wählt das Gegenmittel vor, etwa Bug zum Radar oder still werden.",
+    text: "Gelb heißt Vorsicht, Rot Gefahr, blinkend Anflug. Antippen zeigt „Was hilft jetzt?“ – ein Tipp wählt das Gegenmittel vor, etwa Bug zum Radar oder still werden.",
     target: "warnungen",
     place: "top",
     sheet: false,
@@ -67,7 +67,15 @@ export const INTRO_STEPS: IntroStep[] = [
 
 export function IntroCoach(p: { step: number; onNext: () => void; onSkip: () => void; desktop: boolean; hasWarnings: boolean }) {
   const st = INTRO_STEPS[p.step];
-  const target = st ? (p.desktop && st.target === "aktionsleiste" ? "zug-ausfuehren" : st.target === "warnungen" && !p.hasWarnings ? "kette" : st.target) : "";
+  // Am Handy steht die wichtigste Warnung im Lageband (testid „kette“), die volle Liste erst nach Antippen
+  const hasWarnings = p.hasWarnings || (typeof document !== "undefined" && !!document.querySelector('[data-testid="warnung-kurz"]'));
+  const target = st
+    ? p.desktop && st.target === "aktionsleiste"
+      ? "zug-ausfuehren"
+      : st.target === "warnungen" && (!hasWarnings || !p.desktop)
+        ? "kette"
+        : st.target
+    : "";
   useEffect(() => {
     if (!target) return;
     const id = requestAnimationFrame(() => {
@@ -81,8 +89,11 @@ export function IntroCoach(p: { step: number; onNext: () => void; onSkip: () => 
   }, [target, p.step]);
   if (!st) return null;
   const last = p.step === INTRO_STEPS.length - 1;
+  // PC: über der Spalte, die gerade nicht gemeint ist (links die Lage, rechts die Befehle)
   const pos = p.desktop
-    ? { left: 16, top: 72, width: 380 }
+    ? target === "kette" || target === "warnungen"
+      ? { right: 16, top: 72, width: 380 }
+      : { left: 16, top: 72, width: 380 }
     : st.place === "top"
       ? { left: 8, right: 8, top: 60 }
       : { left: 8, right: 8, bottom: "calc(var(--sg-bar-h, 170px) + 8px)" };
@@ -96,7 +107,7 @@ export function IntroCoach(p: { step: number; onNext: () => void; onSkip: () => 
       </div>
       <p className="mt-1 text-sm leading-snug">
         {st.text}
-        {st.target === "warnungen" && !p.hasWarnings ? " Gerade ist es ruhig – die erste Warnung erscheint hier, sobald ein Sensor dich bemerkt." : ""}
+        {st.target === "warnungen" && !hasWarnings ? " Gerade ist es ruhig – die erste Warnung erscheint hier, sobald ein Sensor dich bemerkt." : ""}
       </p>
       <div className="mt-2 flex items-center justify-between gap-2">
         <button type="button" onClick={p.onSkip} className="min-h-11 rounded-lg px-2 text-sm text-ink2 underline" data-testid="einfuehrung-ende">

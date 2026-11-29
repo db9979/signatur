@@ -1,5 +1,6 @@
-// Die Fahrt: Karte oben (Zoom am Handy), Kette und Warnungen mit „Was hilft jetzt?“, Rückmeldung zum letzten Zug,
-// feste Aktionsleiste im Daumenbereich mit ausklappbaren Details. Am Desktop Karte links, alles andere rechts.
+// Die Fahrt: Zustand, Befehle und Kamera; die Anordnung je Bildschirm liegt in components/fahrt/FahrtHandy.tsx
+// (Lageband, Karte über die Resthöhe, schlanke Leiste mit Details-Blatt) und FahrtPC.tsx (PC dreispaltig, Tablet
+// zweispaltig). Nie Seiten-Scrollen während der Fahrt; Tastenkürzel am PC.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { GameState, Hex, Orders } from "../core.ts";
 import { RULES, allowedSpeeds, aspectFor, bearing, envOf, key, movePaths, resolveTurn, threshold, validateOrders } from "../core.ts";
@@ -14,16 +15,16 @@ import { prefersReducedMotion, useMedia } from "../util/bewegung.ts";
 import { HexMap, boundsOf } from "../components/HexMap.tsx";
 import { MarkLegend, visibleMarks } from "../components/karte/Marken.tsx";
 import { HEX_W, along, center } from "../components/mapGeom.ts";
+import { MessageLog } from "../components/MessageLog.tsx";
 import { SpeedEmission } from "../components/PostureControls.tsx";
-import { normalizeSub } from "../components/fahrt/UBoot.tsx";
-import { sigValues } from "../components/SignatureBar.tsx";
-import { ActionBar } from "../components/fahrt/Aktionsleiste.tsx";
+import { depthOk, normalizeSub } from "../components/fahrt/UBoot.tsx";
 import { Details } from "../components/fahrt/Details.tsx";
-import { ChainPanel } from "../components/fahrt/Kette.tsx";
-import { MissionPanel } from "../components/fahrt/Auftrag.tsx";
+import { FahrtHandy } from "../components/fahrt/FahrtHandy.tsx";
+import { FahrtPC } from "../components/fahrt/FahrtPC.tsx";
+import { useHints } from "../components/fahrt/Hinweise.ts";
+import { DEPTH_KEYS, EMISSION_KEYS, SPEED_KEYS, ShortcutHelp, useShortcuts } from "../components/fahrt/Kuerzel.tsx";
 import { TurnFeedback } from "../components/fahrt/Rueckmeldung.tsx";
-import { WarningList } from "../components/fahrt/Warnungen.tsx";
-import { Button, Card } from "../components/ui.tsx";
+import { useFinger, useGroesse, useKopfHoehe } from "../components/layout/Geruest.tsx";
 import { useUnitCard } from "../components/Einheitenkarte.tsx";
 
 const sw = (c: string, dash = false) => <span aria-hidden="true" className="inline-block h-3 w-3 rounded-sm" style={{ background: dash ? "transparent" : c, border: `1px ${dash ? "dashed" : "solid"} ${c}` }} />;
@@ -52,7 +53,11 @@ export function PlayScreen(props: {
   onSheet?: (open: boolean) => void;
 }) {
   const { state: s } = props;
-  const desktop = useMedia("(min-width: 1024px)");
+  const size = useGroesse();
+  const finger = useFinger();
+  const desktop = size !== "handy";
+  const portrait = useMedia("(orientation: portrait)");
+  useKopfHoehe();
   // Seegang oder Schaden können die gewählte Fahrstufe verbieten: dann die schnellste erlaubte nehmen.
   const speeds = allowedSpeeds(s.ship, RULES, envOf(s));
   // Beim U-Boot: getaucht immer still, Schnorcheln nur auf Sehrohrtiefe, „Tief“ nur wo erlaubt.
@@ -67,6 +72,8 @@ export function PlayScreen(props: {
   const setSheet = (o: boolean) => (props.onSheet ? props.onSheet(o) : setSheetLocal(o));
   const measuresRef = useRef<HTMLDivElement | null>(null);
   const [unitCard, openUnit] = useUnitCard();
+  const [hintsOn, toggleHints] = useHints(`${s.seed}|${s.mission ?? "durchbruch"}|${s.daily ?? ""}`);
+  const [keys, setKeys] = useState(false);
 
   // Geleit: Am Ziel wartet das eigene Schiff auf den Versorger – keine Bewegung anbieten (sonst lehnt der Kern ab)
   const waitEscort = Boolean(s.escort && s.objective?.shipArrived);
@@ -145,16 +152,53 @@ export function PlayScreen(props: {
     props.onResolved(next);
   };
   const goLabel = `Zug ${s.turn} ausführen${path.length ? "" : " (liegen bleiben)"}`;
-  const hint = waitEscort
+  const howTo = finger
+    ? "Ziel antippen (hell markiert). Zwei Finger zoomen, Doppeltippen zeigt alles. Marke antippen = Bezugspeilung."
+    : "Ziel anklicken (hell markierte Felder), Mausrad zoomt. Marke anklicken = Bezugspeilung. Ohne Ziel bleibt das Schiff liegen.";
+  const hintText = waitEscort
     ? "Am Ziel: Du wartest auf den Versorger. Haltung einstellen, dann Zug ausführen."
-    : path.length
-    ? `Ziel: ${path.length} Hex, Kurs ${Math.round(heading)}°. Nochmal antippen hebt auf.`
-    : desktop
-      ? "Ziel anklicken (hell markierte Felder). Ohne Ziel bleibt das Schiff liegen."
-      : "Ziel antippen (hell markiert). Zwei Finger zoomen, Doppeltippen zeigt alles.";
-  const details = (
-    <Details ref={measuresRef} state={s} orders={planned} aspect={aspect} risks={risks} teaching={props.teaching} threshold={threshold(s, RULES)} set={set} />
+    : hintsOn
+      ? path.length
+        ? `Ziel: ${path.length} Hex, Kurs ${Math.round(heading)}°. Nochmal antippen hebt auf.`
+        : howTo
+      : null;
+  const hint: ReactNode =
+    hintText || hl ? (
+      <span data-testid="zielhinweis">
+        {hintText}
+        {hl && `${hintText ? " " : ""}Grün: Felder für ${hl === "haken" ? "einen Haken" : "einen Kurswechsel ≥ 60°"}.`}
+      </span>
+    ) : null;
+
+  // Tastenkürzel (vor allem PC): 1–3 Fahrt, Q/W/E Abstrahlung bzw. Tiefe, Enter, Esc, ?
+  const sub = s.ship.cls === "uboot";
+  useShortcuts(
+    {
+      speed: (i) => {
+        const v = SPEED_KEYS[i];
+        if (v && speeds.includes(v)) set({ speed: v });
+      },
+      second: (i) => {
+        if (sub) {
+          const d = DEPTH_KEYS[i];
+          if (d && depthOk(s, d)) set({ depth: d, ...(d !== "sehrohr" ? { snorkel: false } : {}) });
+        } else {
+          const e = EMISSION_KEYS[i];
+          if (e) set({ emission: e });
+        }
+      },
+      go,
+      escape: () => {
+        setDest(null);
+        setSelMark(null);
+        setHl(null);
+        setSheet(false);
+      },
+      help: () => setKeys((k) => !k),
+    },
+    true,
   );
+
   const map = (
     <HexMap
       state={s}
@@ -168,81 +212,86 @@ export function PlayScreen(props: {
       selectedMark={selMark}
       highlight={highlight}
       live={{ speed: orders.speed, tracking: (coast?.stage ?? 0) >= 2 && !!coast?.sure, attacks, pings, onCue: cue }}
-      zoom={{ enabled: !desktop, focus, focusKey }}
-      maxHeight={desktop ? "calc(100svh - 150px)" : "56svh"}
-      frameClass="rounded-xl border border-rule"
+      zoom={{ enabled: true, focus: desktop ? null : focus, focusKey, tapZoom: finger }}
+      fill
+      frameClass=""
       label="Seekarte: Ziel antippen, Marke antippen für die Bezugspeilung"
     />
   );
-  const legend = (
+  const legend = <MarkLegend marks={visibleMarks(s)} tappable extra={legendExtras(s)} onInfo={openUnit} />;
+  const overlay = (
     <>
-      <MarkLegend marks={visibleMarks(s)} tappable extra={legendExtras(s)} onInfo={openUnit} />
       {unitCard}
-      <p className="px-1 text-sm text-ink2" data-testid="zielhinweis">
-        {hint}
-        {hl && ` Grün: Felder für ${hl === "haken" ? "einen Haken" : "einen Kurswechsel ≥ 60°"}.`}
-      </p>
+      <ShortcutHelp open={keys} onClose={() => setKeys(false)} hints={howTo} />
     </>
   );
+  const common = { threshold: threshold(s, RULES), risks, aspect, teaching: props.teaching, set, state: s, orders: planned };
 
   if (desktop)
     return (
-      <div className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)_420px] gap-4 p-3">
-        <div className="grid min-w-0 content-start gap-2">
-          {map}
-          {legend}
-        </div>
-        <aside className="grid min-w-0 content-start gap-3">
-          <ChainPanel state={s} known={known} />
-          <MissionPanel state={s} known={known} />
-          <WarningList warnings={warns} onHelp={onHelp} activeHighlight={hl} />
-          <TurnFeedback fb={fb} />
-          <Card>
-            <div className="grid gap-3">
-              <SpeedEmission state={s} orders={orders} planned={planned} set={set} />
-              {details}
-            </div>
-          </Card>
-          {error && (
-            <p role="alert" className="rounded-lg border border-siegel bg-siegel-bg px-3 py-2 text-sm">
-              {error}
-            </p>
-          )}
-          <div className="sticky bottom-0 bg-paper/95 py-2">
-            <Button onClick={go} className="w-full text-lg" testId="zug-ausfuehren">
-              {goLabel}
-            </Button>
-          </div>
-        </aside>
-      </div>
-    );
-
-  return (
-    <div className="mx-auto grid max-w-xl gap-2 p-2" style={{ paddingBottom: "calc(var(--sg-bar-h, 170px) + 12px)" }}>
-      {map}
-      <ChainPanel state={s} known={known} />
-      {legend}
-      <MissionPanel state={s} known={known} />
-      <WarningList warnings={warns} onHelp={onHelp} activeHighlight={hl} />
-      <TurnFeedback fb={fb} />
-      <ActionBar
+      <FahrtPC
+        cols={size === "pc" ? 3 : 2}
+        portrait={portrait}
         state={s}
-        orders={orders}
-        planned={planned}
-        set={set}
-        sig={sigValues(s, planned, aspect)}
-        worst={worstRisk(risks)}
-        chain={coast}
-        open={sheetOpen}
-        onToggle={(o, toMeasures) => {
-          setSheet(o);
-          if (toMeasures) requestAnimationFrame(() => measuresRef.current?.scrollIntoView({ block: "start" }));
-        }}
+        known={known}
+        warnings={warns}
+        onHelp={onHelp}
+        highlight={hl}
+        fb={fb}
+        map={map}
+        legend={legend}
+        log={<MessageLog messages={s.messages} turn={s.turn} />}
+        hint={hint}
+        controls={<SpeedEmission state={s} orders={orders} planned={planned} set={set} />}
+        details={<Details ref={measuresRef} {...common} showLog={false} ship={false} />}
         onGo={go}
         goLabel={goLabel}
         error={error}
-        sheet={details}
+        onKeys={() => setKeys(true)}
+        overlay={overlay}
       />
-    </div>
+    );
+
+  return (
+    <FahrtHandy
+      state={s}
+      known={known}
+      warnings={warns}
+      onHelp={onHelp}
+      highlight={hl}
+      fb={fb}
+      map={map}
+      hint={hint}
+      hintOn={hintsOn}
+      onHintToggle={toggleHints}
+      orders={orders}
+      planned={planned}
+      set={set}
+      worst={worstRisk(risks)}
+      sheetOpen={sheetOpen}
+      onSheet={(o, toMeasures) => {
+        setSheet(o);
+        if (toMeasures) requestAnimationFrame(() => measuresRef.current?.scrollIntoView({ block: "start" }));
+      }}
+      onGo={go}
+      goLabel={goLabel}
+      error={error}
+      sheet={
+        <Details
+          ref={measuresRef}
+          {...common}
+          extra={
+            <>
+              <TurnFeedback fb={fb} testId="rueckmeldung-blatt" />
+              <div>
+                <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-ink2">Legende</div>
+                {legend}
+              </div>
+            </>
+          }
+        />
+      }
+      overlay={overlay}
+    />
   );
 }

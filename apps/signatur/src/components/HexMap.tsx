@@ -48,8 +48,9 @@ export interface HexMapProps {
   highlight?: Set<string>;
   label?: string;
   live?: LiveMap;
-  zoom?: { enabled: boolean; focus: Rect | null; focusKey: string };
+  zoom?: { enabled: boolean; focus: Rect | null; focusKey: string; tapZoom?: boolean }; // tapZoom: erster Tipp auf zu kleine Felder vergrößert (Finger)
   maxHeight?: string; // z. B. "58svh" am Handy
+  fill?: boolean; // füllt die Fläche des Elternelements (Seitenverhältnis frei, die Kamera passt die Karte ein)
   frameClass?: string; // Rahmen um die Karte (sitzt genau um die Kartenfläche)
 }
 
@@ -120,7 +121,7 @@ export function HexMap(p: HexMapProps) {
         cam.reset();
         return;
       }
-      if (HEX_W * cam.k < MIN_TAP_PX && pt) {
+      if (p.zoom?.tapZoom !== false && HEX_W * cam.k < MIN_TAP_PX && pt) {
         cam.zoomAt(pt.x, pt.y, 54 / HEX_W);
         return;
       }
@@ -150,11 +151,14 @@ export function HexMap(p: HexMapProps) {
   return (
     <div
       ref={cam.wrapRef}
-      className={`relative mx-auto w-full overflow-hidden ${p.frameClass ?? ""}`}
+      className={`relative mx-auto w-full overflow-hidden ${p.fill ? "h-full" : ""} ${p.frameClass ?? ""}`}
       style={{
-        aspectRatio: `${w.toFixed(1)} / ${h.toFixed(1)}`,
+        aspectRatio: p.fill ? undefined : `${w.toFixed(1)} / ${h.toFixed(1)}`,
         maxHeight: p.maxHeight,
-        maxWidth: p.maxHeight && !zoomOn ? `calc(${p.maxHeight} * ${(w / h).toFixed(4)})` : undefined, touchAction: zoomOn ? "none" : "pan-y", background: "var(--sg-land)" }}
+        maxWidth: p.maxHeight && !zoomOn && !p.fill ? `calc(${p.maxHeight} * ${(w / h).toFixed(4)})` : undefined,
+        touchAction: zoomOn ? "none" : "pan-y",
+        background: p.fill ? undefined : "var(--sg-land)",
+      }}
       data-zoom={zoomed ? "nah" : "gesamt"}
     >
       <svg

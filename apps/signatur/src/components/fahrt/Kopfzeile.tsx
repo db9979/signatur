@@ -22,12 +22,12 @@ const MOON = "M11.5,10.5 A5,5 0 1,1 6.5,3 A4,4 0 0,0 11.5,10.5 Z";
 export function PlayHeader({ game }: { game: GameState }) {
   const ship = game.ship;
   return (
-    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-0.5 text-sm" data-testid="kopf">
+    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2.5 gap-y-0 text-[13px] leading-5 sm:gap-x-3 sm:text-sm" data-testid="kopf">
       <span className="font-mono">
         Zug {game.turn}/{turnsOf(game, RULES)}
       </span>
-      <span className="flex items-center gap-1" aria-label={`Rumpf ${ship.hull} von ${ship.hullMax}`}>
-        Rumpf
+      <span className="flex items-center gap-1" aria-label={`Rumpf ${ship.hull} von ${ship.hullMax}`} title="Rumpf">
+        <span className="hidden sm:inline">Rumpf</span>
         <span className="flex gap-0.5">
           {Array.from({ length: ship.hullMax }, (_, i) => (
             <span key={i} className={`h-3 w-1.5 rounded-sm ${i < ship.hull ? "bg-head-ink" : "bg-head-muted/30"}`} />
@@ -36,8 +36,16 @@ export function PlayHeader({ game }: { game: GameState }) {
       </span>
       <span className="flex items-center gap-1 text-head-muted" data-testid="umwelt">
         <Icon d={game.night ? MOON : SUN} title={game.night ? "Nacht" : "Tag"} />
-        {game.night ? "Nacht" : "Tag"}
-        {game.weather !== "klar" ? ` · ${WEATHER_NAMES[game.weather]}` : ""}
+        {game.weather !== "klar" ? (
+          <>
+            <span className="hidden sm:inline">{game.night ? "Nacht · " : "Tag · "}</span>
+            {WEATHER_NAMES[game.weather]}
+          </>
+        ) : game.night ? (
+          "Nacht"
+        ) : (
+          "Tag"
+        )}
       </span>
       {ship.fire && <span className="font-semibold text-[#ffab96]">Feuer!</span>}
       {ship.cls === "uboot" ? (
@@ -61,12 +69,12 @@ export function PlayHeader({ game }: { game: GameState }) {
         <span className="flex items-center gap-0.5" aria-label={`Flugabwehr-Flugkörper: ${ship.flaFk}`} title="Flugabwehr-Flugkörper">
           <Icon d={FLA} title="Flugabwehr-Flugkörper" />
           <span className="font-mono text-head-ink">{ship.flaFk}</span>
-          <span className="text-xs">Fla</span>
+          <span className="hidden text-xs sm:inline">Fla</span>
         </span>
         <span className="flex items-center gap-0.5" aria-label={`Täuschkörper-Salven: ${ship.decoys}`} title="Täuschkörper-Salven">
           <Icon d={TK} title="Täuschkörper" />
           <span className="font-mono text-head-ink">{ship.decoys}</span>
-          <span className="text-xs">Täusch.</span>
+          <span className="hidden text-xs sm:inline">Täusch.</span>
         </span>
       </span>
       )}

@@ -154,7 +154,7 @@ export function MissionPanel({ state: s, known }: { state: GameState; known: Sid
     body = <p className="text-sm">Durch die Enge zwischen den Inseln zum Nordrand – dort horcht eine Kette am Meeresboden.</p>;
   }
   return (
-    <section className="grid gap-1.5 rounded-xl border border-rule bg-card px-2.5 py-2" data-testid="auftrag" data-mission={mission}>
+    <section className="grid gap-1.5" data-testid="auftrag" data-mission={mission}>
       <div className="flex items-baseline justify-between gap-2">
         <h2 className="text-xs font-semibold uppercase tracking-wide text-ink2">
           Auftrag: <span className="text-ink">{missionName(mission, RULES)}</span>

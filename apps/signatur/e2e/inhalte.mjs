@@ -1,7 +1,7 @@
 // Durchspieltests der neuen Inhalte (Stufe 3): je ein Spiel U-Boot, Offene See (Sperrlinie, Satellit), Geleit,
 // Tagesfahrt und Feldzug mit Werft; dazu Auszeichnungen, verworfener alter Spielstand und Dunkelmodus.
 // Prüft jeweils: keine Konsolenfehler, kein waagerechtes Überlaufen (Handy 375×812, Desktop 1440×900).
-import { fail, noOverflow, openMeasures, pickTowardExit, shot, watch } from "./hilfen.mjs";
+import { closePanel, fail, noOverflow, noPageScroll, openMeasures, openPanel, pickTowardExit, shot, watch } from "./hilfen.mjs";
 
 async function context(browser, viewport, theme = "light") {
   const mobile = viewport.width < 600;
@@ -112,8 +112,11 @@ async function offeneSee(browser, base, out, name, viewport, theme) {
   await page.getByTestId("zur-ausruestung").click();
   await page.getByTestId("auslaufen").click();
   await page.getByTestId("zug-ausfuehren").waitFor();
+  await noPageScroll(page, `${name} Offene See Fahrt`);
+  await openPanel(page, "auftrag"); // Handy: Auftrag als Plakette, Antippen zeigt Einzelheiten
   for (const id of ["regenschauer", "frachter", "schifffahrtsweg", "schallbereich", "satellitenplan", "auftrag"])
     if (!(await page.getByTestId(id).count())) fail(`Offene See: ${id} fehlt`);
+  await closePanel(page);
   if ((await page.getByTestId("karte").getAttribute("data-cols")) !== "13") fail("Offene See: Karte nicht 13 Spalten breit");
   await shot(page, out, `${name}-o2-fahrt`, `${name} Offene See`, false);
   let stripe = false;
@@ -142,7 +145,10 @@ async function geleit(browser, base, out, name, viewport) {
   await page.getByTestId("auslaufen").click();
   await page.getByTestId("zug-ausfuehren").waitFor();
   if (!(await page.getByTestId("versorger").count())) fail("Geleit: Versorger nicht auf der Karte");
+  if (!(await page.getByTestId("auftrag-plakette").count()) && !(await page.getByTestId("auftrag").count())) fail("Geleit: Auftrag fehlt");
+  await openPanel(page, "auftrag");
   if (!(await page.getByTestId("versorger-stand").count())) fail("Geleit: Rumpf des Versorgers fehlt");
+  await closePanel(page);
   await playToEnd(
     page,
     3,

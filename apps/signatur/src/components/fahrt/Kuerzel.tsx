@@ -1,0 +1,75 @@
+// Tastenkürzel der Fahrt (PC): 1–3 Fahrt, Q/W/E Abstrahlung (U-Boot: Tiefe), Enter Zug ausführen, Esc Auswahl
+// aufheben, ? Kürzelhilfe. Nicht in Eingabefeldern, nicht bei offenem Dialog, nicht mit Strg/Alt/Cmd.
+import { useEffect, useRef } from "react";
+import type { Depth, Emission, Speed } from "../../core.ts";
+import { Sheet } from "../ui.tsx";
+
+export const SPEED_KEYS: Speed[] = ["schleich", "marsch", "aeusserste"];
+export const EMISSION_KEYS: Emission[] = ["frei", "begrenzt", "still"];
+export const DEPTH_KEYS: Depth[] = ["aufgetaucht", "sehrohr", "tief"];
+
+export interface Shortcuts {
+  speed: (i: number) => void;
+  second: (i: number) => void; // Abstrahlung bzw. Tiefe
+  go: () => void;
+  escape: () => void;
+  help: () => void;
+}
+
+export function useShortcuts(h: Shortcuts, enabled: boolean): void {
+  const ref = useRef(h);
+  ref.current = h;
+  useEffect(() => {
+    if (!enabled) return;
+    const on = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.closest("input, textarea, select, [contenteditable=true]") || t.closest('[role="dialog"][aria-modal="true"]'))) return;
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return; // Bildkarte, Menü oder Kürzelhilfe offen
+      const k = e.key;
+      const idx = "123".indexOf(k);
+      const sec = "qwe".indexOf(k.toLowerCase());
+      if (k.length === 1 && idx >= 0) ref.current.speed(idx);
+      else if (k.length === 1 && sec >= 0) ref.current.second(sec);
+      else if (k === "?") ref.current.help();
+      else if (k === "Escape") ref.current.escape();
+      else if (k === "Enter") {
+        // Auf einem gewöhnlichen Knopf löst Enter den Knopf aus; auf Umschaltern und der Seite führt es den Zug aus
+        const role = t?.getAttribute("role");
+        if (t && t !== document.body && t.tagName !== "svg" && role !== "radio" && role !== "switch") return;
+        ref.current.go();
+      } else return;
+      e.preventDefault();
+    };
+    window.addEventListener("keydown", on);
+    return () => window.removeEventListener("keydown", on);
+  }, [enabled]);
+}
+
+const ROWS: [string, string][] = [
+  ["1 · 2 · 3", "Fahrt: Schleich · Marsch · Äußerste"],
+  ["Q · W · E", "Abstrahlung: Frei · Begrenzt · Still (U-Boot: Tiefe Auf · Sehrohr · Tief)"],
+  ["Enter", "Zug ausführen"],
+  ["Esc", "Ziel und Marke abwählen"],
+  ["?", "diese Hilfe"],
+  ["Mausrad", "Karte zoomen (Ziehen verschiebt, „Ganze Karte“ zurück)"],
+  ["Klick", "Feld = Ziel, Marke = Bezugspeilung; Zeiger über einer Marke zeigt ihre Kurzinfo"],
+];
+
+export function ShortcutHelp(p: { open: boolean; onClose: () => void; hints?: string }) {
+  return (
+    <Sheet open={p.open} title="Tastenkürzel" onClose={p.onClose}>
+      <dl className="grid grid-cols-[7rem_1fr] gap-x-3 gap-y-1.5 text-sm" data-testid="kuerzelhilfe">
+        {ROWS.map(([k, t]) => (
+          <div key={k} className="contents">
+            <dt>
+              <kbd className="rounded border border-rule2 bg-card px-1.5 font-mono text-xs">{k}</kbd>
+            </dt>
+            <dd>{t}</dd>
+          </div>
+        ))}
+      </dl>
+      {p.hints && <p className="mt-3 text-sm text-ink2">{p.hints}</p>}
+    </Sheet>
+  );
+}
