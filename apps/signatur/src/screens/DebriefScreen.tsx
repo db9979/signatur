@@ -10,6 +10,7 @@ import { ChainChart } from "../components/ChainChart.tsx";
 import { EnemyReplay } from "../components/EnemyReplay.tsx";
 import { Button, Card, pct } from "../components/ui.tsx";
 import { ShipSide } from "../components/schiffe/Seitenansicht.tsx";
+import { useUnitCard } from "../components/Einheitenkarte.tsx";
 
 export function DebriefScreen(props: {
   state: GameState;
@@ -28,6 +29,7 @@ export function DebriefScreen(props: {
   const text = s.daily ? dailyShareText(s, d, RULES) : shareText(s, d, RULES);
   const copy = async () => setCopied(await shareOrCopy(text));
   const awards = stored ? AWARDS.filter((a) => a.check(stored)) : [];
+  const [unitCard, openUnit] = useUnitCard();
   return (
     <div className="mx-auto grid grid-cols-1 max-w-6xl gap-3 p-3 lg:grid-cols-[minmax(0,480px)_1fr]" data-testid="nachbesprechung">
       <div className="grid min-w-0 content-start gap-3">
@@ -116,9 +118,15 @@ export function DebriefScreen(props: {
           <ul className="grid gap-1 text-sm" data-testid="wahre-lage">
             {d.truth.map((x) => (
               <li key={x.threat.id} className="flex flex-wrap items-baseline gap-x-2">
-                <span className="inline-flex h-5 w-5 items-center justify-center rounded bg-siegel text-white">
-                  <GlyphIcon kind={x.threat.type} variant={x.threat.variant} className="h-4 w-4" />
-                </span>
+                <button
+                  type="button"
+                  onClick={() => openUnit(x.threat.variant ?? x.threat.type)}
+                  className="-my-1 inline-flex h-9 w-9 shrink-0 items-center justify-center self-center rounded-lg hover:bg-inset"
+                  aria-label={`${threatName(x.threat)}: Bildkarte öffnen`}
+                  data-testid="einheit-info"
+                >
+                  <GlyphIcon kind={x.threat.type} variant={x.threat.variant} look="wahr" className="h-8 w-8" />
+                </button>
                 <span className="font-semibold">{threatName(x.threat)}</span>
                 <span className="text-ink2">
                   {x.threat.type === "minenfeld" ? `${x.threat.hexes?.length ?? 1} Felder` : `bei ${x.threat.pos.c},${x.threat.pos.r}`}
@@ -129,14 +137,15 @@ export function DebriefScreen(props: {
             ))}
             {d.phantoms.map((p, i) => (
               <li key={`p${i}`} className="flex flex-wrap items-baseline gap-x-2 text-ink2">
-                <span className="inline-flex h-5 w-5 items-center justify-center rounded border border-rule2">
-                  <GlyphIcon kind={p.type} className="h-4 w-4" />
+                <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center self-center">
+                  <GlyphIcon kind={p.type} look="vermutet" className="h-8 w-8" />
                 </span>
                 <span className="line-through">{threatName(p)}</span>
                 <span className="rounded border border-warn px-1 text-xs text-warn">stand im Lagebrief, gab es nicht</span>
               </li>
             ))}
           </ul>
+          {unitCard}
           {s.briefErrors.length === 0 && <p className="mt-1 text-xs text-ink2">Der Lagebrief war vollständig richtig.</p>}
           <div className="mt-2 text-xs font-semibold uppercase tracking-wide text-ink2">Wetter</div>
           <ul className="text-sm" data-testid="wetter-verlauf">

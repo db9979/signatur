@@ -1,6 +1,8 @@
-// Eigenes Schiff auf der Karte: gleitet nach dem Zug den Weg entlang, Kielwasser je Fahrstufe, Feuer an Bord.
+// Eigenes Schiff auf der Karte (Draufsicht je Klasse): gleitet nach dem Zug den Weg entlang, Kielwasser je Fahrstufe,
+// Sehrohrfahne auf Sehrohrtiefe, Feuer an Bord.
 import { useEffect, useRef, useState } from "react";
-import type { Speed } from "../../core.ts";
+import type { Depth, ShipClass, Speed } from "../../core.ts";
+import { OwnShip } from "./EigeneSchiffe.tsx";
 
 export interface Pt {
   x: number;
@@ -56,18 +58,23 @@ export function useGlide(pts: Pt[], key: string, finalHeading: number, still: bo
   return st;
 }
 
-export function ShipMarker(p: { pos: Pt; heading: number; speed: Speed | null; fire: boolean; still: boolean; ghost?: boolean }) {
-  const len = p.speed ? WAKE[p.speed] : 0;
+export function ShipMarker(p: { pos: Pt; heading: number; speed: Speed | null; fire: boolean; still: boolean; ghost?: boolean; cls?: ShipClass; depth?: Depth }) {
+  const deep = p.depth === "tief";
+  const len = p.speed ? WAKE[p.speed] * (deep ? 0.5 : 1) : 0;
   return (
     <g transform={`translate(${p.pos.x.toFixed(2)} ${p.pos.y.toFixed(2)}) rotate(${p.heading.toFixed(1)})`} pointerEvents="none" data-testid="schiff">
       {len > 0 && (
-        <g data-wake={p.speed ?? undefined} opacity={0.85}>
+        <g data-wake={p.speed ?? undefined} opacity={deep ? 0.35 : 0.85}>
           <path d={`M-1.6,4.6 L${(-len * 0.34).toFixed(2)},${(4.6 + len).toFixed(2)} M1.6,4.6 L${(len * 0.34).toFixed(2)},${(4.6 + len).toFixed(2)}`} stroke="var(--sg-foam)" strokeWidth={p.speed === "aeusserste" ? 0.9 : 0.6} fill="none" strokeLinecap="round" opacity={0.75} />
           <path d={`M0,5.4 L0,${(5.4 + len * 0.9).toFixed(2)}`} stroke="var(--sg-foam)" strokeWidth={p.speed === "aeusserste" ? 1.6 : 1} strokeDasharray="1.4 1.2" fill="none" className={p.still ? undefined : "sg-wake"} />
         </g>
       )}
-      <path d="M0,-6.2 L2.3,-1.5 L2.3,4.6 L0,5.8 L-2.3,4.6 L-2.3,-1.5 Z" fill="var(--sg-ship)" stroke="var(--sg-paper)" strokeWidth={0.7} />
-      <rect x={-1} y={-1.2} width={2} height={2.4} rx={0.4} fill="var(--sg-paper)" opacity={0.6} />
+      <OwnShip cls={p.cls ?? "korvette"} depth={p.depth} />
+      {p.depth === "sehrohr" && (
+        <path d="M0,-2.6 L-0.9,0.6 M0,-2.6 L0.9,0.6" stroke="var(--sg-foam)" strokeWidth={0.5} fill="none" strokeLinecap="round" data-sehrohr="1">
+          {!p.still && <animate attributeName="opacity" values="1;0.35;1" dur="1.6s" repeatCount="indefinite" />}
+        </path>
+      )}
       {p.fire && (
         <g data-feuer="1">
           <circle cx="0" cy="0.6" r="1.6" fill="#f0662a" opacity={0.9}>

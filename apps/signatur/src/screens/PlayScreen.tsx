@@ -24,6 +24,7 @@ import { MissionPanel } from "../components/fahrt/Auftrag.tsx";
 import { TurnFeedback } from "../components/fahrt/Rueckmeldung.tsx";
 import { WarningList } from "../components/fahrt/Warnungen.tsx";
 import { Button, Card } from "../components/ui.tsx";
+import { useUnitCard } from "../components/Einheitenkarte.tsx";
 
 const sw = (c: string, dash = false) => <span aria-hidden="true" className="inline-block h-3 w-3 rounded-sm" style={{ background: dash ? "transparent" : c, border: `1px ${dash ? "dashed" : "solid"} ${c}` }} />;
 
@@ -65,6 +66,7 @@ export function PlayScreen(props: {
   const sheetOpen = props.sheetOpen ?? sheetLocal;
   const setSheet = (o: boolean) => (props.onSheet ? props.onSheet(o) : setSheetLocal(o));
   const measuresRef = useRef<HTMLDivElement | null>(null);
+  const [unitCard, openUnit] = useUnitCard();
 
   const paths = useMemo(() => movePaths(s, orders.speed, RULES, orders.depth), [s, orders.speed, orders.depth]);
   const path = dest ? (paths.get(key(dest)) ?? []) : [];
@@ -154,6 +156,7 @@ export function PlayScreen(props: {
       refBearing={orders.refBearing}
       onHex={onHex}
       onMark={onMark}
+      onMarkInfo={openUnit}
       onBearing={onBearing}
       selectedMark={selMark}
       highlight={highlight}
@@ -166,7 +169,8 @@ export function PlayScreen(props: {
   );
   const legend = (
     <>
-      <MarkLegend marks={visibleMarks(s)} tappable extra={legendExtras(s)} />
+      <MarkLegend marks={visibleMarks(s)} tappable extra={legendExtras(s)} onInfo={openUnit} />
+      {unitCard}
       <p className="px-1 text-sm text-ink2" data-testid="zielhinweis">
         {hint}
         {hl && ` Grün: Felder für ${hl === "haken" ? "einen Haken" : "einen Kurswechsel ≥ 60°"}.`}

@@ -5,6 +5,7 @@ import type { Debrief, GameState, TurnView } from "../core.ts";
 import { CHAIN_NAMES, SIG_NAMES, WEATHER_NAMES, dist, fmtBearing, bearing, threatName } from "../core.ts";
 import { HexMap } from "./HexMap.tsx";
 import { Button, Card, pct } from "./ui.tsx";
+import { useUnitCard } from "./Einheitenkarte.tsx";
 
 function TurnDetail({ s, v }: { s: GameState; v: TurnView }) {
   const name = (id: string) => {
@@ -91,6 +92,7 @@ export function EnemyReplay({ state: s, debrief: d }: { state: GameState; debrie
   const n = d.timeline.length;
   const [step, setStep] = useState(0); // 0 = Gesamtbild, 1…n = Zug
   const v = step > 0 ? d.timeline[step - 1] : undefined;
+  const [unitCard, openUnit] = useUnitCard();
   return (
     <div className="grid gap-2" data-testid="gegnersicht">
       <div className="overflow-hidden rounded-xl border border-rule">
@@ -98,6 +100,7 @@ export function EnemyReplay({ state: s, debrief: d }: { state: GameState; debrie
           state={s}
           truth
           replay={v}
+          onUnit={openUnit}
           label={v ? `Gegnersicht nach Zug ${v.turn}` : "Gesamtbild: wahre Orte der Bedrohungen, dein Weg und alle Kontakte"}
         />
       </div>
@@ -124,12 +127,13 @@ export function EnemyReplay({ state: s, debrief: d }: { state: GameState; debrie
           {v ? `Zug ${v.turn} von ${n} aus Gegnersicht` : "Gesamtbild"}
         </p>
         <p className="text-xs text-ink2">
-          Kästchen: wahre Orte der Bedrohungen (Zeichen wie in der Legende der Fahrt).
+          Spielmarken mit dickem roten Ring: wahre Orte der Bedrohungen (Zeichen wie in der Legende der Fahrt, antippen öffnet die Bildkarte).
           {v
             ? " Rote Linie: Sensor hatte Kontakt, graue gestrichelte: gewürfelt, nichts gefunden. Rotes Kreuz: wo der Gegner dich vermutet. Oranges „?“: Fehlmeldung."
             : " Zahlen: dein Standort je Zug, rot = gefunden. Gestrichelte Felder: Minen."}
         </p>
       </Card>
+      {unitCard}
       {v && (
         <Card title={`Was der Gegner in Zug ${v.turn} wusste`}>
           <TurnDetail s={s} v={v} />
